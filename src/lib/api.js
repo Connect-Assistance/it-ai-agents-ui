@@ -40,3 +40,7 @@ export function triggerCall(body) {
 export function getElevenLabsUsage() {
   return fetchAPI('/elevenlabs-usage')
 }
+
+export function getRTA() {
+  return fetchAPI('/rta')
+}

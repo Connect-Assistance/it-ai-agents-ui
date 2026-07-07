@@ -9,6 +9,7 @@ import Transcripts  from './pages/Transcripts'
 import Agents       from './pages/Agents'
 import Outbound     from './pages/Outbound'
 import Settings     from './pages/Settings'
+import RTA          from './pages/RTA'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -27,6 +28,7 @@ function AppRoutes() {
       <Route path="/transcripts"   element={<ProtectedRoute><Transcripts /></ProtectedRoute>} />
       <Route path="/agents"        element={<ProtectedRoute><Agents /></ProtectedRoute>} />
       <Route path="/outbound"      element={<ProtectedRoute><Outbound /></ProtectedRoute>} />
+      <Route path="/rta"           element={<ProtectedRoute><RTA /></ProtectedRoute>} />
       <Route path="/settings"      element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="*"              element={<Navigate to="/" replace />} />
     </Routes>

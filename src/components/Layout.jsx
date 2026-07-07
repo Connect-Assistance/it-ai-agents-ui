@@ -4,11 +4,12 @@ import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import {
   LayoutDashboard, MessageSquare, BarChart2,
-  FileText, Bot, Phone, Settings, LogOut
+  FileText, Bot, Phone, Settings, LogOut, Radio
 } from 'lucide-react'
 
 const NAV = [
   { to: '/',             icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/rta',          icon: Radio,           label: 'Monitor RTA' },
   { to: '/conversations',icon: MessageSquare,   label: 'Conversaciones' },
   { to: '/metrics',      icon: BarChart2,       label: 'Métricas' },
   { to: '/transcripts',  icon: FileText,        label: 'Transcripciones' },
