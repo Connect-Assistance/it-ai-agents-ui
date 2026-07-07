@@ -41,7 +41,7 @@ export default function Dashboard() {
   const [agent,    setAgent]    = useState(null)
   const [loading,  setLoading]  = useState(true)
 
-  useEffect(() => {
+  const fetchData = () => {
     getMetrics({ agent_id: AGENT_ID, period: 'daily' })
       .then(res => {
         setMetrics(res.metrics || [])
@@ -51,6 +51,12 @@ export default function Dashboard() {
       })
       .catch(console.error)
       .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    fetchData()
+    const interval = setInterval(fetchData, 30000)
+    return () => clearInterval(interval)
   }, [])
 
   // Build chart data
