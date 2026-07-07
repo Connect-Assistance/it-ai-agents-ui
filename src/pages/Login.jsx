@@ -6,7 +6,7 @@ const css = `
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap');
 .login-wrap { display:flex; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif; }
 .login-left { flex:0 0 40%; background:#ffffff; display:flex; align-items:center; justify-content:center; }
-.login-form { width:100%; max-width:320px; padding:0 24px; }
+.login-form { width:100%; max-width:320px; padding:0 32px; }
 .login-right { flex:0 0 60%; background:#13131f; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; padding:52px 64px; }
 .login-eyebrow { font-size:11px; font-weight:500; color:#a1a1aa; letter-spacing:0.1em; text-transform:uppercase; margin:0 0 28px; }
 .login-title { font-size:26px; font-weight:500; color:#09090b; letter-spacing:-0.02em; margin:0 0 8px; line-height:1.2; }
@@ -15,24 +15,12 @@ const css = `
 .login-btn:hover { background:#fafafa; }
 .login-error { margin-bottom:16px; padding:10px 14px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:13px; color:#dc2626; }
 .cw { font-family:'Caveat',cursive; opacity:0; }
-@keyframes fadeup { 0%{opacity:0;transform:translateY(10px)} 100%{opacity:1;transform:translateY(0)} }
-@keyframes pulse1 { 0%,100%{opacity:.90} 50%{opacity:.40} }
-@keyframes pulse2 { 0%,100%{opacity:.80} 50%{opacity:.34} }
-@keyframes pulse3 { 0%,100%{opacity:.86} 50%{opacity:.38} }
-@keyframes pulse4 { 0%,100%{opacity:.76} 50%{opacity:.30} }
-@keyframes pulse5 { 0%,100%{opacity:.84} 50%{opacity:.36} }
-@keyframes pulse6 { 0%,100%{opacity:.74} 50%{opacity:.28} }
-@keyframes pulse7 { 0%,100%{opacity:.68} 50%{opacity:.26} }
-.cw1{animation:fadeup 2s cubic-bezier(.16,1,.3,1) .4s forwards,pulse1 6s ease-in-out 2.4s infinite}
-.cw2{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 1.2s forwards,pulse2 7s ease-in-out 3.2s infinite}
-.cw3{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 2.0s forwards,pulse3 5.5s ease-in-out 4.0s infinite}
-.cw4{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 2.8s forwards,pulse4 8s ease-in-out 4.8s infinite}
-.cw5{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 3.6s forwards,pulse5 6.5s ease-in-out 5.6s infinite}
-.cw6{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 4.4s forwards,pulse6 7.5s ease-in-out 6.4s infinite}
-.cw7{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 5.2s forwards,pulse7 9s ease-in-out 7.2s infinite}
 .chalk-svg { position:absolute; top:0; left:0; width:100%; height:100%; }
 .chalk-caption { position:relative; z-index:2; }
 .chalk-caption-title { font-size:20px; font-weight:500; color:#c8c8e0; letter-spacing:-0.01em; line-height:1.4; margin:0; }
+@keyframes fadeup { 0%{opacity:0;transform:translateY(8px)} 100%{opacity:1;transform:translateY(0)} }
+@keyframes breathe { 0%,100%{opacity:0.85} 50%{opacity:0.38} }
+.cw-item { animation: fadeup 2s cubic-bezier(.16,1,.3,1) both, breathe 7s ease-in-out 2.5s infinite; }
 `
 
 export default function Login() {
@@ -76,19 +64,62 @@ export default function Login() {
       </div>
 
       <div className="login-right">
-        <svg className="chalk-svg" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          {[100,200,300,400,500,600,700].map(y => (
-            <line key={y} x1="0" y1={y} x2="600" y2={y} stroke="#ffffff" strokeWidth="0.4" opacity="0.035"/>
+        <svg className="chalk-svg" viewBox="0 0 600 1932" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+          {[84,168,252,336,420,504,588,672,756,840,924,1008,1092,1176,1260,1344,1428,1512,1596,1680,1764,1848].map(y => (
+            <line key={y} x1="0" y1={y} x2="600" y2={y} stroke="#ffffff" strokeWidth="0.4" opacity="0.03"/>
           ))}
-          <text className="cw cw1" x="48" y="92"  fontSize="48" fill="#e2e8f0" transform="rotate(-2,48,92)">Empatía</text>
-          <text className="cw cw2" x="60" y="192" fontSize="40" fill="#93c5fd" transform="rotate(1.5,60,192)">Escucha activa</text>
-          <text className="cw cw3" x="40" y="292" fontSize="52" fill="#f9a8d4" transform="rotate(-1,40,292)">Confianza</text>
-          <text className="cw cw4" x="68" y="392" fontSize="42" fill="#6ee7b7" transform="rotate(2,68,392)">Claridad</text>
-          <text className="cw cw5" x="50" y="492" fontSize="46" fill="#e2e8f0" transform="rotate(-1.5,50,492)">Resolución</text>
-          <text className="cw cw6" x="56" y="592" fontSize="38" fill="#fcd34d" transform="rotate(1,56,592)">Conexión humana</text>
-          <text className="cw cw7" x="52" y="692" fontSize="42" fill="#c4b5fd" transform="rotate(-2.5,52,692)">Experiencia</text>
-        </svg>
 
+          <text className="cw cw-item" x="48" y="78" fontSize="36" fill="#e2e8f0" transform="rotate(-2.5,48,78)" style={{animationDelay:`0.2s`}}>Empatía</text>
+          <text className="cw cw-item" x="214" y="78" fontSize="24" fill="#93c5fd" transform="rotate(-1.5,214,78)" style={{animationDelay:`0.3s`}}>Escucha activa</text>
+          <text className="cw cw-item" x="48" y="162" fontSize="32" fill="#f9a8d4" transform="rotate(-1.0,48,162)" style={{animationDelay:`0.4s`}}>Confianza</text>
+          <text className="cw cw-item" x="234" y="162" fontSize="32" fill="#6ee7b7" transform="rotate(0,234,162)" style={{animationDelay:`0.5s`}}>Claridad</text>
+          <text className="cw cw-item" x="48" y="246" fontSize="28" fill="#e2e8f0" transform="rotate(1.0,48,246)" style={{animationDelay:`0.6s`}}>Resolución</text>
+          <text className="cw cw-item" x="230" y="246" fontSize="24" fill="#fcd34d" transform="rotate(1.5,230,246)" style={{animationDelay:`0.7s`}}>Conexión humana</text>
+          <text className="cw cw-item" x="48" y="330" fontSize="28" fill="#c4b5fd" transform="rotate(2.5,48,330)" style={{animationDelay:`0.8s`}}>Experiencia</text>
+          <text className="cw cw-item" x="245" y="330" fontSize="28" fill="#93c5fd" transform="rotate(-2.5,245,330)" style={{animationDelay:`0.9s`}}>Amabilidad</text>
+          <text className="cw cw-item" x="48" y="414" fontSize="32" fill="#f9a8d4" transform="rotate(-1.5,48,414)" style={{animationDelay:`1.0s`}}>Paciencia</text>
+          <text className="cw cw-item" x="234" y="414" fontSize="32" fill="#6ee7b7" transform="rotate(-1.0,234,414)" style={{animationDelay:`1.1s`}}>Precisión</text>
+          <text className="cw cw-item" x="48" y="498" fontSize="36" fill="#e2e8f0" transform="rotate(0,48,498)" style={{animationDelay:`1.2s`}}>Rapidez</text>
+          <text className="cw cw-item" x="214" y="498" fontSize="26" fill="#fcd34d" transform="rotate(1.0,214,498)" style={{animationDelay:`1.3s`}}>Satisfacción</text>
+          <text className="cw cw-item" x="48" y="582" fontSize="28" fill="#c4b5fd" transform="rotate(1.5,48,582)" style={{animationDelay:`1.4s`}}>Compromiso</text>
+          <text className="cw cw-item" x="230" y="582" fontSize="26" fill="#93c5fd" transform="rotate(2.5,230,582)" style={{animationDelay:`1.5s`}}>Transparencia</text>
+          <text className="cw cw-item" x="48" y="666" fontSize="26" fill="#f9a8d4" transform="rotate(-2.5,48,666)" style={{animationDelay:`1.6s`}}>Accesibilidad</text>
+          <text className="cw cw-item" x="261" y="666" fontSize="32" fill="#6ee7b7" transform="rotate(-1.5,261,666)" style={{animationDelay:`1.7s`}}>Inclusión</text>
+          <text className="cw cw-item" x="48" y="750" fontSize="28" fill="#e2e8f0" transform="rotate(-1.0,48,750)" style={{animationDelay:`1.8s`}}>Efectividad</text>
+          <text className="cw cw-item" x="245" y="750" fontSize="36" fill="#fcd34d" transform="rotate(0,245,750)" style={{animationDelay:`1.9s`}}>Calidad</text>
+          <text className="cw cw-item" x="48" y="834" fontSize="28" fill="#c4b5fd" transform="rotate(1.0,48,834)" style={{animationDelay:`2.0s`}}>Innovación</text>
+          <text className="cw cw-item" x="230" y="834" fontSize="26" fill="#93c5fd" transform="rotate(1.5,230,834)" style={{animationDelay:`2.1s`}}>Proactividad</text>
+          <text className="cw cw-item" x="48" y="918" fontSize="32" fill="#f9a8d4" transform="rotate(2.5,48,918)" style={{animationDelay:`2.2s`}}>Servicio</text>
+          <text className="cw cw-item" x="216" y="918" fontSize="32" fill="#6ee7b7" transform="rotate(-2.5,216,918)" style={{animationDelay:`2.3s`}}>Atención</text>
+          <text className="cw cw-item" x="385" y="918" fontSize="36" fill="#e2e8f0" transform="rotate(-1.5,385,918)" style={{animationDelay:`2.4s`}}>Respeto</text>
+          <text className="cw cw-item" x="48" y="1002" fontSize="32" fill="#fcd34d" transform="rotate(-1.0,48,1002)" style={{animationDelay:`2.5s`}}>Solución</text>
+          <text className="cw cw-item" x="216" y="1002" fontSize="36" fill="#c4b5fd" transform="rotate(0,216,1002)" style={{animationDelay:`2.6s`}}>Diálogo</text>
+          <text className="cw cw-item" x="383" y="1002" fontSize="32" fill="#93c5fd" transform="rotate(1.0,383,1002)" style={{animationDelay:`2.7s`}}>Seguridad</text>
+          <text className="cw cw-item" x="48" y="1086" fontSize="32" fill="#f9a8d4" transform="rotate(1.5,48,1086)" style={{animationDelay:`2.8s`}}>Cercanía</text>
+          <text className="cw cw-item" x="216" y="1086" fontSize="28" fill="#6ee7b7" transform="rotate(2.5,216,1086)" style={{animationDelay:`2.9s`}}>Simplicidad</text>
+          <text className="cw cw-item" x="48" y="1170" fontSize="26" fill="#e2e8f0" transform="rotate(-2.5,48,1170)" style={{animationDelay:`3.0s`}}>Consistencia</text>
+          <text className="cw cw-item" x="247" y="1170" fontSize="32" fill="#fcd34d" transform="rotate(-1.5,247,1170)" style={{animationDelay:`3.1s`}}>Humanidad</text>
+          <text className="cw cw-item" x="48" y="1254" fontSize="36" fill="#c4b5fd" transform="rotate(-1.0,48,1254)" style={{animationDelay:`3.2s`}}>Calidez</text>
+          <text className="cw cw-item" x="214" y="1254" fontSize="32" fill="#93c5fd" transform="rotate(0,214,1254)" style={{animationDelay:`3.3s`}}>Agilidad</text>
+          <text className="cw cw-item" x="383" y="1254" fontSize="36" fill="#f9a8d4" transform="rotate(1.0,383,1254)" style={{animationDelay:`3.4s`}}>Cuidado</text>
+          <text className="cw cw-item" x="48" y="1338" fontSize="28" fill="#6ee7b7" transform="rotate(1.5,48,1338)" style={{animationDelay:`3.5s`}}>Integridad</text>
+          <text className="cw cw-item" x="230" y="1338" fontSize="36" fill="#e2e8f0" transform="rotate(2.5,230,1338)" style={{animationDelay:`3.6s`}}>Fluidez</text>
+          <text className="cw cw-item" x="396" y="1338" fontSize="38" fill="#fcd34d" transform="rotate(-2.5,396,1338)" style={{animationDelay:`3.7s`}}>Apoyo</text>
+          <text className="cw cw-item" x="48" y="1422" fontSize="26" fill="#c4b5fd" transform="rotate(-1.5,48,1422)" style={{animationDelay:`3.8s`}}>Colaboración</text>
+          <text className="cw cw-item" x="247" y="1422" fontSize="38" fill="#93c5fd" transform="rotate(-1.0,247,1422)" style={{animationDelay:`3.9s`}}>Valor</text>
+          <text className="cw cw-item" x="380" y="1422" fontSize="36" fill="#f9a8d4" transform="rotate(0,380,1422)" style={{animationDelay:`4.0s`}}>Impacto</text>
+          <text className="cw cw-item" x="48" y="1506" fontSize="36" fill="#6ee7b7" transform="rotate(1.0,48,1506)" style={{animationDelay:`4.1s`}}>Escucha</text>
+          <text className="cw cw-item" x="214" y="1506" fontSize="32" fill="#e2e8f0" transform="rotate(1.5,214,1506)" style={{animationDelay:`4.2s`}}>Feedback</text>
+          <text className="cw cw-item" x="48" y="1590" fontSize="24" fill="#fcd34d" transform="rotate(2.5,48,1590)" style={{animationDelay:`4.3s`}}>Personalización</text>
+          <text className="cw cw-item" x="274" y="1590" fontSize="32" fill="#c4b5fd" transform="rotate(-2.5,274,1590)" style={{animationDelay:`4.4s`}}>Autonomía</text>
+          <text className="cw cw-item" x="48" y="1674" fontSize="32" fill="#93c5fd" transform="rotate(-1.5,48,1674)" style={{animationDelay:`4.5s`}}>Bienestar</text>
+          <text className="cw cw-item" x="234" y="1674" fontSize="28" fill="#f9a8d4" transform="rotate(-1.0,234,1674)" style={{animationDelay:`4.6s`}}>Eficiencia</text>
+          <text className="cw cw-item" x="48" y="1758" fontSize="26" fill="#6ee7b7" transform="rotate(0,48,1758)" style={{animationDelay:`4.7s`}}>Entendimiento</text>
+          <text className="cw cw-item" x="261" y="1758" fontSize="32" fill="#e2e8f0" transform="rotate(1.0,261,1758)" style={{animationDelay:`4.8s`}}>Vocación</text>
+          <text className="cw cw-item" x="48" y="1842" fontSize="36" fill="#fcd34d" transform="rotate(1.5,48,1842)" style={{animationDelay:`4.9s`}}>Armonía</text>
+          <text className="cw cw-item" x="214" y="1842" fontSize="32" fill="#c4b5fd" transform="rotate(2.5,214,1842)" style={{animationDelay:`5.0s`}}>Propósito</text>
+          <text className="cw cw-item" x="401" y="1842" fontSize="36" fill="#93c5fd" transform="rotate(-2.5,401,1842)" style={{animationDelay:`5.1s`}}>Pasión</text>
+        </svg>
         <div className="chalk-caption">
           <p className="chalk-caption-title">Experiencia centrada<br/>en el usuario</p>
         </div>
