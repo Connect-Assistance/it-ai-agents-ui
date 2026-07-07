@@ -69,6 +69,7 @@ function Insight({ icon, text, type }) {
 
 export default function Dashboard() {
   const [summary,     setSummary]     = useState(null)
+  const [extended,    setExtended]    = useState(null)
   const [weekMetrics, setWeekMetrics] = useState([])
   const [agent,       setAgent]       = useState(null)
   const [usage,       setUsage]       = useState(null)
@@ -81,6 +82,7 @@ export default function Dashboard() {
     getMetrics({ agent_id: AGENT_ID, period: 'daily', from: todayStr, to: todayStr })
       .then(res => {
         setSummary(res.summary)
+        setExtended(res.extended_summary || null)
         setAgent(res.agent)
         setLastRefresh(new Date())
       })
@@ -106,7 +108,8 @@ export default function Dashboard() {
     return () => clearInterval(interval)
   }, [])
 
-  const s = summary || {}
+  const s  = summary  || {}
+  const ex = extended || {}
   const total = s.total_calls || 0
 
   // Insights dinámicos
@@ -194,6 +197,49 @@ export default function Dashboard() {
           sub="objetivo < 2m"
         />
       </div>
+
+      {/* Métricas de calidad */}
+      {total > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 10, marginBottom: 12 }}>
+          <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius)', padding: '10px 14px' }}>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4 }}>Tasa de confirmación</p>
+            <p style={{ fontSize: 18, fontWeight: 500, color: s.confirmation_rate >= 50 ? 'var(--text-success)' : 'var(--text-danger)' }}>
+              {s.confirmation_rate != null ? `${s.confirmation_rate}%` : '—'}
+            </p>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>confirm / contactados</p>
+          </div>
+          <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius)', padding: '10px 14px' }}>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4 }}>Contención IA</p>
+            <p style={{ fontSize: 18, fontWeight: 500, color: s.containment_rate >= 60 ? 'var(--text-success)' : 'var(--text-danger)' }}>
+              {s.containment_rate != null ? `${s.containment_rate}%` : '—'}
+            </p>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>sin intervención humana</p>
+          </div>
+          <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius)', padding: '10px 14px' }}>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4 }}>Ejecución del tool</p>
+            <p style={{ fontSize: 18, fontWeight: 500, color: ex.tool_execution_rate >= 80 ? 'var(--text-success)' : ex.tool_execution_rate != null ? 'var(--text-danger)' : 'var(--text-muted)' }}>
+              {ex.tool_execution_rate != null ? `${ex.tool_execution_rate}%` : '—'}
+            </p>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>
+              {ex.tool_execution_rate != null ? `${ex.tool_executed_count}/${ex.tool_execution_rate_base} calls` : 'helios callback'}
+            </p>
+          </div>
+          <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius)', padding: '10px 14px' }}>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4 }}>Turnos hasta cierre</p>
+            <p style={{ fontSize: 18, fontWeight: 500, color: 'var(--text-primary)' }}>
+              {ex.avg_turns_to_resolution != null ? ex.avg_turns_to_resolution : '—'}
+            </p>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>promedio en confirm/cancel</p>
+          </div>
+          <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius)', padding: '10px 14px' }}>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 4 }}>N° equivocado</p>
+            <p style={{ fontSize: 18, fontWeight: 500, color: s.wrong_number_rate > 10 ? 'var(--text-danger)' : 'var(--text-primary)' }}>
+              {s.wrong_number_rate != null ? `${s.wrong_number_rate}%` : '—'}
+            </p>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 3 }}>calidad padrón Helios</p>
+          </div>
+        </div>
+      )}
 
       {/* Fila principal: Embudo + Distribución + Insights */}
       <div style={{ display: 'grid', gridTemplateColumns: '5fr 3fr 4fr', gap: 10, marginBottom: 10 }}>
