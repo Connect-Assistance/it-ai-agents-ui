@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getMetrics } from '../lib/api'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
-import ElevenLabsUsageCard from '../components/ElevenLabsUsageCard'
+import { getMetrics, getElevenLabsUsage } from '../lib/api'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+function today() { return new Date().toISOString().slice(0, 10) }
 
 function fmtDuration(secs) {
   if (secs == null) return '—'
@@ -14,189 +13,315 @@ function fmtDuration(secs) {
   return m > 0 ? `${m}m ${s}s` : `${s}s`
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10)
+function pct(n, total) {
+  if (!total) return 0
+  return Math.round((n / total) * 100)
 }
 
-// ── KPI Card ──────────────────────────────────────────────────────────────────
+// ── Sub-componentes ───────────────────────────────────────────────────────────
 
-function KPICard({ label, value, color }) {
-  const textColor =
-    color === 'green' ? 'text-green-700' :
-    color === 'red'   ? 'text-red-600'   :
-    color === 'blue'  ? 'text-blue-700'  :
-    color === 'amber' ? 'text-amber-600' :
-    'text-gray-900'
+function KPICard({ label, value, sub, valueColor }) {
   return (
-    <div className="bg-white rounded-lg border border-gray-100 px-4 py-3">
-      <p className="text-xs text-gray-400 mb-1 leading-snug">{label}</p>
-      <p className={`text-lg font-semibold ${textColor}`}>{value ?? '—'}</p>
+    <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius)', padding: '12px 14px' }}>
+      <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 5 }}>{label}</p>
+      <p style={{ fontSize: 24, fontWeight: 500, color: valueColor || 'var(--text-primary)', lineHeight: 1 }}>{value ?? '—'}</p>
+      {sub && <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{sub}</p>}
     </div>
   )
 }
 
-// ── Donut colors ──────────────────────────────────────────────────────────────
+function FunnelRow({ label, value, total, color }) {
+  const p = pct(value, total)
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '0.5px solid var(--border)' }}>
+      <span style={{ fontSize: 12, color: 'var(--text-secondary)', width: 120, flexShrink: 0 }}>{label}</span>
+      <div style={{ flex: 1, background: 'var(--surface-1)', borderRadius: 3, height: 6, overflow: 'hidden' }}>
+        <div style={{ width: `${p}%`, height: 6, background: color, borderRadius: 3, minWidth: value > 0 ? 3 : 0 }} />
+      </div>
+      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', width: 24, textAlign: 'right', flexShrink: 0 }}>{value}</span>
+      <span style={{ fontSize: 11, color: 'var(--text-muted)', width: 32, textAlign: 'right', flexShrink: 0 }}>{p}%</span>
+    </div>
+  )
+}
 
-const DEFAULT_DONUT_COLORS = [
-  '#16a34a','#dc2626','#d97706','#9ca3af','#d1d5db','#e5e7eb',
-  '#2563eb','#7c3aed','#f59e0b','#ef4444',
-]
+function OutcomeRow({ label, value, total, color }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
+      <span style={{ width: 8, height: 8, borderRadius: '50%', background: color, flexShrink: 0 }} />
+      <span style={{ fontSize: 12, color: 'var(--text-secondary)', flex: 1 }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)' }}>{value}</span>
+      <span style={{ fontSize: 11, color: 'var(--text-muted)', width: 32, textAlign: 'right' }}>{pct(value, total)}%</span>
+    </div>
+  )
+}
+
+function Insight({ icon, text, type }) {
+  const bg = type === 'warn' ? 'var(--bg-warning)' : type === 'ok' ? 'var(--bg-success)' : 'var(--bg-accent)'
+  const color = type === 'warn' ? 'var(--text-warning)' : type === 'ok' ? 'var(--text-success)' : 'var(--text-accent)'
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: 'var(--radius)', background: bg, marginBottom: 6 }}>
+      <i className={`ti ti-${icon}`} style={{ fontSize: 14, color, flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+      <p style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.5 }} dangerouslySetInnerHTML={{ __html: text }} />
+    </div>
+  )
+}
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 
 export default function Dashboard() {
-  const [metrics,  setMetrics]  = useState([])
-  const [summary,  setSummary]  = useState(null)
-  const [config,   setConfig]   = useState(null)
-  const [agent,    setAgent]    = useState(null)
-  const [loading,  setLoading]  = useState(true)
+  const [summary,     setSummary]     = useState(null)
+  const [weekMetrics, setWeekMetrics] = useState([])
+  const [agent,       setAgent]       = useState(null)
+  const [usage,       setUsage]       = useState(null)
+  const [loading,     setLoading]     = useState(true)
   const [lastRefresh, setLastRefresh] = useState(null)
 
   const fetchData = () => {
     const todayStr = today()
+    // Datos de hoy
     getMetrics({ agent_id: AGENT_ID, period: 'daily', from: todayStr, to: todayStr })
       .then(res => {
-        setMetrics(res.metrics || [])
         setSummary(res.summary)
-        setConfig(res.metrics_config)
         setAgent(res.agent)
         setLastRefresh(new Date())
       })
       .catch(console.error)
       .finally(() => setLoading(false))
+
+    // Últimos 7 días para gráfico
+    const sevenDaysAgo = new Date()
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6)
+    getMetrics({ agent_id: AGENT_ID, period: 'daily', from: sevenDaysAgo.toISOString().slice(0, 10), to: todayStr })
+      .then(res => setWeekMetrics(res.metrics || []))
+      .catch(console.error)
+
+    // ElevenLabs usage
+    getElevenLabsUsage()
+      .then(setUsage)
+      .catch(console.error)
   }
 
   useEffect(() => {
     fetchData()
-    const interval = setInterval(fetchData, 10000) // 10s real-time
+    const interval = setInterval(fetchData, 10000)
     return () => clearInterval(interval)
   }, [])
 
-  // KPI strip — todos los campos relevantes para tiempo real
-  const kpis = [
-    { label: 'Total llamadas',    key: 'total_calls',            color: null    },
-    { label: 'Tasa de contacto',  key: 'answer_rate_pct',        color: 'blue', pct: true },
-    { label: 'Confirmadas',       key: 'confirmed',              color: 'green' },
-    { label: 'Canceladas',        key: 'cancelled',              color: 'red'   },
-    { label: 'Reagendadas',       key: 'rescheduled',            color: 'amber' },
-    { label: 'Transferidas',      key: 'transferred',            color: 'blue'  },
-    { label: 'Buzón de voz',      key: 'voicemail',              color: null    },
-    { label: 'Sin respuesta',     key: 'no_answer',              color: null    },
-    { label: 'Sin interacción',   key: 'no_response',            color: null    },
-    { label: 'N° equivocado',     key: 'wrong_number',           color: null    },
-    { label: 'Colgaron',          key: 'hung_up',                color: null    },
-    { label: 'Msg. entregado',    key: 'third_party_msg_delivered', color: 'green' },
-    { label: 'Msg. declinado',    key: 'third_party_msg_declined',  color: null    },
-    { label: 'Resueltas IA',      key: 'resolved_by_ai_pct',    color: 'blue', pct: true },
-    { label: 'Duración prom.',    key: 'avg_duration_secs',      color: null, dur: true },
-  ]
+  const s = summary || {}
+  const total = s.total_calls || 0
 
-  function kpiValue(kpi) {
-    if (!summary) return '—'
-    const v = summary[kpi.key]
-    if (v == null) return '—'
-    if (kpi.dur) return fmtDuration(v)
-    if (kpi.pct) return `${v}%`
-    return v
+  // Insights dinámicos
+  const insights = []
+  if (total > 0) {
+    const noInterPct = pct(s.no_response || 0, total)
+    if (noInterPct >= 50) {
+      insights.push({ icon: 'alert-triangle', type: 'warn', text: `<strong>${noInterPct}% sin interacción</strong> — el agente contacta pero no obtiene respuesta. Revisar prompt o validar serviceNumbers.` })
+    }
+    const answerRate = s.answer_rate_pct || 0
+    if (answerRate === 100) {
+      insights.push({ icon: 'phone-check', type: 'ok', text: `<strong>Tasa de contacto 100%</strong> — todos los números están activos.` })
+    } else if (answerRate < 50) {
+      insights.push({ icon: 'alert-triangle', type: 'warn', text: `<strong>Contacto bajo (${answerRate}%)</strong> — más de la mitad no contesta. Revisar horario de marcación.` })
+    }
+    const resolvedPct = s.resolved_by_ai_pct || 0
+    if (resolvedPct === 0 && total > 0) {
+      insights.push({ icon: 'robot', type: 'warn', text: `<strong>0% resueltas por IA</strong> — ninguna llamada resultó en confirm o cancel. Posible problema de prompt.` })
+    } else if (resolvedPct >= 70) {
+      insights.push({ icon: 'check', type: 'ok', text: `<strong>Resolución IA ${resolvedPct}%</strong> — agente funcionando bien.` })
+    }
+    if (s.avg_duration_secs != null) {
+      const durLabel = fmtDuration(s.avg_duration_secs)
+      insights.push({ icon: 'clock', type: 'info', text: `<strong>Duración promedio ${durLabel}</strong> — ${s.avg_duration_secs < 120 ? 'llamadas cortas, consistente con flujo rápido.' : 'llamadas largas, puede indicar confusión del cliente.'}` })
+    }
+  } else {
+    insights.push({ icon: 'info-circle', type: 'info', text: 'Sin llamadas registradas hoy. Inicia una desde <strong>Llamadas</strong>.' })
   }
 
-  // Donut
-  const donutKeys = config?.donut || ['confirmed','cancelled','rescheduled','no_response','voicemail','no_answer']
-  const allMetrics = config?.groups?.flatMap(g => g.metrics) || []
-  const donutData = summary
-    ? donutKeys
-        .map((key, i) => ({
-          name:  allMetrics.find(m => m.key === key)?.label || key,
-          value: summary[key] || 0,
-          color: allMetrics.find(m => m.key === key)?.color || DEFAULT_DONUT_COLORS[i],
-        }))
-        .filter(d => d.value > 0)
-    : []
+  // Chart últimos 7 días
+  const days = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date()
+    d.setDate(d.getDate() - i)
+    const key = d.toISOString().slice(0, 10)
+    const row = weekMetrics.find(m => m.date === key)
+    days.push({ date: ['Do','Lu','Ma','Mi','Ju','Vi','Sa'][d.getDay()], calls: row?.total_calls || 0, isToday: i === 0 })
+  }
 
-  // Chart — últimas 30 entradas históricas para contexto
-  const chartData = [...metrics]
-    .sort((a, b) => a.date > b.date ? 1 : -1)
-    .slice(-30)
-    .map(m => ({ date: m.date?.slice(5), calls: m.total_calls }))
+  // ElevenLabs
+  const el = usage?.subscription
+  const elPct = el?.usage_percent || 0
+  const elColor = elPct >= 90 ? 'var(--fill-danger)' : elPct >= 70 ? '#d97706' : 'var(--fill-success)'
+  const elStatus = elPct >= 90 ? 'Crítico' : elPct >= 70 ? 'Moderado' : 'Normal'
+  const elTextColor = elPct >= 90 ? 'var(--text-danger)' : elPct >= 70 ? '#b45309' : 'var(--text-success)'
 
-  if (loading) return <div className="p-8 text-sm text-gray-400">Cargando...</div>
+  if (loading) return <div style={{ padding: '2rem', fontSize: 13, color: 'var(--text-muted)' }}>Cargando...</div>
 
   return (
-    <div className="p-6 max-w-6xl">
+    <div style={{ padding: '1.5rem', maxWidth: 960 }}>
+
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
         <div>
-          <h1 className="text-lg font-semibold text-gray-900">Dashboard</h1>
-          <p className="text-sm text-gray-400 mt-0.5">
-            {agent ? `${agent.name} — ${agent.client}, ${agent.country}` : '—'}
-            {' · '}
-            <span className="text-xs">Hoy {today()}</span>
+          <h1 style={{ fontSize: 15, fontWeight: 500, color: 'var(--text-primary)' }}>Dashboard</h1>
+          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+            {agent ? `${agent.name} — ${agent.client}, ${agent.country}` : '—'} · Hoy {today()}
           </p>
         </div>
         {lastRefresh && (
-          <p className="text-xs text-gray-300">
+          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             Actualizado {lastRefresh.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-          </p>
+          </span>
         )}
       </div>
 
-      {/* KPI grid — 5 columnas */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-6">
-        {kpis.map(kpi => (
-          <KPICard key={kpi.key} label={kpi.label} value={kpiValue(kpi)} color={kpi.color} />
-        ))}
+      {/* KPIs — 4 principales */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 10 }}>
+        <KPICard label="Total llamadas hoy" value={total || '—'} sub={total > 0 ? `${days.filter(d=>d.isToday)[0]?.calls || 0} hoy` : undefined} />
+        <KPICard
+          label="Tasa de contacto"
+          value={total > 0 ? `${s.answer_rate_pct ?? 0}%` : '—'}
+          sub={total > 0 ? `${s.answered || 0} de ${total} atendidas` : undefined}
+          valueColor={total > 0 ? (s.answer_rate_pct >= 80 ? 'var(--text-success)' : 'var(--text-danger)') : undefined}
+        />
+        <KPICard
+          label="Resueltas por IA"
+          value={total > 0 ? `${s.resolved_by_ai_pct ?? 0}%` : '—'}
+          sub={total > 0 ? `${(s.confirmed||0)+(s.cancelled||0)} confirm + cancel` : undefined}
+          valueColor={total > 0 ? (s.resolved_by_ai_pct >= 50 ? 'var(--text-success)' : 'var(--text-danger)') : undefined}
+        />
+        <KPICard
+          label="Duración promedio"
+          value={fmtDuration(s.avg_duration_secs)}
+          sub="objetivo < 2m"
+        />
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-        <div className="md:col-span-2 bg-white rounded-lg border border-gray-100 p-4">
-          <p className="text-xs font-medium text-gray-500 mb-3">Volumen diario (últimos 30 días)</p>
-          {chartData.length === 0 ? (
-            <p className="text-sm text-gray-400 py-8 text-center">Sin datos aún</p>
+      {/* Fila principal: Embudo + Distribución + Insights */}
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 10, marginBottom: 10 }}>
+
+        {/* Embudo */}
+        <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
+          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 8 }}>Embudo de outcomes — hoy</p>
+          <FunnelRow label="Llamadas realizadas" value={total} total={total} color="var(--border-strong)" />
+          <FunnelRow label="Contacto efectivo" value={s.answered || 0} total={total} color="#378ADD" />
+          <FunnelRow label="Confirmadas" value={s.confirmed || 0} total={total} color="#16a34a" />
+          <FunnelRow label="Canceladas" value={s.cancelled || 0} total={total} color="#dc2626" />
+          <FunnelRow label="Reagendadas" value={s.rescheduled || 0} total={total} color="#d97706" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0' }}>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)', width: 120, flexShrink: 0 }}>Sin interacción</span>
+            <div style={{ flex: 1, background: 'var(--surface-1)', borderRadius: 3, height: 6, overflow: 'hidden' }}>
+              <div style={{ width: `${pct(s.no_response||0, total)}%`, height: 6, background: 'var(--border-strong)', borderRadius: 3, minWidth: (s.no_response||0) > 0 ? 3 : 0 }} />
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', width: 24, textAlign: 'right', flexShrink: 0 }}>{s.no_response || 0}</span>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', width: 32, textAlign: 'right', flexShrink: 0 }}>{pct(s.no_response||0, total)}%</span>
+          </div>
+        </div>
+
+        {/* Distribución */}
+        <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
+          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 10 }}>Distribución</p>
+          <OutcomeRow label="Confirmadas"      value={s.confirmed||0}   total={total} color="#16a34a" />
+          <OutcomeRow label="Canceladas"       value={s.cancelled||0}   total={total} color="#dc2626" />
+          <OutcomeRow label="Reagendadas"      value={s.rescheduled||0} total={total} color="#d97706" />
+          <OutcomeRow label="Transferidas"     value={s.transferred||0} total={total} color="#2563eb" />
+          <OutcomeRow label="Sin interacción"  value={s.no_response||0} total={total} color="var(--border-stronger)" />
+          <OutcomeRow label="Buzón / sin resp" value={(s.voicemail||0)+(s.no_answer||0)} total={total} color="var(--border)" />
+          <OutcomeRow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" />
+          <div style={{ borderTop: '0.5px solid var(--border)', paddingTop: 8, marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Resueltas IA</span>
+            <span style={{ fontSize: 13, fontWeight: 500, color: (s.resolved_by_ai_pct||0) >= 50 ? 'var(--text-success)' : 'var(--text-danger)' }}>
+              {total > 0 ? `${s.resolved_by_ai_pct ?? 0}%` : '—'}
+            </span>
+          </div>
+        </div>
+
+        {/* Insights */}
+        <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
+          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 10 }}>Alertas e insights</p>
+          {insights.map((ins, i) => <Insight key={i} {...ins} />)}
+        </div>
+      </div>
+
+      {/* Fila inferior: Gráfico + ElevenLabs */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+
+        {/* Gráfico 7 días */}
+        <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
+          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 10 }}>Volumen — últimos 7 días</p>
+          {days.every(d => d.calls === 0) ? (
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 0' }}>Sin datos aún</p>
           ) : (
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={chartData} barSize={12}>
-                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9ca3af' }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#9ca3af' }} tickLine={false} axisLine={false} width={24} />
-                <Tooltip contentStyle={{ fontSize: 12, border: '1px solid #e5e7eb', borderRadius: 6, boxShadow: 'none' }} cursor={{ fill: '#f9fafb' }} />
-                <Bar dataKey="calls" fill="#111827" radius={[3, 3, 0, 0]} />
+            <ResponsiveContainer width="100%" height={120}>
+              <BarChart data={days} barSize={20}>
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--text-muted)' }} tickLine={false} axisLine={false} width={20} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{ fontSize: 11, border: '0.5px solid var(--border)', borderRadius: 6, background: 'var(--surface-2)' }}
+                  cursor={{ fill: 'var(--surface-1)' }}
+                  formatter={(v) => [v, 'Llamadas']}
+                />
+                <Bar dataKey="calls" radius={[3,3,0,0]}
+                  fill="var(--text-muted)"
+                  label={false}
+                />
               </BarChart>
             </ResponsiveContainer>
           )}
         </div>
 
-        <div className="bg-white rounded-lg border border-gray-100 p-4">
-          <p className="text-xs font-medium text-gray-500 mb-3">Distribución de outcomes — hoy</p>
-          {donutData.length === 0 ? (
-            <p className="text-sm text-gray-400 py-8 text-center">Sin datos aún</p>
-          ) : (
+        {/* ElevenLabs */}
+        <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500 }}>ElevenLabs · {el?.tier || '—'}</p>
+            {el && <span style={{ fontSize: 11, fontWeight: 500, color: elTextColor }}>{elStatus}</span>}
+          </div>
+          {el ? (
             <>
-              <ResponsiveContainer width="100%" height={140}>
-                <PieChart>
-                  <Pie data={donutData} cx="50%" cy="50%" innerRadius={45} outerRadius={65} dataKey="value" strokeWidth={0}>
-                    {donutData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <ul className="mt-2 space-y-1">
-                {donutData.map((d, i) => (
-                  <li key={i} className="flex items-center justify-between text-xs text-gray-600">
-                    <span className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full" style={{ background: d.color }} />
-                      {d.name}
-                    </span>
-                    <span className="font-medium text-gray-900">{d.value}</span>
-                  </li>
-                ))}
-              </ul>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+                <div>
+                  <span style={{ fontSize: 22, fontWeight: 500, color: 'var(--text-primary)' }}>
+                    {el.character_count >= 1000 ? `${Math.round(el.character_count/1000)}K` : el.character_count}
+                  </span>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 4 }}>
+                    / {el.character_limit >= 1000 ? `${Math.round(el.character_limit/1000)}K` : el.character_limit} créditos
+                  </span>
+                </div>
+                <span style={{ fontSize: 13, fontWeight: 500, color: elTextColor }}>{elPct}%</span>
+              </div>
+              <div style={{ background: 'var(--surface-1)', borderRadius: 4, height: 8, overflow: 'hidden', marginBottom: 8 }}>
+                <div style={{ width: `${Math.min(elPct,100)}%`, height: 8, background: elColor, borderRadius: 4, transition: 'width .5s' }} />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  Reset {el.days_until_reset != null ? `en ${el.days_until_reset}d` : ''}
+                </span>
+                {elPct >= 80 && (
+                  <span style={{ fontSize: 11, color: 'var(--text-danger)', fontWeight: 500 }}>
+                    ⚠ Considera upgrade
+                  </span>
+                )}
+              </div>
+              {usage?.usage_by_product?.breakdown && (
+                <div style={{ marginTop: 10, borderTop: '0.5px solid var(--border)', paddingTop: 8 }}>
+                  {Object.entries(usage.usage_by_product.breakdown)
+                    .map(([k,v]) => ({ k, total: (v||[]).reduce((a,n) => a+(n||0),0) }))
+                    .filter(x => x.total > 0)
+                    .sort((a,b) => b.total-a.total)
+                    .slice(0,3)
+                    .map(({k,total}) => (
+                      <div key={k} style={{ display:'flex', justifyContent:'space-between', fontSize: 11, color:'var(--text-muted)', marginBottom:3 }}>
+                        <span>{{ conversational_ai:'Conversational AI', text_to_speech:'TTS', speech_to_text:'STT' }[k]||k}</span>
+                        <span style={{fontWeight:500,color:'var(--text-secondary)'}}>{total>=1000?`${Math.round(total/1000)}K`:total}</span>
+                      </div>
+                    ))
+                  }
+                </div>
+              )}
             </>
+          ) : (
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>Cargando uso...</p>
           )}
         </div>
-      </div>
-
-      {/* ElevenLabs usage */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <ElevenLabsUsageCard />
       </div>
     </div>
   )
