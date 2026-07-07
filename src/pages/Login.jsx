@@ -27,7 +27,7 @@ export default function Login() {
           <p className="text-xs font-medium text-gray-400 uppercase tracking-widest mb-3">Connect</p>
           <h1 className="text-2xl font-semibold text-gray-900">AI Agents Portal</h1>
           <p className="mt-1.5 text-sm text-gray-500">
-            Monitoreo de agentes de voz IA
+            Observabilidad de AI Agents
           </p>
         </div>
 
@@ -51,9 +51,7 @@ export default function Login() {
           {loading ? 'Iniciando sesión...' : 'Continuar con Google'}
         </button>
 
-        <p className="mt-4 text-center text-xs text-gray-400">
-          Solo cuentas @connect.inc
-        </p>
+        
       </div>
     </div>
   )
