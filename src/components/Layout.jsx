@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { signOut } from '../lib/firebase'
+import { signOut } from 'firebase/auth'
+import { auth } from '../lib/firebase'
 import {
   LayoutDashboard, MessageSquare, BarChart2,
   FileText, Bot, Phone, Settings, LogOut
@@ -21,7 +22,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate()
 
   async function handleSignOut() {
-    await signOut()
+    await signOut(auth)
     navigate('/login')
   }
 
