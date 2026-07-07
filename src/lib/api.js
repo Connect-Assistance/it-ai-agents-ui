@@ -23,6 +23,10 @@ export function getConversations(params = {}) {
   return fetchAPI(`/conversations${qs ? '?' + qs : ''}`)
 }
 
+export function getConversationDetail(conversationId) {
+  return fetchAPI(`/conversations/${conversationId}`)
+}
+
 export function getMetrics(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
