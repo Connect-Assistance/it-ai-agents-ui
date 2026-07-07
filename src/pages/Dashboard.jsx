@@ -56,11 +56,10 @@ function OutcomeRow({ label, value, total, color }) {
 }
 
 function Insight({ icon, text, type }) {
-  const bg = type === 'warn' ? 'var(--bg-warning)' : type === 'ok' ? 'var(--bg-success)' : 'var(--bg-accent)'
   const color = type === 'warn' ? 'var(--text-warning)' : type === 'ok' ? 'var(--text-success)' : 'var(--text-accent)'
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: 'var(--radius)', background: bg, marginBottom: 6 }}>
-      <i className={`ti ti-${icon}`} style={{ fontSize: 14, color, flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '7px 0', borderBottom: '0.5px solid var(--border)' }}>
+      <i className={`ti ti-${icon}`} style={{ fontSize: 13, color, flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
       <p style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.5 }} dangerouslySetInnerHTML={{ __html: text }} />
     </div>
   )
@@ -175,8 +174,8 @@ export default function Dashboard() {
       </div>
 
       {/* KPIs — 4 principales */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 10 }}>
-        <KPICard label="Total llamadas hoy" value={total || '—'} sub={total > 0 ? `${days.filter(d=>d.isToday)[0]?.calls || 0} hoy` : undefined} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 12 }}>
+        <KPICard label="Total llamadas hoy" value={total || '—'} />
         <KPICard
           label="Tasa de contacto"
           value={total > 0 ? `${s.answer_rate_pct ?? 0}%` : '—'}
@@ -197,7 +196,7 @@ export default function Dashboard() {
       </div>
 
       {/* Fila principal: Embudo + Distribución + Insights */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 10, marginBottom: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '5fr 3fr 4fr', gap: 10, marginBottom: 10 }}>
 
         {/* Embudo */}
         <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
@@ -219,17 +218,17 @@ export default function Dashboard() {
 
         {/* Distribución */}
         <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
-          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 10 }}>Distribución</p>
+          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 12 }}>Distribución</p>
           <OutcomeRow label="Confirmadas"      value={s.confirmed||0}   total={total} color="#16a34a" />
           <OutcomeRow label="Canceladas"       value={s.cancelled||0}   total={total} color="#dc2626" />
           <OutcomeRow label="Reagendadas"      value={s.rescheduled||0} total={total} color="#d97706" />
           <OutcomeRow label="Transferidas"     value={s.transferred||0} total={total} color="#2563eb" />
           <OutcomeRow label="Sin interacción"  value={s.no_response||0} total={total} color="var(--border-stronger)" />
-          <OutcomeRow label="Buzón / sin resp" value={(s.voicemail||0)+(s.no_answer||0)} total={total} color="var(--border)" />
+          <OutcomeRow label="Buzón / sin resp" value={(s.voicemail||0)+(s.no_answer||0)} total={total} color="var(--border-strong)" />
           <OutcomeRow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" />
-          <div style={{ borderTop: '0.5px solid var(--border)', paddingTop: 8, marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+          <div style={{ borderTop: '0.5px solid var(--border)', paddingTop: 8, marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Resueltas IA</span>
-            <span style={{ fontSize: 13, fontWeight: 500, color: (s.resolved_by_ai_pct||0) >= 50 ? 'var(--text-success)' : 'var(--text-danger)' }}>
+            <span style={{ fontSize: 14, fontWeight: 500, color: (s.resolved_by_ai_pct||0) >= 50 ? 'var(--text-success)' : total > 0 ? 'var(--text-danger)' : 'var(--text-muted)' }}>
               {total > 0 ? `${s.resolved_by_ai_pct ?? 0}%` : '—'}
             </span>
           </div>
@@ -237,7 +236,7 @@ export default function Dashboard() {
 
         {/* Insights */}
         <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '14px 16px' }}>
-          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 10 }}>Alertas e insights</p>
+          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 4 }}>Alertas e insights</p>
           {insights.map((ins, i) => <Insight key={i} {...ins} />)}
         </div>
       </div>
