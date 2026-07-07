@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { getRTA } from '../lib/api'
 
 const POLL_INTERVAL = 5000
 
 function elapsed(unixSecs) {
-  if (!unixSecs) return '—'
+  if (!unixSecs) return '0:00'
   const secs = Math.max(0, Math.floor(Date.now() / 1000) - unixSecs)
   const m = Math.floor(secs / 60)
   const s = secs % 60
@@ -20,7 +20,6 @@ function dv(conv, key) {
   return conv?.dynamic_variables?.[key] || null
 }
 
-// Merge activas: nunca sobreescribir dynamic_variables con null
 function mergeActive(prev, next) {
   return next.map(n => {
     const p = prev.find(p => p.conversation_id === n.conversation_id)
@@ -33,178 +32,200 @@ function mergeActive(prev, next) {
   })
 }
 
-function StatusBadge({ category }) {
-  const cfg = {
-    active:     { color: '#16a34a', label: 'En curso',    pulse: true  },
-    ringing:    { color: '#d97706', label: 'Iniciando',   pulse: true  },
-    processing: { color: '#2563eb', label: 'Procesando',  pulse: false },
-    done:       { color: '#9ca3af', label: 'Finalizada',  pulse: false },
-    failed:     { color: '#dc2626', label: 'Fallida',     pulse: false },
-  }[category] || { color: '#9ca3af', label: category, pulse: false }
+// ── Modal detalle ─────────────────────────────────────────────────────────────
+function CallModal({ conv, onClose, tick }) {
+  if (!conv) return null
+  const isActive = conv.category === 'active' || conv.category === 'ringing'
+  const statusColor = isActive ? '#16a34a' : '#9ca3af'
+  const statusLabel = { active: 'En curso', ringing: 'Iniciando', processing: 'Procesando', done: 'Finalizada', failed: 'Fallida' }[conv.category] || conv.category
 
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-      <span style={{
-        width: 7, height: 7, borderRadius: '50%', background: cfg.color, flexShrink: 0,
-        animation: cfg.pulse ? 'rtapulse 1.4s ease-in-out infinite' : 'none'
-      }} />
-      <span style={{ fontSize: 12, fontWeight: 500, color: cfg.color }}>{cfg.label}</span>
-    </span>
-  )
-}
-
-function Bubble({ turn }) {
-  const isAgent = turn.role === 'agent'
-  return (
-    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-      <div style={{
-        width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 9, fontWeight: 500, marginTop: 2,
-        background: isAgent ? '#f3f4f6' : '#111827',
-        color: isAgent ? '#6b7280' : '#fff',
-        border: isAgent ? '0.5px solid var(--border)' : 'none',
-      }}>
-        {isAgent ? 'A' : 'C'}
-      </div>
-      <div style={{ flex: 1 }}>
-        <p style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 2 }}>
-          {isAgent ? 'Antonio' : 'Cliente'}
-        </p>
-        <p style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.55 }}>
-          {turn.message}
-        </p>
-      </div>
-    </div>
-  )
-}
-
-function ActiveCard({ conv, tick }) {
-  const hasData = dv(conv, 'customerName')
-  return (
-    <div style={{
-      background: 'var(--surface-2)',
-      border: '0.5px solid var(--border)',
-      borderRadius: 12,
-      overflow: 'hidden',
-    }}>
-      {/* Header */}
-      <div style={{
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-        padding: '12px 16px', borderBottom: '0.5px solid var(--border)',
-      }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-            <StatusBadge category={conv.category} />
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+      }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{
+          background: 'var(--surface-2)', border: '0.5px solid var(--border)',
+          borderRadius: 14, width: 380, maxHeight: '80vh', overflow: 'hidden',
+          display: 'flex', flexDirection: 'column',
+        }}
+      >
+        {/* Header */}
+        <div style={{ padding: '14px 16px', borderBottom: '0.5px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: statusColor, display: 'inline-block', animation: isActive ? 'rtapulse 1.3s ease-in-out infinite' : 'none' }} />
+              <span style={{ fontSize: 11, color: statusColor, fontWeight: 500 }}>{statusLabel}</span>
+              {isActive && <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{elapsed(conv.started_at)}</span>}
+            </div>
+            <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--text-primary)' }}>{dv(conv, 'customerName') || 'Sin nombre'}</p>
+            {dv(conv, 'serviceType') && <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>{dv(conv, 'serviceType')} · #{dv(conv, 'serviceNumber')}</p>}
           </div>
-          <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--text-primary)', marginTop: 4 }}>
-            {hasData ? dv(conv, 'customerName') : 'Cargando datos...'}
-          </p>
-          {hasData && dv(conv, 'serviceType') && (
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
-              {dv(conv, 'serviceType')} · #{dv(conv, 'serviceNumber')}
-            </p>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1, padding: '2px 4px' }}>×</button>
+        </div>
+
+        {/* Info */}
+        <div style={{ padding: '10px 16px', borderBottom: '0.5px solid var(--border)' }}>
+          {[
+            ['Técnico', dv(conv, 'technicianName')],
+            ['Visita', dv(conv, 'visitDateText')],
+            ['Hora', dv(conv, 'visitTime')],
+            ['Teléfono', dv(conv, 'customerName') ? null : conv.caller_id],
+            ['Inicio', fmtTime(conv.started_at)],
+            ['Duración', conv.duration_secs != null ? `${Math.floor(conv.duration_secs/60)}:${String(conv.duration_secs%60).padStart(2,'0')}` : null],
+          ].filter(([,v]) => v).map(([label, value]) => (
+            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '0.5px solid var(--border)', fontSize: 12 }}>
+              <span style={{ color: 'var(--text-muted)' }}>{label}</span>
+              <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{value}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Transcript */}
+        <div style={{ padding: '10px 16px', flex: 1, overflow: 'auto' }}>
+          <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 8 }}>Transcript</p>
+          {conv.transcript && conv.transcript.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {conv.transcript.filter(t => t.message).map((t, i) => (
+                <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start' }}>
+                  <div style={{
+                    width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 9, fontWeight: 500, marginTop: 1,
+                    background: t.role === 'agent' ? 'var(--surface-1)' : 'var(--text-primary)',
+                    color: t.role === 'agent' ? 'var(--text-secondary)' : 'var(--surface-2)',
+                    border: t.role === 'agent' ? '0.5px solid var(--border)' : 'none',
+                  }}>
+                    {t.role === 'agent' ? 'A' : 'C'}
+                  </div>
+                  <p style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.5 }}>{t.message}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>Sin transcript disponible aún...</p>
           )}
         </div>
-        <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 12 }}>
-          <p style={{ fontSize: 22, fontWeight: 500, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
-            {elapsed(conv.started_at)}
-          </p>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
-            desde {fmtTime(conv.started_at)}
-          </p>
+
+        {/* Conv ID */}
+        <div style={{ padding: '7px 16px', background: 'var(--surface-1)', borderTop: '0.5px solid var(--border)', fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>
+          {conv.conversation_id}
         </div>
-      </div>
-
-      {/* Meta row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', borderBottom: '0.5px solid var(--border)' }}>
-        {[
-          { label: 'Técnico', value: dv(conv, 'technicianName') },
-          { label: 'Visita', value: dv(conv, 'visitDateText') },
-          { label: 'Hora', value: dv(conv, 'visitTime') },
-        ].map((item, i) => (
-          <div key={i} style={{
-            padding: '9px 16px',
-            borderRight: i < 2 ? '0.5px solid var(--border)' : 'none',
-          }}>
-            <p style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
-              {item.label}
-            </p>
-            <p style={{ fontSize: 12, fontWeight: 500, color: item.value ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-              {item.value || '—'}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Transcript */}
-      <div style={{ padding: '12px 16px', minHeight: 80 }}>
-        <p style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 10 }}>
-          Transcript
-        </p>
-        {conv.transcript && conv.transcript.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 180, overflowY: 'auto' }}>
-            {conv.transcript.map((t, i) => t.message && <Bubble key={i} turn={t} />)}
-          </div>
-        ) : (
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>
-            Sin transcript disponible aún...
-          </p>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div style={{
-        padding: '7px 16px',
-        background: 'var(--surface-1)',
-        borderTop: '0.5px solid var(--border)',
-        fontFamily: 'var(--font-mono)',
-        fontSize: 10,
-        color: 'var(--text-muted)',
-      }}>
-        {conv.conversation_id}
       </div>
     </div>
   )
 }
 
+// ── Call tile ─────────────────────────────────────────────────────────────────
+function CallTile({ conv, onClick, tick }) {
+  const isActive = conv.category === 'active'
+  const isRinging = conv.category === 'ringing'
+  const color = isActive ? '#16a34a' : isRinging ? '#d97706' : '#9ca3af'
+  const label = isActive ? 'En curso' : isRinging ? 'Iniciando' : conv.category
+  const hasData = !!dv(conv, 'customerName')
+  const msgCount = conv.transcript?.filter(t => t.message).length || 0
+
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        background: 'var(--surface-2)',
+        border: `0.5px solid var(--border)`,
+        borderLeft: `3px solid ${color}`,
+        borderRadius: 10,
+        padding: '10px 12px 10px 10px',
+        cursor: 'pointer',
+        transition: 'border-color .15s',
+      }}
+      onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-strong)'}
+      onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border)'}
+    >
+      {/* Top row */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5 }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, fontWeight: 500, color }}>
+          <span style={{ width: 5, height: 5, borderRadius: '50%', background: color, animation: (isActive || isRinging) ? 'rtapulse 1.3s ease-in-out infinite' : 'none' }} />
+          {label}
+        </span>
+        <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+          {elapsed(conv.started_at)}
+        </span>
+      </div>
+
+      {/* Name */}
+      <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 2 }}>
+        {hasData ? dv(conv, 'customerName') : 'Cargando...'}
+      </p>
+
+      {/* Service */}
+      <p style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 7 }}>
+        {hasData ? `${dv(conv, 'serviceType')} · #${dv(conv, 'serviceNumber')}` : '—'}
+      </p>
+
+      {/* Footer */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: 10, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 110 }}>
+          {dv(conv, 'technicianName') || '—'}
+        </span>
+        <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+          {msgCount > 0 ? `${msgCount} msg` : ''}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+// ── Recent row ────────────────────────────────────────────────────────────────
 function RecentRow({ conv }) {
-  const statusColor = { done: '#9ca3af', failed: '#dc2626', processing: '#2563eb' }[conv.category] || '#9ca3af'
-  const statusLabel = { done: 'Finalizada', failed: 'Fallida', processing: 'Procesando' }[conv.category] || conv.category
+  const pills = {
+    done:       { bg: 'var(--surface-1)',   color: 'var(--text-muted)',    label: 'Finalizada',    dot: '#9ca3af' },
+    confirm:    { bg: 'var(--bg-success)',  color: 'var(--text-success)',  label: 'Confirmada',    dot: 'var(--fill-success)' },
+    cancel:     { bg: 'var(--bg-danger)',   color: 'var(--text-danger)',   label: 'Cancelada',     dot: 'var(--fill-danger)' },
+    failed:     { bg: 'var(--bg-danger)',   color: 'var(--text-danger)',   label: 'Fallida',       dot: 'var(--fill-danger)' },
+    processing: { bg: 'var(--bg-accent)',   color: 'var(--text-accent)',   label: 'Procesando',    dot: 'var(--fill-accent)' },
+  }
+  const pill = pills[conv.category] || pills.done
+
   return (
     <tr style={{ borderBottom: '0.5px solid var(--border)' }}>
-      <td style={{ padding: '9px 14px', fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{fmtTime(conv.started_at)}</td>
-      <td style={{ padding: '9px 14px', fontSize: 12, color: 'var(--text-primary)' }}>{dv(conv, 'customerName') || '—'}</td>
-      <td style={{ padding: '9px 14px', fontSize: 12, color: 'var(--text-secondary)' }}>{dv(conv, 'serviceType') || '—'}</td>
-      <td style={{ padding: '9px 14px' }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: statusColor }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: statusColor }} />
-          {statusLabel}
+      <td style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{fmtTime(conv.started_at)}</td>
+      <td style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text-primary)', fontWeight: 500 }}>{dv(conv, 'customerName') || '—'}</td>
+      <td style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text-secondary)' }}>{dv(conv, 'serviceType') || '—'}</td>
+      <td style={{ padding: '8px 14px' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 500, padding: '2px 8px', borderRadius: 20, background: pill.bg, color: pill.color }}>
+          <span style={{ width: 5, height: 5, borderRadius: '50%', background: pill.dot }} />
+          {pill.label}
         </span>
       </td>
-      <td style={{ padding: '9px 14px', fontSize: 12, color: 'var(--text-secondary)' }}>
-        {conv.duration_secs != null ? `${Math.floor(conv.duration_secs / 60)}:${String(conv.duration_secs % 60).padStart(2, '0')}` : '—'}
+      <td style={{ padding: '8px 14px', fontSize: 12, color: 'var(--text-secondary)' }}>
+        {conv.duration_secs != null ? `${Math.floor(conv.duration_secs/60)}:${String(conv.duration_secs%60).padStart(2,'0')}` : '—'}
       </td>
-      <td style={{ padding: '9px 14px', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
-        {conv.conversation_id?.slice(-12)}
+      <td style={{ padding: '8px 14px', fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-muted)' }}>
+        {conv.conversation_id?.slice(-10)}
       </td>
     </tr>
   )
 }
 
+// ── RTA Page ──────────────────────────────────────────────────────────────────
 export default function RTA() {
-  const [data,    setData]    = useState(null)
-  const [active,  setActive]  = useState([])
-  const [recent,  setRecent]  = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error,   setError]   = useState(null)
-  const [tick,    setTick]    = useState(0)
+  const [data,        setData]        = useState(null)
+  const [active,      setActive]      = useState([])
+  const [recent,      setRecent]      = useState([])
+  const [loading,     setLoading]     = useState(true)
+  const [error,       setError]       = useState(null)
+  const [tick,        setTick]        = useState(0)
+  const [selected,    setSelected]    = useState(null)
+  const [showRecent,  setShowRecent]  = useState(false)
   const activeRef = useRef([])
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       const res = await getRTA()
-      // Merge: nunca perder dynamic_variables que ya teníamos
       const merged = mergeActive(activeRef.current, res.active || [])
       activeRef.current = merged
       setActive(merged)
@@ -216,96 +237,123 @@ export default function RTA() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     fetchData()
     const poll = setInterval(fetchData, POLL_INTERVAL)
-    const tick = setInterval(() => setTick(t => t + 1), 1000)
-    return () => { clearInterval(poll); clearInterval(tick) }
-  }, [])
+    const t    = setInterval(() => setTick(n => n + 1), 1000)
+    return () => { clearInterval(poll); clearInterval(t) }
+  }, [fetchData])
 
   const lastRefresh = data?.fetched_at ? new Date(data.fetched_at) : null
+  const ringing = active.filter(c => c.category === 'ringing').length
+  const inCall  = active.filter(c => c.category === 'active').length
 
   return (
-    <div style={{ padding: '1.5rem', maxWidth: 900 }}>
-      <style>{`
-        @keyframes rtapulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-      `}</style>
+    <div style={{ padding: '1.5rem', maxWidth: 960 }}>
+      <style>{`@keyframes rtapulse{0%,100%{opacity:1}50%{opacity:.35}}`}</style>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <div>
           <h1 style={{ fontSize: 15, fontWeight: 500, color: 'var(--text-primary)' }}>Monitor en tiempo real</h1>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>Antonio — MMM Home Services · polling cada 5s</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {active.length > 0 && (
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              background: 'var(--surface-2)', border: '0.5px solid var(--border)',
-              borderRadius: 20, padding: '4px 10px',
-              fontSize: 12, fontWeight: 500, color: 'var(--text-primary)',
-            }}>
-              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#16a34a', animation: 'rtapulse 1.4s ease-in-out infinite' }} />
-              {active.length} llamada{active.length > 1 ? 's' : ''} activa{active.length > 1 ? 's' : ''}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 500, padding: '3px 10px', borderRadius: 20, background: 'var(--bg-success)', color: 'var(--text-success)', border: '0.5px solid var(--border-success)' }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--fill-success)', animation: 'rtapulse 1.3s ease-in-out infinite' }} />
+              {active.length} activa{active.length > 1 ? 's' : ''}
             </span>
           )}
           {lastRefresh && (
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
               {lastRefresh.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </span>
           )}
         </div>
       </div>
 
-      {loading && !data && (
-        <div style={{ textAlign: 'center', padding: '3rem', fontSize: 13, color: 'var(--text-muted)' }}>Conectando...</div>
-      )}
+      {/* KPIs */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: '1.25rem' }}>
+        {[
+          { label: 'En curso', value: inCall, color: inCall > 0 ? 'var(--text-success)' : 'var(--text-primary)' },
+          { label: 'Iniciando', value: ringing, color: ringing > 0 ? 'var(--text-warning)' : 'var(--text-primary)' },
+          { label: 'Recientes (2h)', value: recent.length, color: 'var(--text-primary)' },
+          { label: 'Total activas', value: active.length, color: 'var(--text-primary)' },
+        ].map(k => (
+          <div key={k.label} style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius)', padding: '10px 14px' }}>
+            <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>{k.label}</p>
+            <p style={{ fontSize: 22, fontWeight: 500, color: k.color }}>{loading ? '—' : k.value}</p>
+          </div>
+        ))}
+      </div>
 
       {error && (
-        <div style={{ background: 'var(--bg-danger)', border: '0.5px solid var(--border-danger)', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--text-danger)', marginBottom: '1rem' }}>
+        <div style={{ background: 'var(--bg-danger)', border: '0.5px solid var(--border-danger)', borderRadius: 8, padding: '9px 14px', fontSize: 12, color: 'var(--text-danger)', marginBottom: '1rem' }}>
           Error: {error}
         </div>
       )}
 
-      {/* Activas */}
-      {active.length === 0 && !loading ? (
-        <div style={{
-          background: 'var(--surface-2)', border: '0.5px solid var(--border)',
-          borderRadius: 12, padding: '3rem', textAlign: 'center',
-        }}>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--border-strong)', margin: '0 auto 12px' }} />
+      {/* Grid activas */}
+      {!loading && active.length === 0 ? (
+        <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '3rem', textAlign: 'center', marginBottom: '1rem' }}>
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--border-strong)', margin: '0 auto 10px' }} />
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 500 }}>Sin llamadas activas</p>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Actualizando cada 5 segundos</p>
+          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>Actualizando cada 5 segundos</p>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 12, marginBottom: '1.5rem' }}>
-          {active.map(conv => <ActiveCard key={conv.conversation_id} conv={conv} tick={tick} />)}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 8, marginBottom: '1.25rem' }}>
+          {active.map(conv => (
+            <CallTile
+              key={conv.conversation_id}
+              conv={conv}
+              tick={tick}
+              onClick={() => setSelected(conv)}
+            />
+          ))}
         </div>
       )}
 
-      {/* Recientes */}
+      {/* Toggle recientes */}
       {recent.length > 0 && (
-        <div>
-          <p style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', fontWeight: 500, marginBottom: 10 }}>
-            Recientes (últimas 2h)
-          </p>
-          <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead>
-                <tr style={{ borderBottom: '0.5px solid var(--border)' }}>
-                  {['Hora','Cliente','Servicio','Estado','Duración','ID'].map(h => (
-                    <th key={h} style={{ textAlign: 'left', padding: '9px 14px', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)', fontWeight: 500 }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map(conv => <RecentRow key={conv.conversation_id} conv={conv} />)}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <>
+          <button
+            onClick={() => setShowRecent(v => !v)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-secondary)', background: 'var(--surface-1)', border: '0.5px solid var(--border)', borderRadius: 'var(--radius)', padding: '5px 12px', cursor: 'pointer', marginBottom: showRecent ? 10 : 0 }}
+          >
+            <i className="ti ti-history" style={{ fontSize: 14 }} aria-hidden="true" />
+            Recientes (últimas 2h) — {recent.length}
+            <i className={`ti ti-chevron-${showRecent ? 'up' : 'down'}`} style={{ fontSize: 12 }} aria-hidden="true" />
+          </button>
+
+          {showRecent && (
+            <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr style={{ borderBottom: '0.5px solid var(--border)' }}>
+                    {['Hora','Cliente','Servicio','Estado','Duración','ID'].map(h => (
+                      <th key={h} style={{ textAlign: 'left', padding: '8px 14px', fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-muted)', fontWeight: 500 }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {recent.map(conv => <RecentRow key={conv.conversation_id} conv={conv} />)}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Modal */}
+      {selected && (
+        <CallModal
+          conv={selected}
+          tick={tick}
+          onClose={() => setSelected(null)}
+        />
       )}
     </div>
   )
