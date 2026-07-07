@@ -35,7 +35,7 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter basename="/it-ai-agents-ui">
+    <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
