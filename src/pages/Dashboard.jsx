@@ -29,8 +29,8 @@ function KPICard({ label, value, color }) {
     'text-gray-900'
   return (
     <div className="bg-white rounded-lg border border-gray-100 px-4 py-3">
-      <p className="text-xs text-gray-400 mb-1 truncate">{label}</p>
-      <p className={`text-xl font-semibold ${textColor}`}>{value ?? '—'}</p>
+      <p className="text-xs text-gray-400 mb-1 leading-snug">{label}</p>
+      <p className={`text-lg font-semibold ${textColor}`}>{value ?? '—'}</p>
     </div>
   )
 }
@@ -141,7 +141,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPI grid — 5 columnas */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 mb-6">
         {kpis.map(kpi => (
           <KPICard key={kpi.key} label={kpi.label} value={kpiValue(kpi)} color={kpi.color} />
         ))}
