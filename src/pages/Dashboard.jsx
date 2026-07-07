@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMetrics } from '../lib/api'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts'
+import ElevenLabsUsageCard from '../components/ElevenLabsUsageCard'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 
@@ -166,6 +167,11 @@ export default function Dashboard() {
             </>
           )}
         </div>
+      </div>
+
+      {/* ElevenLabs usage */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <ElevenLabsUsageCard />
       </div>
     </div>
   )

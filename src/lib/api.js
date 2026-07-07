@@ -36,3 +36,7 @@ export function triggerCall(body) {
     body: JSON.stringify(body),
   })
 }
+
+export function getElevenLabsUsage() {
+  return fetchAPI('/elevenlabs-usage')
+}
