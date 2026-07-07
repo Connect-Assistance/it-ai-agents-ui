@@ -2,53 +2,63 @@ import { useState } from 'react'
 import { triggerCall } from '../lib/api'
 import { Phone, CheckCircle, AlertCircle } from 'lucide-react'
 
+// ── Fecha dinámica: siempre hoy + 2 horas ────────────────────────────────────
+function buildVisitDateTime() {
+  const visit = new Date(Date.now() + 2 * 60 * 60 * 1000)
+  const pad = n => String(n).padStart(2, '0')
+  const visitDate = `${visit.getFullYear()}-${pad(visit.getMonth()+1)}-${pad(visit.getDate())}`
+  let h = visit.getHours()
+  const ampm = h >= 12 ? 'PM' : 'AM'
+  h = h % 12 || 12
+  const visitTime = `${h}:${pad(visit.getMinutes())} ${ampm}`
+  const dias  = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado']
+  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+  const visitDateText = `${dias[visit.getDay()]} ${visit.getDate()} de ${meses[visit.getMonth()]}`
+  return { visitDate, visitTime, visitDateText }
+}
+
 // ── Perfiles de prueba ────────────────────────────────────────────────────────
 
-const PROFILES = {
-  George: {
-    serviceNumber: '2020202',
-    phone: '+50670757659',
-    customerName: 'George Marín',
-    visitDate: '2026-08-08',
-    visitDateText: 'lunes 8 de agosto',
-    visitTime: '10:00 AM',
-    technicianName: 'Carlos Méndez',
-    serviceType: 'Electricidad',
-    address: 'San José, Costa Rica',
-  },
-  Jaider: {
-    serviceNumber: '3030303',
-    phone: '+573123367970',
-    customerName: 'Jaider Pérez',
-    visitDate: '2026-08-08',
-    visitDateText: 'lunes 8 de agosto',
-    visitTime: '2:00 PM',
-    technicianName: 'Luis Torres',
-    serviceType: 'Aire acondicionado',
-    address: 'Bogotá, Colombia',
-  },
-  Daya: {
-    serviceNumber: '4040404',
-    phone: '+50687645278',
-    customerName: 'Dayana Alvarado',
-    visitDate: '2026-08-08',
-    visitDateText: 'lunes 8 de agosto',
-    visitTime: '9:00 AM',
-    technicianName: 'Mario Soto',
-    serviceType: 'Plomería',
-    address: 'Heredia, Costa Rica',
-  },
-  Angel: {
-    serviceNumber: '1010101',
-    phone: '+17873448646',
-    customerName: 'Angel Ortiz',
-    visitDate: '2026-08-08',
-    visitDateText: 'lunes 8 de agosto',
-    visitTime: '11:00 AM',
-    technicianName: 'Pedro Ruiz',
-    serviceType: 'Plomería',
-    address: 'San José, Costa Rica',
-  },
+function buildProfiles() {
+  const { visitDate, visitTime, visitDateText } = buildVisitDateTime()
+  return {
+    George: {
+      serviceNumber: '2020202',
+      phone: '+50670757659',
+      customerName: 'George Marín',
+      visitDate, visitDateText, visitTime,
+      technicianName: 'Carlos Méndez',
+      serviceType: 'Electricidad',
+      address: 'San José, Costa Rica',
+    },
+    Jaider: {
+      serviceNumber: '3030303',
+      phone: '+573123367970',
+      customerName: 'Jaider Pérez',
+      visitDate, visitDateText, visitTime,
+      technicianName: 'Luis Torres',
+      serviceType: 'Aire acondicionado',
+      address: 'Bogotá, Colombia',
+    },
+    Daya: {
+      serviceNumber: '4040404',
+      phone: '+50687645278',
+      customerName: 'Dayana Alvarado',
+      visitDate, visitDateText, visitTime,
+      technicianName: 'Mario Soto',
+      serviceType: 'Plomería',
+      address: 'Heredia, Costa Rica',
+    },
+    Angel: {
+      serviceNumber: '1010101',
+      phone: '+17873448646',
+      customerName: 'Angel Ortiz',
+      visitDate, visitDateText, visitTime,
+      technicianName: 'Pedro Ruiz',
+      serviceType: 'Plomería',
+      address: 'San José, Costa Rica',
+    },
+  }
 }
 
 const INITIAL = {
@@ -89,6 +99,7 @@ export default function Outbound() {
   }
 
   function loadProfile(name) {
+    const PROFILES = buildProfiles()
     setActiveProfile(name)
     setForm(PROFILES[name])
     setStatus(null)
@@ -126,7 +137,7 @@ export default function Outbound() {
       <div className="mb-5">
         <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">Perfiles de prueba</p>
         <div className="flex gap-2 flex-wrap">
-          {Object.keys(PROFILES).map(name => (
+          {Object.keys(buildProfiles()).map(name => (
             <button
               key={name}
               type="button"
