@@ -1,0 +1,149 @@
+import { useEffect, useState, useCallback } from 'react'
+import { getConversations } from '../lib/api'
+import OutcomeBadge from '../components/OutcomeBadge'
+import { Search, X } from 'lucide-react'
+
+const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
+
+const OUTCOMES = ['confirm','cancel','reschedule','voicemail','no_answer','no_response','wrong_number','transferred','hung_up','failed']
+
+function fmtDuration(secs) {
+  if (!secs) return '—'
+  const m = Math.floor(secs / 60)
+  const s = secs % 60
+  return `${m}:${String(s).padStart(2,'0')}`
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleString('es-CR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+export default function Conversations() {
+  const [rows,    setRows]    = useState([])
+  const [cursor,  setCursor]  = useState(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [outcome, setOutcome] = useState('')
+  const [selected, setSelected] = useState(null)
+
+  const load = useCallback(async (reset = true) => {
+    setLoading(true)
+    try {
+      const res = await getConversations({
+        agent_id: AGENT_ID,
+        outcome:  outcome || undefined,
+        limit:    50,
+        cursor:   reset ? undefined : cursor,
+      })
+      setRows(prev => reset ? res.conversations : [...prev, ...res.conversations])
+      setCursor(res.next_cursor)
+      setHasMore(!!res.next_cursor)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }, [outcome, cursor])
+
+  useEffect(() => { load(true) }, [outcome])
+
+  return (
+    <div className="flex h-full">
+      {/* Table */}
+      <div className="flex-1 p-6 overflow-y-auto">
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-lg font-semibold text-gray-900">Conversaciones</h1>
+          <div className="flex items-center gap-2">
+            <select
+              value={outcome}
+              onChange={e => setOutcome(e.target.value)}
+              className="text-sm border border-gray-200 rounded-md px-2 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-300"
+            >
+              <option value="">Todos los outcomes</option>
+              {OUTCOMES.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+            {outcome && (
+              <button onClick={() => setOutcome('')} className="text-gray-400 hover:text-gray-600">
+                <X size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg border border-gray-100 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100">
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Fecha</th>
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Cliente</th>
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Teléfono</th>
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Outcome</th>
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Duración</th>
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Mensajes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && rows.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-400">Cargando...</td></tr>
+              )}
+              {!loading && rows.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-400">Sin conversaciones</td></tr>
+              )}
+              {rows.map(row => (
+                <tr
+                  key={row.id}
+                  onClick={() => setSelected(row)}
+                  className={`border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors ${selected?.id === row.id ? 'bg-gray-50' : ''}`}
+                >
+                  <td className="px-4 py-2.5 text-gray-500 text-xs">{fmtDate(row.started_at || row.created_at)}</td>
+                  <td className="px-4 py-2.5 text-gray-900">{row.dynamic_variables?.customerName || '—'}</td>
+                  <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{row.dynamic_variables?.phone || row.caller_id || '—'}</td>
+                  <td className="px-4 py-2.5"><OutcomeBadge outcome={row.outcome} /></td>
+                  <td className="px-4 py-2.5 text-gray-500">{fmtDuration(row.duration_secs)}</td>
+                  <td className="px-4 py-2.5 text-gray-500">{row.message_count ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {hasMore && (
+          <button
+            onClick={() => load(false)}
+            disabled={loading}
+            className="mt-3 text-sm text-gray-500 hover:text-gray-900 disabled:opacity-50"
+          >
+            Cargar más
+          </button>
+        )}
+      </div>
+
+      {/* Detail panel */}
+      {selected && (
+        <aside className="w-80 border-l border-gray-100 p-4 overflow-y-auto bg-white">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-sm font-medium text-gray-900">Detalle</p>
+            <button onClick={() => setSelected(null)} className="text-gray-400 hover:text-gray-600">
+              <X size={14} />
+            </button>
+          </div>
+          <dl className="space-y-2 text-sm">
+            <div><dt className="text-xs text-gray-400">Conversation ID</dt><dd className="font-mono text-xs text-gray-600 break-all">{selected.conversation_id}</dd></div>
+            <div><dt className="text-xs text-gray-400">Outcome</dt><dd><OutcomeBadge outcome={selected.outcome} /></dd></div>
+            <div><dt className="text-xs text-gray-400">Cliente</dt><dd className="text-gray-800">{selected.dynamic_variables?.customerName || '—'}</dd></div>
+            <div><dt className="text-xs text-gray-400">Servicio</dt><dd className="text-gray-800">{selected.dynamic_variables?.serviceNumber} — {selected.dynamic_variables?.serviceType}</dd></div>
+            <div><dt className="text-xs text-gray-400">Técnico</dt><dd className="text-gray-800">{selected.dynamic_variables?.technicianName}</dd></div>
+            <div><dt className="text-xs text-gray-400">Visita</dt><dd className="text-gray-800">{selected.dynamic_variables?.visitDateText} {selected.dynamic_variables?.visitTime}</dd></div>
+            <div><dt className="text-xs text-gray-400">Dirección</dt><dd className="text-gray-800">{selected.dynamic_variables?.address}</dd></div>
+            <div><dt className="text-xs text-gray-400">Duración</dt><dd className="text-gray-800">{fmtDuration(selected.duration_secs)}</dd></div>
+            <div><dt className="text-xs text-gray-400">Mensajes</dt><dd className="text-gray-800">{selected.message_count}</dd></div>
+            {selected.cancellation_reason && (
+              <div><dt className="text-xs text-gray-400">Razón cancelación</dt><dd className="text-gray-800">{selected.cancellation_reason}</dd></div>
+            )}
+          </dl>
+        </aside>
+      )}
+    </div>
+  )
+}
