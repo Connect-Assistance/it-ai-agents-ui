@@ -2,27 +2,37 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { signInWithGoogle } from '../lib/firebase'
 
-const chalkStyles = `
+const css = `
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap');
-@keyframes appear {
-  0%   { opacity: 0; transform: translateY(8px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-@keyframes b1 { 0%,100%{opacity:.92} 50%{opacity:.42} }
-@keyframes b2 { 0%,100%{opacity:.82} 50%{opacity:.36} }
-@keyframes b3 { 0%,100%{opacity:.88} 50%{opacity:.40} }
-@keyframes b4 { 0%,100%{opacity:.78} 50%{opacity:.32} }
-@keyframes b5 { 0%,100%{opacity:.86} 50%{opacity:.38} }
-@keyframes b6 { 0%,100%{opacity:.76} 50%{opacity:.30} }
-@keyframes b7 { 0%,100%{opacity:.70} 50%{opacity:.28} }
+.login-wrap { display:flex; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif; }
+.login-left { flex:0 0 40%; background:#ffffff; display:flex; align-items:center; justify-content:center; }
+.login-form { width:100%; max-width:320px; padding:0 24px; }
+.login-right { flex:0 0 60%; background:#13131f; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; padding:52px 64px; }
+.login-eyebrow { font-size:11px; font-weight:500; color:#a1a1aa; letter-spacing:0.1em; text-transform:uppercase; margin:0 0 28px; }
+.login-title { font-size:26px; font-weight:500; color:#09090b; letter-spacing:-0.02em; margin:0 0 8px; line-height:1.2; }
+.login-sub { font-size:14px; color:#71717a; margin:0 0 40px; line-height:1.5; }
+.login-btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:11px 16px; border:1px solid #e4e4e7; border-radius:10px; background:#fff; font-size:14px; color:#09090b; font-weight:500; cursor:pointer; transition:background 0.15s; }
+.login-btn:hover { background:#fafafa; }
+.login-error { margin-bottom:16px; padding:10px 14px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; font-size:13px; color:#dc2626; }
 .cw { font-family:'Caveat',cursive; opacity:0; }
-.cw1 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) .3s forwards, b1 6s ease-in-out 2.5s infinite; }
-.cw2 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 1.1s forwards, b2 7s ease-in-out 3.3s infinite; }
-.cw3 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 1.9s forwards, b3 5.5s ease-in-out 4.1s infinite; }
-.cw4 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 2.7s forwards, b4 8s ease-in-out 4.9s infinite; }
-.cw5 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 3.5s forwards, b5 6.5s ease-in-out 5.7s infinite; }
-.cw6 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 4.3s forwards, b6 7.5s ease-in-out 6.5s infinite; }
-.cw7 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 5.1s forwards, b7 9s ease-in-out 7.3s infinite; }
+@keyframes fadeup { 0%{opacity:0;transform:translateY(10px)} 100%{opacity:1;transform:translateY(0)} }
+@keyframes pulse1 { 0%,100%{opacity:.90} 50%{opacity:.40} }
+@keyframes pulse2 { 0%,100%{opacity:.80} 50%{opacity:.34} }
+@keyframes pulse3 { 0%,100%{opacity:.86} 50%{opacity:.38} }
+@keyframes pulse4 { 0%,100%{opacity:.76} 50%{opacity:.30} }
+@keyframes pulse5 { 0%,100%{opacity:.84} 50%{opacity:.36} }
+@keyframes pulse6 { 0%,100%{opacity:.74} 50%{opacity:.28} }
+@keyframes pulse7 { 0%,100%{opacity:.68} 50%{opacity:.26} }
+.cw1{animation:fadeup 2s cubic-bezier(.16,1,.3,1) .4s forwards,pulse1 6s ease-in-out 2.4s infinite}
+.cw2{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 1.2s forwards,pulse2 7s ease-in-out 3.2s infinite}
+.cw3{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 2.0s forwards,pulse3 5.5s ease-in-out 4.0s infinite}
+.cw4{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 2.8s forwards,pulse4 8s ease-in-out 4.8s infinite}
+.cw5{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 3.6s forwards,pulse5 6.5s ease-in-out 5.6s infinite}
+.cw6{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 4.4s forwards,pulse6 7.5s ease-in-out 6.4s infinite}
+.cw7{animation:fadeup 2s cubic-bezier(.16,1,.3,1) 5.2s forwards,pulse7 9s ease-in-out 7.2s infinite}
+.chalk-svg { position:absolute; top:0; left:0; width:100%; height:100%; }
+.chalk-caption { position:relative; z-index:2; }
+.chalk-caption-title { font-size:20px; font-weight:500; color:#c8c8e0; letter-spacing:-0.01em; line-height:1.4; margin:0; }
 `
 
 export default function Login() {
@@ -44,33 +54,16 @@ export default function Login() {
   }
 
   return (
-    <div style={{ display:'flex', minHeight:'100vh', fontFamily:'-apple-system,BlinkMacSystemFont,"Inter",sans-serif' }}>
-      <style>{chalkStyles}</style>
+    <div className="login-wrap">
+      <style>{css}</style>
 
-      {/* Left — 40% */}
-      <div style={{ flex:'0 0 40%', background:'#fff', display:'flex', alignItems:'center', justifyContent:'center' }}>
-        <div style={{ width:'100%', maxWidth:'340px', padding:'0 32px' }}>
-          <p style={{ fontSize:'11px', fontWeight:500, color:'#a1a1aa', letterSpacing:'0.1em', textTransform:'uppercase', margin:'0 0 28px' }}>
-            Connect
-          </p>
-          <h1 style={{ fontSize:'26px', fontWeight:500, color:'#09090b', letterSpacing:'-0.02em', margin:'0 0 8px', lineHeight:1.2 }}>
-            AI Agents Portal
-          </h1>
-          <p style={{ fontSize:'14px', color:'#71717a', margin:'0 0 40px', lineHeight:1.5 }}>
-            Observabilidad de AI Agents
-          </p>
-
-          {error && (
-            <div style={{ marginBottom:'16px', padding:'10px 14px', background:'#fef2f2', border:'1px solid #fecaca', borderRadius:'8px', fontSize:'13px', color:'#dc2626' }}>
-              {error}
-            </div>
-          )}
-
-          <button
-            onClick={handleLogin}
-            disabled={loading}
-            style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:'10px', width:'100%', padding:'11px 16px', border:'1px solid #e4e4e7', borderRadius:'10px', background:'#fff', fontSize:'14px', color:'#09090b', fontWeight:500, cursor:loading?'not-allowed':'pointer', opacity:loading?0.6:1 }}
-          >
+      <div className="login-left">
+        <div className="login-form">
+          <p className="login-eyebrow">Connect</p>
+          <h1 className="login-title">AI Agents Portal</h1>
+          <p className="login-sub">Observabilidad de AI Agents</p>
+          {error && <div className="login-error">{error}</div>}
+          <button className="login-btn" onClick={handleLogin} disabled={loading}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
               <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -82,38 +75,22 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Right — 60% */}
-      <div style={{ flex:'0 0 60%', background:'#161625', position:'relative', overflow:'hidden', display:'flex', flexDirection:'column', justifyContent:'flex-end', padding:'52px 56px' }}>
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          style={{ position:'absolute', top:0, left:0, width:'100%', height:'100%' }}
-          aria-hidden="true"
-        >
-          {[12,25,37,50,62,75,87].map(y => (
-            <line key={y} x1="0" y1={y} x2="100" y2={y} stroke="#fff" strokeWidth="0.15" opacity="0.04"/>
+      <div className="login-right">
+        <svg className="chalk-svg" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          {[100,200,300,400,500,600,700].map(y => (
+            <line key={y} x1="0" y1={y} x2="600" y2={y} stroke="#ffffff" strokeWidth="0.4" opacity="0.035"/>
           ))}
+          <text className="cw cw1" x="48" y="92"  fontSize="48" fill="#e2e8f0" transform="rotate(-2,48,92)">Empatía</text>
+          <text className="cw cw2" x="60" y="192" fontSize="40" fill="#93c5fd" transform="rotate(1.5,60,192)">Escucha activa</text>
+          <text className="cw cw3" x="40" y="292" fontSize="52" fill="#f9a8d4" transform="rotate(-1,40,292)">Confianza</text>
+          <text className="cw cw4" x="68" y="392" fontSize="42" fill="#6ee7b7" transform="rotate(2,68,392)">Claridad</text>
+          <text className="cw cw5" x="50" y="492" fontSize="46" fill="#e2e8f0" transform="rotate(-1.5,50,492)">Resolución</text>
+          <text className="cw cw6" x="56" y="592" fontSize="38" fill="#fcd34d" transform="rotate(1,56,592)">Conexión humana</text>
+          <text className="cw cw7" x="52" y="692" fontSize="42" fill="#c4b5fd" transform="rotate(-2.5,52,692)">Experiencia</text>
         </svg>
 
-        <svg
-          viewBox="0 0 600 900"
-          preserveAspectRatio="xMidYMid meet"
-          style={{ position:'absolute', top:0, left:0, width:'100%', height:'100%' }}
-          aria-hidden="true"
-        >
-          <text className="cw cw1" x="48" y="110"  fontSize="44" fill="#e2e8f0" transform="rotate(-2,48,110)">Empatía</text>
-          <text className="cw cw2" x="60" y="220"  fontSize="36" fill="#93c5fd" transform="rotate(1.5,60,220)">Escucha activa</text>
-          <text className="cw cw3" x="40" y="330"  fontSize="48" fill="#f9a8d4" transform="rotate(-1,40,330)">Confianza</text>
-          <text className="cw cw4" x="68" y="440"  fontSize="38" fill="#6ee7b7" transform="rotate(2,68,440)">Claridad</text>
-          <text className="cw cw5" x="50" y="550"  fontSize="42" fill="#e2e8f0" transform="rotate(-1.5,50,550)">Resolución</text>
-          <text className="cw cw6" x="56" y="660"  fontSize="36" fill="#fcd34d" transform="rotate(1,56,660)">Conexión humana</text>
-          <text className="cw cw7" x="52" y="760"  fontSize="38" fill="#c4b5fd" transform="rotate(-2.5,52,760)">Experiencia</text>
-        </svg>
-
-        <div style={{ position:'relative', zIndex:2 }}>
-          <p style={{ fontSize:'20px', fontWeight:500, color:'#c8c8e0', letterSpacing:'-0.01em', lineHeight:1.4, margin:0 }}>
-            Experiencia centrada<br/>en el usuario
-          </p>
+        <div className="chalk-caption">
+          <p className="chalk-caption-title">Experiencia centrada<br/>en el usuario</p>
         </div>
       </div>
     </div>
