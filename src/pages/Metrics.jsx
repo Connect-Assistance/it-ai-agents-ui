@@ -38,8 +38,7 @@ export default function Metrics() {
   const [period,  setPeriod]  = useState('daily')
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    setLoading(true)
+  const fetchData = () => {
     getMetrics({ agent_id: AGENT_ID, period })
       .then(res => {
         setSummary(res.summary)
@@ -48,6 +47,13 @@ export default function Metrics() {
       })
       .catch(console.error)
       .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    setLoading(true)
+    fetchData()
+    const interval = setInterval(fetchData, 30000)
+    return () => clearInterval(interval)
   }, [period])
 
   const groups  = config?.groups  || DEFAULT_GROUPS
