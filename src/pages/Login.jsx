@@ -23,8 +23,6 @@ const chalkStyles = `
 .cw5 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 3.5s forwards, b5 6.5s ease-in-out 5.7s infinite; }
 .cw6 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 4.3s forwards, b6 7.5s ease-in-out 6.5s infinite; }
 .cw7 { animation: appear 2.2s cubic-bezier(.16,1,.3,1) 5.1s forwards, b7 9s ease-in-out 7.3s infinite; }
-.login-right { display: none; }
-@media (min-width: 768px) { .login-right { display: flex; } }
 `
 
 export default function Login() {
@@ -49,9 +47,9 @@ export default function Login() {
     <div style={{ display:'flex', minHeight:'100vh', fontFamily:'-apple-system,BlinkMacSystemFont,"Inter",sans-serif' }}>
       <style>{chalkStyles}</style>
 
-      {/* Left */}
-      <div style={{ flex:1, background:'#fff', display:'flex', alignItems:'center', justifyContent:'center' }}>
-        <div style={{ width:'100%', maxWidth:'360px', padding:'0 24px' }}>
+      {/* Left — 40% */}
+      <div style={{ flex:'0 0 40%', background:'#fff', display:'flex', alignItems:'center', justifyContent:'center' }}>
+        <div style={{ width:'100%', maxWidth:'340px', padding:'0 32px' }}>
           <p style={{ fontSize:'11px', fontWeight:500, color:'#a1a1aa', letterSpacing:'0.1em', textTransform:'uppercase', margin:'0 0 28px' }}>
             Connect
           </p>
@@ -71,7 +69,7 @@ export default function Login() {
           <button
             onClick={handleLogin}
             disabled={loading}
-            style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:'10px', width:'100%', padding:'11px 16px', border:'1px solid #e4e4e7', borderRadius:'10px', background:'#fff', fontSize:'14px', color:'#09090b', fontWeight:500, cursor:loading?'not-allowed':'pointer', opacity:loading?0.6:1, transition:'background 0.15s' }}
+            style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:'10px', width:'100%', padding:'11px 16px', border:'1px solid #e4e4e7', borderRadius:'10px', background:'#fff', fontSize:'14px', color:'#09090b', fontWeight:500, cursor:loading?'not-allowed':'pointer', opacity:loading?0.6:1 }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -84,23 +82,36 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Right */}
-      <div className="login-right" style={{ width:'480px', background:'#161625', position:'relative', overflow:'hidden', flexDirection:'column', justifyContent:'flex-end', padding:'44px 40px' }}>
-        <svg width="480" height="100%" viewBox="0 0 480 800" preserveAspectRatio="xMidYMid slice" style={{ position:'absolute', top:0, left:0, width:'100%', height:'100%' }} aria-hidden="true">
-          {[90,180,270,360,450,540,630,720].map(y => (
-            <line key={y} x1="0" y1={y} x2="480" y2={y} stroke="#fff" strokeWidth="0.3" opacity="0.04"/>
+      {/* Right — 60% */}
+      <div style={{ flex:'0 0 60%', background:'#161625', position:'relative', overflow:'hidden', display:'flex', flexDirection:'column', justifyContent:'flex-end', padding:'52px 56px' }}>
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={{ position:'absolute', top:0, left:0, width:'100%', height:'100%' }}
+          aria-hidden="true"
+        >
+          {[12,25,37,50,62,75,87].map(y => (
+            <line key={y} x1="0" y1={y} x2="100" y2={y} stroke="#fff" strokeWidth="0.15" opacity="0.04"/>
           ))}
-          <text className="cw cw1" x="36" y="82"  fontSize="34" fill="#e2e8f0" transform="rotate(-2,36,82)">Empatía</text>
-          <text className="cw cw2" x="48" y="172" fontSize="27" fill="#93c5fd" transform="rotate(1.5,48,172)">Escucha activa</text>
-          <text className="cw cw3" x="30" y="262" fontSize="36" fill="#f9a8d4" transform="rotate(-1,30,262)">Confianza</text>
-          <text className="cw cw4" x="52" y="352" fontSize="30" fill="#6ee7b7" transform="rotate(2,52,352)">Claridad</text>
-          <text className="cw cw5" x="38" y="442" fontSize="33" fill="#e2e8f0" transform="rotate(-1.5,38,442)">Resolución</text>
-          <text className="cw cw6" x="44" y="532" fontSize="28" fill="#fcd34d" transform="rotate(1,44,532)">Conexión humana</text>
-          <text className="cw cw7" x="40" y="622" fontSize="30" fill="#c4b5fd" transform="rotate(-2.5,40,622)">Experiencia</text>
+        </svg>
+
+        <svg
+          viewBox="0 0 600 900"
+          preserveAspectRatio="xMidYMid meet"
+          style={{ position:'absolute', top:0, left:0, width:'100%', height:'100%' }}
+          aria-hidden="true"
+        >
+          <text className="cw cw1" x="48" y="110"  fontSize="44" fill="#e2e8f0" transform="rotate(-2,48,110)">Empatía</text>
+          <text className="cw cw2" x="60" y="220"  fontSize="36" fill="#93c5fd" transform="rotate(1.5,60,220)">Escucha activa</text>
+          <text className="cw cw3" x="40" y="330"  fontSize="48" fill="#f9a8d4" transform="rotate(-1,40,330)">Confianza</text>
+          <text className="cw cw4" x="68" y="440"  fontSize="38" fill="#6ee7b7" transform="rotate(2,68,440)">Claridad</text>
+          <text className="cw cw5" x="50" y="550"  fontSize="42" fill="#e2e8f0" transform="rotate(-1.5,50,550)">Resolución</text>
+          <text className="cw cw6" x="56" y="660"  fontSize="36" fill="#fcd34d" transform="rotate(1,56,660)">Conexión humana</text>
+          <text className="cw cw7" x="52" y="760"  fontSize="38" fill="#c4b5fd" transform="rotate(-2.5,52,760)">Experiencia</text>
         </svg>
 
         <div style={{ position:'relative', zIndex:2 }}>
-          <p style={{ fontSize:'18px', fontWeight:500, color:'#c8c8e0', letterSpacing:'-0.01em', lineHeight:1.4, margin:0 }}>
+          <p style={{ fontSize:'20px', fontWeight:500, color:'#c8c8e0', letterSpacing:'-0.01em', lineHeight:1.4, margin:0 }}>
             Experiencia centrada<br/>en el usuario
           </p>
         </div>
