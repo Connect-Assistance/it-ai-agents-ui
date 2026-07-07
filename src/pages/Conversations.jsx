@@ -1,30 +1,48 @@
 import { useEffect, useState, useCallback } from 'react'
 import { getConversations } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
-import { Search, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 
-const OUTCOMES = ['confirm','cancel','reschedule','voicemail','no_answer','no_response','wrong_number','transferred','hung_up','failed']
+const OUTCOMES = [
+  { value: 'confirm',      label: 'Confirmada'       },
+  { value: 'cancel',       label: 'Cancelada'        },
+  { value: 'reschedule',   label: 'Reagendada'       },
+  { value: 'voicemail',    label: 'Buzón de voz'     },
+  { value: 'no_answer',    label: 'Sin respuesta'    },
+  { value: 'no_response',  label: 'Sin interacción'  },
+  { value: 'wrong_number', label: 'N° equivocado'    },
+  { value: 'transferred',  label: 'Transferida'      },
+  { value: 'hung_up',      label: 'Colgó'            },
+  { value: 'failed',       label: 'Fallida'          },
+]
 
 function fmtDuration(secs) {
   if (!secs) return '—'
   const m = Math.floor(secs / 60)
   const s = secs % 60
-  return `${m}:${String(s).padStart(2,'0')}`
+  return `${m}:${String(s).padStart(2, '0')}`
 }
 
 function fmtDate(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('es-CR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString('es-CR', {
+    month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  })
+}
+
+function dv(row, key) {
+  return row?.dynamic_variables?.[key] || null
 }
 
 export default function Conversations() {
-  const [rows,    setRows]    = useState([])
-  const [cursor,  setCursor]  = useState(null)
-  const [hasMore, setHasMore] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [outcome, setOutcome] = useState('')
+  const [rows,     setRows]     = useState([])
+  const [cursor,   setCursor]   = useState(null)
+  const [hasMore,  setHasMore]  = useState(false)
+  const [loading,  setLoading]  = useState(true)
+  const [outcome,  setOutcome]  = useState('')
   const [selected, setSelected] = useState(null)
 
   const load = useCallback(async (reset = true) => {
@@ -61,7 +79,7 @@ export default function Conversations() {
               className="text-sm border border-gray-200 rounded-md px-2 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-300"
             >
               <option value="">Todos los outcomes</option>
-              {OUTCOMES.map(o => <option key={o} value={o}>{o}</option>)}
+              {OUTCOMES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
             {outcome && (
               <button onClick={() => setOutcome('')} className="text-gray-400 hover:text-gray-600">
@@ -78,6 +96,7 @@ export default function Conversations() {
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Fecha</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Cliente</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Teléfono</th>
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Servicio</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Outcome</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Duración</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Mensajes</th>
@@ -85,10 +104,10 @@ export default function Conversations() {
             </thead>
             <tbody>
               {loading && rows.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-400">Cargando...</td></tr>
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-400">Cargando...</td></tr>
               )}
               {!loading && rows.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-400">Sin conversaciones</td></tr>
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-400">Sin conversaciones</td></tr>
               )}
               {rows.map(row => (
                 <tr
@@ -96,9 +115,10 @@ export default function Conversations() {
                   onClick={() => setSelected(row)}
                   className={`border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors ${selected?.id === row.id ? 'bg-gray-50' : ''}`}
                 >
-                  <td className="px-4 py-2.5 text-gray-500 text-xs">{fmtDate(row.started_at || row.created_at)}</td>
-                  <td className="px-4 py-2.5 text-gray-900">{row.dynamic_variables?.customerName || '—'}</td>
-                  <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{row.dynamic_variables?.phone || row.caller_id || '—'}</td>
+                  <td className="px-4 py-2.5 text-gray-500 text-xs whitespace-nowrap">{fmtDate(row.started_at || row.created_at)}</td>
+                  <td className="px-4 py-2.5 text-gray-900">{dv(row, 'customerName') || '—'}</td>
+                  <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{row.caller_id || dv(row, 'phone') || '—'}</td>
+                  <td className="px-4 py-2.5 text-gray-500 text-xs">{dv(row, 'serviceType') ? `${dv(row, 'serviceNumber')} · ${dv(row, 'serviceType')}` : '—'}</td>
                   <td className="px-4 py-2.5"><OutcomeBadge outcome={row.outcome} /></td>
                   <td className="px-4 py-2.5 text-gray-500">{fmtDuration(row.duration_secs)}</td>
                   <td className="px-4 py-2.5 text-gray-500">{row.message_count ?? '—'}</td>
@@ -121,25 +141,75 @@ export default function Conversations() {
 
       {/* Detail panel */}
       {selected && (
-        <aside className="w-80 border-l border-gray-100 p-4 overflow-y-auto bg-white">
+        <aside className="w-80 border-l border-gray-100 p-4 overflow-y-auto bg-white flex-shrink-0">
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm font-medium text-gray-900">Detalle</p>
             <button onClick={() => setSelected(null)} className="text-gray-400 hover:text-gray-600">
               <X size={14} />
             </button>
           </div>
-          <dl className="space-y-2 text-sm">
-            <div><dt className="text-xs text-gray-400">Conversation ID</dt><dd className="font-mono text-xs text-gray-600 break-all">{selected.conversation_id}</dd></div>
-            <div><dt className="text-xs text-gray-400">Outcome</dt><dd><OutcomeBadge outcome={selected.outcome} /></dd></div>
-            <div><dt className="text-xs text-gray-400">Cliente</dt><dd className="text-gray-800">{selected.dynamic_variables?.customerName || '—'}</dd></div>
-            <div><dt className="text-xs text-gray-400">Servicio</dt><dd className="text-gray-800">{selected.dynamic_variables?.serviceNumber} — {selected.dynamic_variables?.serviceType}</dd></div>
-            <div><dt className="text-xs text-gray-400">Técnico</dt><dd className="text-gray-800">{selected.dynamic_variables?.technicianName}</dd></div>
-            <div><dt className="text-xs text-gray-400">Visita</dt><dd className="text-gray-800">{selected.dynamic_variables?.visitDateText} {selected.dynamic_variables?.visitTime}</dd></div>
-            <div><dt className="text-xs text-gray-400">Dirección</dt><dd className="text-gray-800">{selected.dynamic_variables?.address}</dd></div>
-            <div><dt className="text-xs text-gray-400">Duración</dt><dd className="text-gray-800">{fmtDuration(selected.duration_secs)}</dd></div>
-            <div><dt className="text-xs text-gray-400">Mensajes</dt><dd className="text-gray-800">{selected.message_count}</dd></div>
+          <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Conversation ID</dt>
+              <dd className="font-mono text-xs text-gray-600 break-all">{selected.conversation_id}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Outcome</dt>
+              <dd><OutcomeBadge outcome={selected.outcome} /></dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Fecha</dt>
+              <dd className="text-gray-800">{fmtDate(selected.started_at || selected.created_at)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Cliente</dt>
+              <dd className="text-gray-800">{dv(selected, 'customerName') || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Teléfono</dt>
+              <dd className="text-gray-800 font-mono text-xs">{selected.caller_id || dv(selected, 'phone') || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">N° de servicio</dt>
+              <dd className="text-gray-800">{dv(selected, 'serviceNumber') || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Tipo de servicio</dt>
+              <dd className="text-gray-800">{dv(selected, 'serviceType') || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Técnico</dt>
+              <dd className="text-gray-800">{dv(selected, 'technicianName') || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Visita</dt>
+              <dd className="text-gray-800">{dv(selected, 'visitDateText') || '—'} {dv(selected, 'visitTime') || ''}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Dirección</dt>
+              <dd className="text-gray-800 text-xs">{dv(selected, 'address') || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Duración</dt>
+              <dd className="text-gray-800">{fmtDuration(selected.duration_secs)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-gray-400 mb-0.5">Mensajes</dt>
+              <dd className="text-gray-800">{selected.message_count ?? '—'}</dd>
+            </div>
             {selected.cancellation_reason && (
-              <div><dt className="text-xs text-gray-400">Razón cancelación</dt><dd className="text-gray-800">{selected.cancellation_reason}</dd></div>
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Razón cancelación</dt>
+                <dd className="text-gray-800">{selected.cancellation_reason}</dd>
+              </div>
+            )}
+            {selected.call_successful !== null && (
+              <div>
+                <dt className="text-xs text-gray-400 mb-0.5">Llamada exitosa</dt>
+                <dd className={selected.call_successful ? 'text-green-700' : 'text-red-600'}>
+                  {selected.call_successful ? 'Sí' : 'No'}
+                </dd>
+              </div>
             )}
           </dl>
         </aside>
