@@ -21,11 +21,10 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="flex w-full max-w-3xl rounded-2xl overflow-hidden border border-gray-200" style={{ height: '480px' }}>
+    <div className="min-h-screen flex">
 
         {/* Left — form */}
-        <div className="flex-1 bg-white flex flex-col justify-center px-14 py-14">
+        <div className="flex-1 bg-white flex flex-col justify-center px-14 py-14 min-h-screen">
           <p className="text-xs font-medium text-gray-400 uppercase tracking-widest mb-6">Connect</p>
           <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-2">AI Agents Portal</h1>
           <p className="text-sm text-gray-500 mb-9">Observabilidad de AI Agents</p>
@@ -52,7 +51,7 @@ export default function Login() {
         </div>
 
         {/* Right — animated chalkboard */}
-        <div className="w-80 relative overflow-hidden" style={{ background: '#161625' }}>
+        <div className="hidden md:block relative overflow-hidden" style={{ background: '#161625', width: '420px', minHeight: '100vh' }}>
           <style>{`
             @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap');
             @keyframes appear {
