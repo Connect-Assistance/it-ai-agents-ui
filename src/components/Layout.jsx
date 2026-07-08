@@ -1,84 +1,155 @@
 import { NavLink, useNavigate } from 'react-router-dom'
+import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { useTheme } from '../hooks/useTheme'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import {
   LayoutDashboard, MessageSquare, BarChart2,
-  FileText, Bot, Phone, Settings, LogOut, Radio
+  FileText, Bot, Phone, Settings, LogOut, Radio,
+  Moon, Sun, Globe, ChevronDown
 } from 'lucide-react'
 
 const NAV = [
-  { to: '/',             icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/rta',          icon: Radio,           label: 'Monitor RTA' },
-  { to: '/conversations',icon: MessageSquare,   label: 'Conversaciones' },
-  { to: '/metrics',      icon: BarChart2,       label: 'Métricas' },
-  { to: '/transcripts',  icon: FileText,        label: 'Transcripciones' },
-  { to: '/agents',       icon: Bot,             label: 'Agentes' },
-  { to: '/outbound',     icon: Phone,           label: 'Llamadas' },
-  { to: '/settings',     icon: Settings,        label: 'Configuración' },
+  { to: '/',              icon: LayoutDashboard, label: { es: 'Dashboard',       en: 'Dashboard'      } },
+  { to: '/rta',           icon: Radio,           label: { es: 'Monitor RTA',     en: 'RTA Monitor'    } },
+  { to: '/conversations', icon: MessageSquare,   label: { es: 'Conversaciones',  en: 'Conversations'  } },
+  { to: '/metrics',       icon: BarChart2,       label: { es: 'Métricas',        en: 'Metrics'        } },
+  { to: '/transcripts',   icon: FileText,        label: { es: 'Transcripciones', en: 'Transcripts'    } },
+  { to: '/agents',        icon: Bot,             label: { es: 'Agentes',         en: 'Agents'         } },
+  { to: '/outbound',      icon: Phone,           label: { es: 'Llamadas',        en: 'Calls'          } },
+  { to: '/settings',      icon: Settings,        label: { es: 'Configuración',   en: 'Settings'       } },
 ]
 
 export default function Layout({ children }) {
-  const { user } = useAuth()
-  const navigate = useNavigate()
+  const { user }                  = useAuth()
+  const { theme, toggleTheme, lang, toggleLang } = useTheme()
+  const navigate                  = useNavigate()
+  const [menuOpen, setMenuOpen]   = useState(false)
+  const menuRef                   = useRef(null)
 
   async function handleSignOut() {
     await signOut(auth)
     navigate('/login')
   }
 
+  // Cerrar el menú si se hace click fuera
+  useEffect(() => {
+    function handleClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [])
+
+  const isDark = theme === 'dark'
+
   return (
-    <div className="flex h-screen bg-white overflow-hidden">
+    <div style={{ display: 'flex', height: '100vh', background: 'var(--surface-0)', overflow: 'hidden' }}>
+
       {/* Sidebar */}
-      <aside className="w-56 border-r border-gray-100 flex flex-col flex-shrink-0">
+      <aside style={{
+        width: 224, flexShrink: 0, display: 'flex', flexDirection: 'column',
+        background: 'var(--surface-2)', borderRight: '0.5px solid var(--border)',
+      }}>
         {/* Logo */}
-        <div className="h-14 flex items-center px-4 border-b border-gray-100">
-          <span className="text-sm font-semibold text-gray-900 tracking-tight">Connect AI Agents</span>
+        <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: '0.5px solid var(--border)' }}>
+          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>Connect AI Agents</span>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto">
+        <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
           {NAV.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                  isActive
-                    ? 'bg-gray-100 text-gray-900 font-medium'
-                    : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
-                }`
-              }
+              style={({ isActive }) => ({
+                display: 'flex', alignItems: 'center', gap: 8,
+                padding: '6px 10px', borderRadius: 6, fontSize: 13,
+                textDecoration: 'none', transition: 'background .1s',
+                background: isActive ? 'var(--surface-1)' : 'transparent',
+                color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+                fontWeight: isActive ? 500 : 400,
+              })}
             >
               <Icon size={15} strokeWidth={1.75} />
-              {label}
+              {label[lang]}
             </NavLink>
           ))}
         </nav>
 
-        {/* User */}
-        <div className="p-3 border-t border-gray-100">
-          <div className="flex items-center gap-2 px-1 mb-1">
+        {/* User — con menú popover */}
+        <div style={{ padding: 12, borderTop: '0.5px solid var(--border)', position: 'relative' }} ref={menuRef}>
+          <button
+            onClick={() => setMenuOpen(o => !o)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8, width: '100%',
+              padding: '6px 8px', borderRadius: 6, cursor: 'pointer',
+              background: menuOpen ? 'var(--surface-1)' : 'transparent',
+              border: 'none', textAlign: 'left', transition: 'background .1s',
+            }}
+          >
             <img
               src={user?.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.displayName || 'U')}&size=28`}
               alt={user?.displayName}
-              className="w-6 h-6 rounded-full"
+              style={{ width: 24, height: 24, borderRadius: '50%', flexShrink: 0 }}
             />
-            <span className="text-xs text-gray-600 truncate flex-1">{user?.displayName}</span>
-          </div>
-          <button
-            onClick={handleSignOut}
-            className="flex items-center gap-2 px-2 py-1.5 w-full text-xs text-gray-400 hover:text-gray-700 rounded-md hover:bg-gray-50 transition-colors"
-          >
-            <LogOut size={13} />
-            Cerrar sesión
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {user?.displayName}
+            </span>
+            <ChevronDown size={12} style={{ color: 'var(--text-muted)', flexShrink: 0, transform: menuOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
           </button>
+
+          {/* Menú popover */}
+          {menuOpen && (
+            <div style={{
+              position: 'absolute', bottom: '100%', left: 12, right: 12, marginBottom: 4,
+              background: 'var(--surface-2)', border: '0.5px solid var(--border)',
+              borderRadius: 10, overflow: 'hidden', zIndex: 50,
+            }}>
+              {/* Tema */}
+              <button
+                onClick={() => { toggleTheme(); setMenuOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 12px', fontSize: 12, color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '0.5px solid var(--border)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-1)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+              >
+                {isDark ? <Sun size={14} /> : <Moon size={14} />}
+                {isDark
+                  ? (lang === 'es' ? 'Cambiar a tema claro' : 'Switch to light mode')
+                  : (lang === 'es' ? 'Cambiar a tema oscuro' : 'Switch to dark mode')
+                }
+              </button>
+
+              {/* Idioma */}
+              <button
+                onClick={() => { toggleLang(); setMenuOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 12px', fontSize: 12, color: 'var(--text-secondary)', background: 'none', border: 'none', cursor: 'pointer', borderBottom: '0.5px solid var(--border)' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-1)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+              >
+                <Globe size={14} />
+                {lang === 'es' ? 'Switch to English' : 'Cambiar a Español'}
+              </button>
+
+              {/* Cerrar sesión */}
+              <button
+                onClick={() => { handleSignOut(); setMenuOpen(false) }}
+                style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '9px 12px', fontSize: 12, color: 'var(--text-danger)', background: 'none', border: 'none', cursor: 'pointer' }}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-1)'}
+                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+              >
+                <LogOut size={14} />
+                {lang === 'es' ? 'Cerrar sesión' : 'Sign out'}
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 
-      {/* Main content */}
-      <main className="flex-1 overflow-y-auto bg-gray-50">
+      {/* Main */}
+      <main style={{ flex: 1, overflowY: 'auto', background: 'var(--surface-0)' }}>
         {children}
       </main>
     </div>
