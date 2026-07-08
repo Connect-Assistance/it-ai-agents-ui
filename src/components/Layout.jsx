@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { useTheme } from '../hooks/useTheme'
+import { useTheme } from '../hooks/useTheme.jsx'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import {
