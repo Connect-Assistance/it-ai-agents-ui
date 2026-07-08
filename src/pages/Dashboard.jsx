@@ -13,35 +13,45 @@ function fmtDur(s) {
 function pct(n, t) { return t ? Math.round((n/t)*100) : 0 }
 function f1(n) { return n == null ? '—' : Number.isInteger(n) ? String(n) : n.toFixed(1) }
 
-// ── Design tokens ─────────────────────────────────────────────────────────────
-const B = '0.5px solid var(--border)'
-const R = '12px'
-
-// ── Card: recuadro con header opcional ───────────────────────────────────────
-function Card({ title, children, style }) {
+// ── Card: recuadro blanco con sombra sutil ────────────────────────────────────
+function Card({ children, style }) {
   return (
     <div style={{
       background: 'var(--surface-2)',
-      border: B,
-      borderRadius: R,
-      overflow: 'hidden',
+      border: '0.5px solid var(--border)',
+      borderRadius: 12,
+      padding: '16px',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
       ...style
     }}>
-      {title && (
-        <div style={{
-          padding: '9px 16px',
-          borderBottom: B,
-          background: 'var(--surface-1)',
-          fontSize: 10,
-          fontWeight: 600,
-          textTransform: 'uppercase',
-          letterSpacing: '0.07em',
-          color: 'var(--text-muted)',
-        }}>
-          {title}
-        </div>
-      )}
       {children}
+    </div>
+  )
+}
+
+// Card title
+function CardTitle({ children }) {
+  return (
+    <p style={{
+      fontSize: 13, fontWeight: 600, color: 'var(--text-primary)',
+      marginBottom: 12, letterSpacing: '-0.01em'
+    }}>{children}</p>
+  )
+}
+
+// KPI stat pequeño para cards de métricas
+function StatCard({ label, value, sub, color, style }) {
+  return (
+    <div style={{
+      background: 'var(--surface-1)',
+      border: '0.5px solid var(--border)',
+      borderRadius: 8,
+      padding: '12px 14px',
+      ...style
+    }}>
+      <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 6 }}>{label}</p>
+      <p style={{ fontSize: 24, fontWeight: 500, lineHeight: 1, color: color || 'var(--text-primary)' }}>{value ?? '—'}</p>
+      {sub && <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 5 }}>{sub}</p>}
     </div>
   )
 }
@@ -49,24 +59,24 @@ function Card({ title, children, style }) {
 function FRow({ label, value, total, color, last }) {
   const p = pct(value, total)
   return (
-    <div style={{ display:'flex', alignItems:'center', gap:10, padding:'7px 0', borderBottom: last?'none':B }}>
-      <span style={{ fontSize:12, color:'var(--text-secondary)', width:130, flexShrink:0 }}>{label}</span>
+    <div style={{ display:'flex', alignItems:'center', gap:10, padding:'6px 0', borderBottom: last?'none':'0.5px solid var(--border)' }}>
+      <span style={{ fontSize:12, color:'var(--text-secondary)', width:120, flexShrink:0 }}>{label}</span>
       <div style={{ flex:1, background:'var(--surface-1)', borderRadius:3, height:5, overflow:'hidden' }}>
         <div style={{ width:`${p}%`, height:5, background:color, borderRadius:3, minWidth:value>0?3:0 }} />
       </div>
-      <span style={{ fontSize:12, fontWeight:500, color:'var(--text-primary)', width:22, textAlign:'right', flexShrink:0 }}>{value}</span>
-      <span style={{ fontSize:11, color:'var(--text-muted)', width:34, textAlign:'right', flexShrink:0 }}>{p}%</span>
+      <span style={{ fontSize:12, fontWeight:500, color:'var(--text-primary)', width:20, textAlign:'right', flexShrink:0 }}>{value}</span>
+      <span style={{ fontSize:11, color:'var(--text-muted)', width:32, textAlign:'right', flexShrink:0 }}>{p}%</span>
     </div>
   )
 }
 
 function ORow({ label, value, total, color, last }) {
   return (
-    <div style={{ display:'flex', alignItems:'center', gap:8, padding:'6px 0', borderBottom: last?'none':B }}>
+    <div style={{ display:'flex', alignItems:'center', gap:8, padding:'5px 0', borderBottom: last?'none':'0.5px solid var(--border)' }}>
       <span style={{ width:7, height:7, borderRadius:'50%', background:color, flexShrink:0 }} />
       <span style={{ fontSize:12, color:'var(--text-secondary)', flex:1 }}>{label}</span>
       <span style={{ fontSize:12, fontWeight:500, color:'var(--text-primary)' }}>{value}</span>
-      <span style={{ fontSize:11, color:'var(--text-muted)', width:32, textAlign:'right' }}>{pct(value,total)}%</span>
+      <span style={{ fontSize:11, color:'var(--text-muted)', width:30, textAlign:'right' }}>{pct(value,total)}%</span>
     </div>
   )
 }
@@ -74,8 +84,8 @@ function ORow({ label, value, total, color, last }) {
 function Insight({ icon, text, type, last }) {
   const c = type==='warn'?'var(--text-warning)':type==='ok'?'var(--text-success)':'var(--text-accent)'
   return (
-    <div style={{ display:'flex', alignItems:'flex-start', gap:8, padding:'7px 0', borderBottom:last?'none':B }}>
-      <i className={`ti ti-${icon}`} style={{ fontSize:13, color:c, flexShrink:0, marginTop:2 }} />
+    <div style={{ display:'flex', alignItems:'flex-start', gap:8, padding:'6px 0', borderBottom:last?'none':'0.5px solid var(--border)' }}>
+      <i className={`ti ti-${icon}`} style={{ fontSize:13, color:c, flexShrink:0, marginTop:2 }} aria-hidden="true" />
       <p style={{ fontSize:12, color:'var(--text-primary)', lineHeight:1.55 }}
          dangerouslySetInnerHTML={{ __html:text }} />
     </div>
@@ -98,11 +108,9 @@ export default function Dashboard() {
         setSummary(res.summary); setExtended(res.extended_summary||null)
         setAgent(res.agent); setLastRefresh(new Date())
       }).catch(console.error).finally(() => setLoading(false))
-
     const d7 = new Date(); d7.setDate(d7.getDate()-6)
     getMetrics({ agent_id:AGENT_ID, period:'daily', from:d7.toISOString().slice(0,10), to:t })
       .then(res => setWeekMetrics(res.metrics||[])).catch(console.error)
-
     getElevenLabsUsage().then(setUsage).catch(console.error)
   }
 
@@ -118,8 +126,8 @@ export default function Dashboard() {
     else if ((s.answer_rate_pct||0)<50) insights.push({ icon:'alert-triangle', type:'warn', text:`<strong>Contacto bajo (${s.answer_rate_pct}%)</strong> — revisar horario de marcación.` })
     if ((s.resolved_by_ai_pct||0)===0) insights.push({ icon:'robot', type:'warn', text:`<strong>0% resueltas por IA</strong> — ninguna llamada en confirm o cancel.` })
     else if ((s.resolved_by_ai_pct||0)>=70) insights.push({ icon:'check', type:'ok', text:`<strong>Resolución IA ${s.resolved_by_ai_pct}%</strong> — agente funcionando bien.` })
-    if (ex.avg_turns_to_resolution > 8) insights.push({ icon:'alert-triangle', type:'warn', text:`<strong>${ex.avg_turns_to_resolution} turnos promedio</strong> — alto para confirm/cancel. Objetivo ≤ 8.` })
-    if (s.avg_duration_secs != null) insights.push({ icon:'clock', type:'info', text:`<strong>Duración ${fmtDur(s.avg_duration_secs)}</strong> — ${s.avg_duration_secs<120?'llamadas cortas, flujo eficiente.':'llamadas largas, posible confusión.'}` })
+    if (ex.avg_turns_to_resolution > 8) insights.push({ icon:'alert-triangle', type:'warn', text:`<strong>${ex.avg_turns_to_resolution} turnos promedio</strong> — alto. Objetivo ≤ 8.` })
+    if (s.avg_duration_secs != null) insights.push({ icon:'clock', type:'info', text:`<strong>Duración ${fmtDur(s.avg_duration_secs)}</strong> — ${s.avg_duration_secs<120?'flujo eficiente.':'puede indicar confusión.'}` })
   } else {
     insights.push({ icon:'info-circle', type:'info', text:'Sin llamadas hoy. Inicia una desde <strong>Llamadas</strong>.' })
   }
@@ -143,10 +151,10 @@ export default function Dashboard() {
     <div style={{ padding:'1.5rem 1.75rem', maxWidth:980 }}>
 
       {/* Header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20, paddingBottom:14, borderBottom:B }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:20 }}>
         <div>
-          <h1 style={{ fontSize:15, fontWeight:500, color:'var(--text-primary)' }}>Dashboard</h1>
-          <p style={{ fontSize:12, color:'var(--text-muted)', marginTop:2 }}>
+          <h1 style={{ fontSize:18, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Dashboard</h1>
+          <p style={{ fontSize:12, color:'var(--text-muted)', marginTop:3 }}>
             {agent?`${agent.name} — ${agent.client}, ${agent.country}`:'—'} · Hoy {today()}
           </p>
         </div>
@@ -157,143 +165,121 @@ export default function Dashboard() {
         )}
       </div>
 
-      {/* ── Sección 1: KPIs operacionales ─────────────────────────────────── */}
-      <Card title="Operación de hoy" style={{ marginBottom:10 }}>
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)' }}>
-          {[
-            { label:'Total llamadas',    val:total||'—',                               sub:null,                                    color:null },
-            { label:'Tasa de contacto', val:total>0?`${s.answer_rate_pct??0}%`:'—',  sub:total>0?`${s.answered||0} de ${total} atendidas`:null, color:total>0?(s.answer_rate_pct>=80?'var(--text-success)':'var(--text-danger)'):null },
-            { label:'Resueltas por IA', val:total>0?`${s.resolved_by_ai_pct??0}%`:'—', sub:total>0?`${(s.confirmed||0)+(s.cancelled||0)} confirm + cancel`:null, color:total>0?(s.resolved_by_ai_pct>=50?'var(--text-success)':'var(--text-danger)'):null },
-            { label:'Duración promedio', val:fmtDur(s.avg_duration_secs),             sub:'objetivo < 2m',                         color:null },
-          ].map((k,i,arr) => (
-            <div key={k.label} style={{ padding:'16px 18px', borderRight:i<arr.length-1?B:'none' }}>
-              <p style={{ fontSize:11, color:'var(--text-muted)', marginBottom:6 }}>{k.label}</p>
-              <p style={{ fontSize:26, fontWeight:500, lineHeight:1, color:k.color||'var(--text-primary)' }}>{k.val}</p>
-              {k.sub && <p style={{ fontSize:11, color:'var(--text-muted)', marginTop:5 }}>{k.sub}</p>}
-            </div>
-          ))}
-        </div>
-      </Card>
+      {/* Fila 1: 4 stat cards */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:10, marginBottom:10 }}>
+        <StatCard label="Total llamadas" value={total||'—'} />
+        <StatCard label="Tasa de contacto" value={total>0?`${s.answer_rate_pct??0}%`:'—'} sub={total>0?`${s.answered||0} de ${total} atendidas`:undefined} color={total>0?(s.answer_rate_pct>=80?'var(--text-success)':'var(--text-danger)'):undefined} />
+        <StatCard label="Resueltas por IA" value={total>0?`${s.resolved_by_ai_pct??0}%`:'—'} sub={total>0?`${(s.confirmed||0)+(s.cancelled||0)} confirm + cancel`:undefined} color={total>0?(s.resolved_by_ai_pct>=50?'var(--text-success)':'var(--text-danger)'):undefined} />
+        <StatCard label="Duración promedio" value={fmtDur(s.avg_duration_secs)} sub="objetivo < 2m" />
+      </div>
 
-      {/* ── Sección 2: KPIs de calidad ────────────────────────────────────── */}
+      {/* Fila 2: calidad (solo si hay datos) */}
       {total > 0 && (
-        <Card title="Calidad del agente" style={{ marginBottom:10 }}>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)' }}>
-            {[
-              { label:'Tasa de confirmación', val:`${s.confirmation_rate??0}%`,  sub:'confirm / contactados',      color:(s.confirmation_rate||0)>=50?'var(--text-success)':'var(--text-danger)' },
-              { label:'Contención IA',        val:`${s.containment_rate??0}%`,   sub:'sin intervención humana',    color:(s.containment_rate||0)>=60?'var(--text-success)':'var(--text-danger)' },
-              { label:'Ejecución del tool',   val:ex.tool_execution_rate!=null?`${ex.tool_execution_rate}%`:'—', sub:ex.tool_execution_rate!=null?`${ex.tool_executed_count}/${ex.tool_execution_rate_base} calls`:'helios callback', color:ex.tool_execution_rate>=80?'var(--text-success)':ex.tool_execution_rate!=null?'var(--text-danger)':null },
-              { label:'Turnos hasta cierre',  val:f1(ex.avg_turns_to_resolution), sub:'promedio confirm/cancel',  color:null },
-              { label:'N° equivocado',        val:`${s.wrong_number_rate??0}%`,  sub:'calidad padrón Helios',     color:(s.wrong_number_rate||0)>10?'var(--text-danger)':'var(--text-primary)' },
-            ].map((k,i,arr) => (
-              <div key={k.label} style={{ padding:'12px 18px', borderRight:i<arr.length-1?B:'none' }}>
-                <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:4 }}>{k.label}</p>
-                <p style={{ fontSize:19, fontWeight:500, lineHeight:1, color:k.color||'var(--text-primary)' }}>{k.val}</p>
-                <p style={{ fontSize:10, color:'var(--text-muted)', marginTop:4 }}>{k.sub}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:10, marginBottom:10 }}>
+          <StatCard label="Tasa de confirmación" value={`${s.confirmation_rate??0}%`} sub="confirm / contactados" color={(s.confirmation_rate||0)>=50?'var(--text-success)':'var(--text-danger)'} />
+          <StatCard label="Contención IA" value={`${s.containment_rate??0}%`} sub="sin intervención humana" color={(s.containment_rate||0)>=60?'var(--text-success)':'var(--text-danger)'} />
+          <StatCard label="Ejecución del tool" value={ex.tool_execution_rate!=null?`${ex.tool_execution_rate}%`:'—'} sub={ex.tool_execution_rate!=null?`${ex.tool_executed_count}/${ex.tool_execution_rate_base} calls`:'helios callback'} color={ex.tool_execution_rate>=80?'var(--text-success)':ex.tool_execution_rate!=null?'var(--text-danger)':undefined} />
+          <StatCard label="Turnos hasta cierre" value={f1(ex.avg_turns_to_resolution)} sub="promedio confirm/cancel" />
+          <StatCard label="N° equivocado" value={`${s.wrong_number_rate??0}%`} sub="calidad padrón Helios" color={(s.wrong_number_rate||0)>10?'var(--text-danger)':'var(--text-primary)'} />
+        </div>
       )}
 
-      {/* ── Sección 3: Análisis ───────────────────────────────────────────── */}
+      {/* Fila 3: análisis */}
       <div style={{ display:'grid', gridTemplateColumns:'5fr 3fr 4fr', gap:10, marginBottom:10 }}>
 
-        <Card title="Embudo de outcomes — hoy">
-          <div style={{ padding:'12px 16px' }}>
-            <FRow label="Llamadas realizadas" value={total}            total={total} color="var(--border-stronger)" />
-            <FRow label="Contacto efectivo"   value={s.answered||0}   total={total} color="#378ADD" />
-            <FRow label="Confirmadas"          value={s.confirmed||0}  total={total} color="#16a34a" />
-            <FRow label="Canceladas"           value={s.cancelled||0}  total={total} color="#dc2626" />
-            <FRow label="Reagendadas"          value={s.rescheduled||0} total={total} color="#d97706" />
-            <FRow label="Sin interacción"      value={s.no_response||0} total={total} color="var(--border-strong)" last />
+        <Card>
+          <CardTitle>Embudo de outcomes — hoy</CardTitle>
+          <FRow label="Llamadas realizadas" value={total}            total={total} color="var(--border-stronger)" />
+          <FRow label="Contacto efectivo"   value={s.answered||0}   total={total} color="#378ADD" />
+          <FRow label="Confirmadas"          value={s.confirmed||0}  total={total} color="#16a34a" />
+          <FRow label="Canceladas"           value={s.cancelled||0}  total={total} color="#dc2626" />
+          <FRow label="Reagendadas"          value={s.rescheduled||0} total={total} color="#d97706" />
+          <FRow label="Sin interacción"      value={s.no_response||0} total={total} color="var(--border-strong)" last />
+        </Card>
+
+        <Card>
+          <CardTitle>Distribución</CardTitle>
+          <ORow label="Confirmadas"      value={s.confirmed||0}   total={total} color="#16a34a" />
+          <ORow label="Canceladas"       value={s.cancelled||0}   total={total} color="#dc2626" />
+          <ORow label="Reagendadas"      value={s.rescheduled||0} total={total} color="#d97706" />
+          <ORow label="Transferidas"     value={s.transferred||0} total={total} color="#2563eb" />
+          <ORow label="Sin interacción"  value={s.no_response||0} total={total} color="var(--border-stronger)" />
+          <ORow label="Buzón / sin resp" value={(s.voicemail||0)+(s.no_answer||0)} total={total} color="var(--border-strong)" />
+          <ORow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" last />
+          <div style={{ borderTop:'0.5px solid var(--border)', marginTop:8, paddingTop:8, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+            <span style={{ fontSize:11, color:'var(--text-muted)' }}>Resueltas IA</span>
+            <span style={{ fontSize:14, fontWeight:500, color:(s.resolved_by_ai_pct||0)>=50?'var(--text-success)':total>0?'var(--text-danger)':'var(--text-muted)' }}>
+              {total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
+            </span>
           </div>
         </Card>
 
-        <Card title="Distribución">
-          <div style={{ padding:'12px 16px' }}>
-            <ORow label="Confirmadas"      value={s.confirmed||0}   total={total} color="#16a34a" />
-            <ORow label="Canceladas"       value={s.cancelled||0}   total={total} color="#dc2626" />
-            <ORow label="Reagendadas"      value={s.rescheduled||0} total={total} color="#d97706" />
-            <ORow label="Transferidas"     value={s.transferred||0} total={total} color="#2563eb" />
-            <ORow label="Sin interacción"  value={s.no_response||0} total={total} color="var(--border-stronger)" />
-            <ORow label="Buzón / sin resp" value={(s.voicemail||0)+(s.no_answer||0)} total={total} color="var(--border-strong)" />
-            <ORow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" last />
-            <div style={{ borderTop:B, marginTop:8, paddingTop:8, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-              <span style={{ fontSize:11, color:'var(--text-muted)' }}>Resueltas IA</span>
-              <span style={{ fontSize:14, fontWeight:500, color:(s.resolved_by_ai_pct||0)>=50?'var(--text-success)':total>0?'var(--text-danger)':'var(--text-muted)' }}>
-                {total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
-              </span>
-            </div>
-          </div>
-        </Card>
-
-        <Card title="Alertas e insights">
-          <div style={{ padding:'12px 16px' }}>
-            {insights.map((ins,i) => <Insight key={i} {...ins} last={i===insights.length-1} />)}
-          </div>
+        <Card>
+          <CardTitle>Alertas e insights</CardTitle>
+          {insights.map((ins,i) => <Insight key={i} {...ins} last={i===insights.length-1} />)}
         </Card>
       </div>
 
-      {/* ── Sección 4: Volumen + ElevenLabs ──────────────────────────────── */}
+      {/* Fila 4: volumen + elevenlabs */}
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
 
-        <Card title="Volumen — últimos 7 días">
-          <div style={{ padding:'12px 16px' }}>
-            {days.every(d=>d.calls===0) ? (
-              <p style={{ fontSize:12, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={110}>
-                <BarChart data={days} barSize={22}>
-                  <XAxis dataKey="date" tick={{ fontSize:11, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fontSize:11, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={20} allowDecimals={false} />
-                  <Tooltip contentStyle={{ fontSize:11, border:B, borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={{ fill:'var(--surface-1)' }} formatter={v=>[v,'Llamadas']} />
-                  <Bar dataKey="calls" radius={[3,3,0,0]} fill="var(--text-muted)" />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
+        <Card>
+          <CardTitle>Volumen — últimos 7 días</CardTitle>
+          {days.every(d=>d.calls===0) ? (
+            <p style={{ fontSize:12, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={110}>
+              <BarChart data={days} barSize={22}>
+                <XAxis dataKey="date" tick={{ fontSize:11, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fontSize:11, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={20} allowDecimals={false} />
+                <Tooltip contentStyle={{ fontSize:11, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={{ fill:'var(--surface-1)' }} formatter={v=>[v,'Llamadas']} />
+                <Bar dataKey="calls" radius={[3,3,0,0]} fill="var(--text-muted)" />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </Card>
 
-        <Card title={`ElevenLabs · ${el?.tier||'—'}`}>
-          <div style={{ padding:'12px 16px' }}>
-            {el ? (
-              <>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:10 }}>
-                  <div>
-                    <span style={{ fontSize:22, fontWeight:500, color:'var(--text-primary)' }}>
-                      {el.character_count>=1000?`${Math.round(el.character_count/1000)}K`:el.character_count}
-                    </span>
-                    <span style={{ fontSize:12, color:'var(--text-muted)', marginLeft:4 }}>
-                      / {el.character_limit>=1000?`${Math.round(el.character_limit/1000)}K`:el.character_limit} créditos
-                    </span>
-                  </div>
-                  <span style={{ fontSize:12, fontWeight:500, color:elTC }}>{elLabel} · {elPct}%</span>
-                </div>
-                <div style={{ background:'var(--surface-1)', borderRadius:4, height:6, overflow:'hidden', marginBottom:10 }}>
-                  <div style={{ width:`${Math.min(elPct,100)}%`, height:6, background:elColor, borderRadius:4 }} />
-                </div>
-                <div style={{ display:'flex', justifyContent:'space-between', fontSize:11, marginBottom:usage?.usage_by_product?10:0 }}>
-                  <span style={{ color:'var(--text-muted)' }}>Reset {el.days_until_reset!=null?`en ${el.days_until_reset}d`:''}</span>
-                  {elPct>=80 && <span style={{ color:'var(--text-danger)', fontWeight:500 }}>⚠ Considera upgrade</span>}
-                </div>
-                {usage?.usage_by_product?.breakdown && (
-                  <div style={{ borderTop:B, paddingTop:10 }}>
-                    {Object.entries(usage.usage_by_product.breakdown)
-                      .map(([k,v])=>({ k, t:(v||[]).reduce((a,n)=>a+(n||0),0) }))
-                      .filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,3)
-                      .map(({k,t})=>(
-                        <div key={k} style={{ display:'flex', justifyContent:'space-between', fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>
-                          <span>{{ conversational_ai:'Conversational AI', text_to_speech:'TTS', speech_to_text:'STT'}[k]||k}</span>
-                          <span style={{ fontWeight:500, color:'var(--text-secondary)' }}>{t>=1000?`${Math.round(t/1000)}K`:t}</span>
-                        </div>
-                      ))
-                    }
-                  </div>
-                )}
-              </>
-            ) : <p style={{ fontSize:12, color:'var(--text-muted)' }}>Cargando...</p>}
+        <Card>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
+            <CardTitle style={{ margin:0 }}>ElevenLabs · {el?.tier||'—'}</CardTitle>
+            {el && <span style={{ fontSize:11, fontWeight:500, color:elTC }}>{elLabel}</span>}
           </div>
+          {el ? (
+            <>
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:8 }}>
+                <div>
+                  <span style={{ fontSize:22, fontWeight:500, color:'var(--text-primary)' }}>
+                    {el.character_count>=1000?`${Math.round(el.character_count/1000)}K`:el.character_count}
+                  </span>
+                  <span style={{ fontSize:12, color:'var(--text-muted)', marginLeft:4 }}>
+                    / {el.character_limit>=1000?`${Math.round(el.character_limit/1000)}K`:el.character_limit} créditos
+                  </span>
+                </div>
+                <span style={{ fontSize:12, fontWeight:500, color:elTC }}>{elPct}%</span>
+              </div>
+              <div style={{ background:'var(--surface-1)', borderRadius:4, height:6, overflow:'hidden', marginBottom:10 }}>
+                <div style={{ width:`${Math.min(elPct,100)}%`, height:6, background:elColor, borderRadius:4 }} />
+              </div>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:11, marginBottom:usage?.usage_by_product?10:0 }}>
+                <span style={{ color:'var(--text-muted)' }}>Reset {el.days_until_reset!=null?`en ${el.days_until_reset}d`:''}</span>
+                {elPct>=80 && <span style={{ color:'var(--text-danger)', fontWeight:500 }}>⚠ Considera upgrade</span>}
+              </div>
+              {usage?.usage_by_product?.breakdown && (
+                <div style={{ borderTop:'0.5px solid var(--border)', paddingTop:10 }}>
+                  {Object.entries(usage.usage_by_product.breakdown)
+                    .map(([k,v])=>({ k, t:(v||[]).reduce((a,n)=>a+(n||0),0) }))
+                    .filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,3)
+                    .map(({k,t})=>(
+                      <div key={k} style={{ display:'flex', justifyContent:'space-between', fontSize:11, color:'var(--text-muted)', marginBottom:4 }}>
+                        <span>{{ conversational_ai:'Conversational AI', text_to_speech:'TTS', speech_to_text:'STT'}[k]||k}</span>
+                        <span style={{ fontWeight:500, color:'var(--text-secondary)' }}>{t>=1000?`${Math.round(t/1000)}K`:t}</span>
+                      </div>
+                    ))
+                  }
+                </div>
+              )}
+            </>
+          ) : <p style={{ fontSize:12, color:'var(--text-muted)' }}>Cargando...</p>}
         </Card>
       </div>
     </div>
