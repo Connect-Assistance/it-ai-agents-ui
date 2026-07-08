@@ -100,7 +100,14 @@ export default function Conversations() {
         limit:    50,
         cursor:   reset ? undefined : cursor,
       })
-      setRows(prev => reset ? res.conversations : [...prev, ...res.conversations])
+      const convs = res.conversations || []
+      // Sort defensivo: más reciente primero usando started_at o created_at
+      const sorted = convs.sort((a, b) => {
+        const da = new Date(a.started_at || a.created_at || 0)
+        const db = new Date(b.started_at || b.created_at || 0)
+        return db - da
+      })
+      setRows(prev => reset ? sorted : [...prev, ...sorted])
       setCursor(res.next_cursor)
       setHasMore(!!res.next_cursor)
     } catch (err) {
