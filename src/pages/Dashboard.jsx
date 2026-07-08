@@ -16,6 +16,7 @@ function fmt1(n) { return n == null ? '—' : Number.isInteger(n) ? String(n) : 
 const B = '0.5px solid var(--border)'
 const PANEL = { background: 'var(--surface-2)', border: B, borderRadius: 12, overflow: 'hidden', marginBottom: 12 }
 const CARD  = { background: 'var(--surface-2)', border: B, borderRadius: 12, padding: '14px 16px' }
+const PH    = { fontSize:11, fontWeight:500, color:'var(--text-secondary)', padding:'10px 16px', borderBottom: B, background:'var(--surface-1)', display:'flex', alignItems:'center' }
 const CL    = { fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 500, color: 'var(--text-muted)', marginBottom: 10 }
 
 function FRow({ label, value, total, color, last }) {
@@ -122,10 +123,7 @@ export default function Dashboard() {
 
       {/* Panel 1 — KPIs en dos filas dentro de un solo panel */}
       <div style={PANEL}>
-        {/* Fila superior — operación */}
-        <div style={{ display:'flex', alignItems:'center', padding:'10px 16px', borderBottom: B, background:'var(--surface-1)' }}>
-          <span style={{ fontSize:11, fontWeight:500, color:'var(--text-secondary)' }}>Operación de hoy</span>
-        </div>
+        <div style={PH}>Operación de hoy</div>
         <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)' }}>
           {[
             { label:'Total llamadas',    val: total||'—',                                              sub: null,                              vc: null },
@@ -144,9 +142,7 @@ export default function Dashboard() {
         {/* Fila inferior — calidad (solo con datos) */}
         {total > 0 && (
           <>
-            <div style={{ display:'flex', alignItems:'center', padding:'8px 16px', borderBottom: B, borderTop: B, background:'var(--surface-1)' }}>
-              <span style={{ fontSize:11, fontWeight:500, color:'var(--text-secondary)' }}>Calidad del agente</span>
-            </div>
+            <div style={PH}>Calidad del agente</div>
             <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)' }}>
               {[
                 { label:'Tasa de confirmación', val:`${s.confirmation_rate??0}%`,  sub:'confirm / contactados',      vc:(s.confirmation_rate||0)>=50?'var(--text-success)':'var(--text-danger)' },
