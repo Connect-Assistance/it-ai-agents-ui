@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { getConversations } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
-import { X } from 'lucide-react'
+import { X, Download } from 'lucide-react'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 
@@ -18,23 +18,69 @@ const OUTCOMES = [
   { value: 'failed',       label: 'Fallida'          },
 ]
 
+const OUTCOME_LABELS = Object.fromEntries(OUTCOMES.map(o => [o.value, o.label]))
+
 function fmtDuration(secs) {
-  if (!secs) return '—'
-  const m = Math.floor(secs / 60)
-  const s = secs % 60
+  if (!secs) return ''
+  const m = Math.floor(secs / 60), s = secs % 60
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
 function fmtDate(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('es-CR', {
-    month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit'
-  })
+  return new Date(iso).toLocaleString('es-CR', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })
 }
 
-function dv(row, key) {
-  return row?.dynamic_variables?.[key] || null
+function fmtDateCSV(iso) {
+  if (!iso) return ''
+  return new Date(iso).toLocaleString('es-CR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' })
+}
+
+function dv(row, key) { return row?.dynamic_variables?.[key] || null }
+
+// ── CSV export ────────────────────────────────────────────────────────────────
+function exportCSV(rows) {
+  const headers = [
+    'Fecha', 'Cliente', 'Teléfono', 'N° Servicio', 'Tipo Servicio',
+    'Técnico', 'Visita', 'Hora Visita', 'Dirección',
+    'Outcome', 'Duración (mm:ss)', 'Mensajes', 'Razón Cancelación',
+    'Llamada Exitosa', 'Conversation ID'
+  ]
+
+  // Ordenar más reciente primero
+  const sorted = [...rows].sort((a, b) => {
+    const da = new Date(a.started_at || a.created_at || 0)
+    const db = new Date(b.started_at || b.created_at || 0)
+    return db - da
+  })
+
+  const csvRows = sorted.map(r => [
+    fmtDateCSV(r.started_at || r.created_at),
+    dv(r, 'customerName')    || '',
+    r.caller_id              || dv(r, 'phone') || '',
+    dv(r, 'serviceNumber')   || '',
+    dv(r, 'serviceType')     || '',
+    dv(r, 'technicianName')  || '',
+    dv(r, 'visitDateText')   || '',
+    dv(r, 'visitTime')       || '',
+    dv(r, 'address')         || '',
+    OUTCOME_LABELS[r.outcome] || r.outcome || '',
+    fmtDuration(r.duration_secs),
+    r.message_count          ?? '',
+    r.cancellation_reason    || '',
+    r.call_successful === true ? 'Sí' : r.call_successful === false ? 'No' : '',
+    r.conversation_id        || '',
+  ])
+
+  const escape = v => `"${String(v).replace(/"/g, '""')}"`
+  const csv = [headers, ...csvRows].map(row => row.map(escape).join(',')).join('\n')
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' })
+  const url  = URL.createObjectURL(blob)
+  const a    = document.createElement('a')
+  a.href     = url
+  a.download = `conversaciones_${new Date().toISOString().slice(0,10)}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 export default function Conversations() {
@@ -86,6 +132,15 @@ export default function Conversations() {
                 <X size={14} />
               </button>
             )}
+            <button
+              onClick={() => exportCSV(rows)}
+              disabled={rows.length === 0}
+              title="Descargar CSV"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md text-gray-600 hover:border-gray-400 hover:text-gray-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <Download size={13} />
+              CSV
+            </button>
           </div>
         </div>
 
