@@ -18,10 +18,10 @@ function Card({ children, style }) {
   return (
     <div style={{
       background: 'var(--surface-2)',
-      border: '0.5px solid var(--border)',
-      borderRadius: 12,
-      padding: '16px',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+      border: 'none',
+      borderRadius: 10,
+      padding: '14px 16px',
+      boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
       ...style
     }}>
       {children}
@@ -43,10 +43,11 @@ function CardTitle({ children }) {
 function StatCard({ label, value, sub, color, style }) {
   return (
     <div style={{
-      background: 'var(--surface-1)',
-      border: '0.5px solid var(--border)',
-      borderRadius: 8,
-      padding: '12px 14px',
+      background: 'var(--surface-2)',
+      border: 'none',
+      borderRadius: 10,
+      padding: '14px 16px',
+      boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
       ...style
     }}>
       <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 6 }}>{label}</p>

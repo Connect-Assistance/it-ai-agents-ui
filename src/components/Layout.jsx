@@ -149,7 +149,7 @@ export default function Layout({ children }) {
       </aside>
 
       {/* Main */}
-      <main style={{ flex: 1, overflowY: 'auto', background: 'var(--surface-0)' }}>
+      <main style={{ flex: 1, overflowY: 'auto', background: '#f5f5f3' }}>
         {children}
       </main>
     </div>
