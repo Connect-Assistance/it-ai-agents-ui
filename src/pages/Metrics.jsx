@@ -16,9 +16,16 @@ function fmtDuration(secs) {
 function defaultFrom(period) {
   const d = new Date()
   if (period === 'monthly') { d.setMonth(d.getMonth() - 6); return d.toISOString().slice(0, 7) }
-  d.setDate(d.getDate() - 30)
+  d.setDate(d.getDate() - 6) // últimos 7 días incluyendo hoy
   return d.toISOString().slice(0, 10)
 }
+
+// Presets rápidos para daily
+const PRESETS = [
+  { label: 'Hoy',       days: 0  },
+  { label: '7 días',    days: 6  },
+  { label: '30 días',   days: 29 },
+]
 
 function defaultTo(period) {
   const d = new Date()
@@ -143,6 +150,26 @@ export default function Metrics() {
 
         {/* Controles */}
         <div className="flex flex-wrap items-end gap-3">
+          {/* Presets rápidos — solo en daily */}
+          {period === 'daily' && (
+            <div className="flex items-center gap-1 mr-2">
+              {PRESETS.map(p => {
+                const pFrom = (() => { const d = new Date(); d.setDate(d.getDate() - p.days); return d.toISOString().slice(0,10) })()
+                const pTo   = new Date().toISOString().slice(0,10)
+                const active = from === pFrom && to === pTo
+                return (
+                  <button
+                    key={p.label}
+                    onClick={() => { setFrom(pFrom); setTo(pTo) }}
+                    className={`px-2.5 py-1 text-xs rounded-md border transition-colors ${active ? 'bg-gray-900 text-white border-gray-900' : 'text-gray-500 border-gray-200 hover:border-gray-400'}`}
+                  >
+                    {p.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
           {/* Period toggle */}
           <div className="flex rounded-md border border-gray-200 overflow-hidden">
             {['daily', 'monthly'].map(p => (
