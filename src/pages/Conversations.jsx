@@ -182,6 +182,7 @@ export default function Conversations() {
                 <SortTh label="Inicio"    field="started_at" sort={sort} onSort={handleSort} />
                 <SortTh label="Fin"       field="ended_at"   sort={sort} onSort={handleSort} />
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Cliente</th>
+                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Título</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Teléfono</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Servicio</th>
                 <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Outcome</th>
@@ -205,6 +206,7 @@ export default function Conversations() {
                   <td className="px-4 py-2.5 text-gray-500 text-xs whitespace-nowrap">{fmtDT(getStarted(row))}</td>
                   <td className="px-4 py-2.5 text-gray-400 text-xs whitespace-nowrap">{fmtDT(getEnded(row))}</td>
                   <td className="px-4 py-2.5 text-gray-900 whitespace-nowrap">{dv(row,'customerName')||'—'}</td>
+                  <td className="px-4 py-2.5 text-gray-400 text-xs max-w-[160px] truncate" title={row.call_summary_title||''}>{row.call_summary_title||'—'}</td>
                   <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{row.caller_id||dv(row,'phone')||'—'}</td>
                   <td className="px-4 py-2.5 text-gray-500 text-xs">{dv(row,'serviceType')?`${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}`:'—'}</td>
                   <td className="px-4 py-2.5"><OutcomeBadge outcome={row.outcome} /></td>
@@ -244,6 +246,7 @@ export default function Conversations() {
               ['Fin',             fmtDT(getEnded(selected))],
               ['Cliente',         dv(selected,'customerName')||'—'],
               ['Teléfono',        <span className="font-mono text-xs">{selected.caller_id||dv(selected,'phone')||'—'}</span>],
+              ...(selected.call_summary_title ? [['Clasificación EL', selected.call_summary_title]] : []),
               ['N° de servicio',  dv(selected,'serviceNumber')||'—'],
               ['Tipo de servicio',dv(selected,'serviceType')||'—'],
               ['Técnico',         dv(selected,'technicianName')||'—'],
@@ -253,6 +256,7 @@ export default function Conversations() {
               ['Mensajes',        selected.message_count??'—'],
               ...(selected.cancellation_reason ? [['Razón cancelación', selected.cancellation_reason]] : []),
               ...(selected.call_successful !== null ? [['Llamada exitosa', <span className={selected.call_successful?'text-green-700':'text-red-600'}>{selected.call_successful?'Sí':'No'}</span>]] : []),
+              ...(selected.transcript_summary ? [['Resumen', <span className="text-xs leading-relaxed">{selected.transcript_summary}</span>]] : []),
             ].map(([label, val]) => (
               <div key={label}>
                 <dt className="text-xs text-gray-400 mb-0.5">{label}</dt>
