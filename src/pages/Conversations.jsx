@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { getConversations } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
-import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
+const PAGE_SIZE = 25
 
 const OUTCOMES = [
   { value: 'confirm',      label: 'Confirmada'      },
@@ -19,25 +20,21 @@ const OUTCOMES = [
 ]
 const OUTCOME_LABELS = Object.fromEntries(OUTCOMES.map(o => [o.value, o.label]))
 
+function today() { return new Date().toISOString().slice(0, 10) }
+
 function fmtDT(iso) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('es-CR', {
-    month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit'
-  })
+  return new Date(iso).toLocaleString('es-CR', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' })
 }
 function fmtDTcsv(iso) {
   if (!iso) return ''
-  return new Date(iso).toLocaleString('es-CR', {
-    year:'numeric', month:'2-digit', day:'2-digit',
-    hour:'2-digit', minute:'2-digit', second:'2-digit'
-  })
+  return new Date(iso).toLocaleString('es-CR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' })
 }
 function fmtDuration(secs) {
   if (!secs) return '—'
   return `${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`
 }
 function dv(row, key) { return row?.dynamic_variables?.[key] || null }
-
 function getStarted(row) { return row.started_at || row.created_at || null }
 function getEnded(row) {
   if (row.ended_at) return row.ended_at
@@ -46,13 +43,11 @@ function getEnded(row) {
   return null
 }
 
-// ── CSV ───────────────────────────────────────────────────────────────────────
+// ── CSV export ────────────────────────────────────────────────────────────────
 function exportCSV(rows) {
-  const headers = [
-    'Inicio','Fin','Cliente','Teléfono','N° Servicio','Tipo Servicio',
-    'Técnico','Visita','Hora Visita','Dirección',
-    'Outcome','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID'
-  ]
+  const headers = ['Inicio','Fin','Cliente','Teléfono','N° Servicio','Tipo Servicio',
+    'Técnico','Visita','Hora Visita','Dirección','Título EL',
+    'Outcome','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID']
   const data = [...rows]
     .sort((a,b) => new Date(getStarted(b)||0) - new Date(getStarted(a)||0))
     .map(r => [
@@ -61,6 +56,7 @@ function exportCSV(rows) {
       dv(r,'serviceNumber')||'', dv(r,'serviceType')||'',
       dv(r,'technicianName')||'', dv(r,'visitDateText')||'',
       dv(r,'visitTime')||'', dv(r,'address')||'',
+      r.call_summary_title||'',
       OUTCOME_LABELS[r.outcome]||r.outcome||'',
       fmtDuration(r.duration_secs), r.message_count??'',
       r.cancellation_reason||'',
@@ -76,54 +72,97 @@ function exportCSV(rows) {
 }
 
 // ── Sort header ───────────────────────────────────────────────────────────────
-function SortTh({ label, field, sort, onSort }) {
+function SortTh({ label, field, sort, onSort, className }) {
   const active = sort.field === field
   const Icon = active ? (sort.asc ? ChevronUp : ChevronDown) : ChevronsUpDown
   return (
-    <th
-      className="text-left px-4 py-2.5 text-xs font-medium text-gray-400 cursor-pointer select-none hover:text-gray-700 whitespace-nowrap"
-      onClick={() => onSort(field)}
-    >
+    <th className={`text-left px-3 py-2.5 text-xs font-medium text-gray-400 cursor-pointer select-none hover:text-gray-700 whitespace-nowrap ${className||''}`}
+      onClick={() => onSort(field)}>
       <span className="inline-flex items-center gap-1">
-        {label}
-        <Icon size={11} className={active ? 'text-gray-600' : 'text-gray-300'} />
+        {label}<Icon size={11} className={active?'text-gray-600':'text-gray-300'} />
       </span>
     </th>
   )
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+// ── Input util ────────────────────────────────────────────────────────────────
+function FilterInput({ icon: Icon, value, onChange, placeholder, type='text', className }) {
+  return (
+    <div className={`relative ${className||''}`}>
+      {Icon && <Icon size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />}
+      <input
+        type={type}
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        className={`w-full border border-gray-200 rounded-md text-sm text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-300 py-1.5 ${Icon?'pl-8 pr-3':'px-3'}`}
+      />
+    </div>
+  )
+}
+
+// ── Main page ─────────────────────────────────────────────────────────────────
 export default function Conversations() {
-  const [rows,     setRows]     = useState([])
-  const [cursor,   setCursor]   = useState(null)
-  const [hasMore,  setHasMore]  = useState(false)
+  const [allRows,  setAllRows]  = useState([])
   const [loading,  setLoading]  = useState(true)
-  const [outcome,  setOutcome]  = useState('')
   const [selected, setSelected] = useState(null)
   const [sort,     setSort]     = useState({ field: 'started_at', asc: false })
+  const [page,     setPage]     = useState(1)
 
-  const load = useCallback(async (reset = true) => {
+  // Filtros
+  const [search,    setSearch]    = useState('')
+  const [outcome,   setOutcome]   = useState('')
+  const [dateFrom,  setDateFrom]  = useState(today())
+  const [dateTo,    setDateTo]    = useState(today())
+
+  const searchRef = useRef(null)
+
+  // Cargar todos los datos del rango de fechas
+  const load = useCallback(async () => {
     setLoading(true)
+    setPage(1)
+    setSelected(null)
     try {
-      const res = await getConversations({
-        agent_id: AGENT_ID,
-        outcome:  outcome || undefined,
-        limit:    50,
-        cursor:   reset ? undefined : cursor,
-      })
-      const convs = res.conversations || []
-      setRows(prev => reset ? convs : [...prev, ...convs])
-      setCursor(res.next_cursor)
-      setHasMore(!!res.next_cursor)
-    } catch (err) { console.error(err) }
-    finally { setLoading(false) }
-  }, [outcome, cursor])
+      let all = [], cursor = undefined
+      do {
+        const res = await getConversations({
+          agent_id: AGENT_ID,
+          outcome:  outcome || undefined,
+          from:     dateFrom,
+          to:       dateTo,
+          limit:    200,
+          cursor,
+        })
+        all = [...all, ...(res.conversations || [])]
+        cursor = res.next_cursor
+      } while (cursor)
 
-  useEffect(() => { load(true) }, [outcome])
+      setAllRows(all)
+    } catch(e) { console.error(e) }
+    finally { setLoading(false) }
+  }, [outcome, dateFrom, dateTo])
+
+  useEffect(() => { load() }, [load])
+
+  // Filtro de búsqueda local
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return allRows
+    return allRows.filter(r => {
+      const name    = (dv(r,'customerName') || '').toLowerCase()
+      const phone   = (r.caller_id || dv(r,'phone') || '').toLowerCase()
+      const service = (dv(r,'serviceType') || '').toLowerCase()
+      const svcNum  = String(dv(r,'serviceNumber') || '').toLowerCase()
+      const title   = (r.call_summary_title || '').toLowerCase()
+      const convId  = (r.conversation_id || '').toLowerCase()
+      return name.includes(q) || phone.includes(q) || service.includes(q) ||
+             svcNum.includes(q) || title.includes(q) || convId.includes(q)
+    })
+  }, [allRows, search])
 
   // Sort local
   const sorted = useMemo(() => {
-    return [...rows].sort((a, b) => {
+    return [...filtered].sort((a, b) => {
       let va, vb
       if (sort.field === 'started_at') {
         va = new Date(getStarted(a)||0).getTime()
@@ -137,133 +176,218 @@ export default function Conversations() {
       }
       return sort.asc ? (va > vb ? 1 : -1) : (va < vb ? 1 : -1)
     })
-  }, [rows, sort])
+  }, [filtered, sort])
+
+  // Paginación
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
+  const pageRows   = sorted.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE)
 
   function handleSort(field) {
     setSort(prev => prev.field === field ? { field, asc: !prev.asc } : { field, asc: false })
+    setPage(1)
   }
 
+  function handleSearchChange(v) { setSearch(v); setPage(1) }
+
+  function resetFilters() {
+    setSearch(''); setOutcome(''); setDateFrom(today()); setDateTo(today()); setPage(1)
+  }
+
+  const hasFilters = search || outcome || dateFrom !== today() || dateTo !== today()
+
+  const B = '0.5px solid var(--border)'
+
   return (
-    <div className="flex h-full">
-      {/* Table */}
-      <div className="flex-1 p-6 overflow-y-auto">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-lg font-semibold text-gray-900">Conversaciones</h1>
-          <div className="flex items-center gap-2">
-            <select
-              value={outcome}
-              onChange={e => setOutcome(e.target.value)}
-              className="text-sm border border-gray-200 rounded-md px-2 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-300"
-            >
+    <div className="flex h-full" style={{ background:'#f5f5f3' }}>
+      <div className="flex-1 flex flex-col overflow-hidden">
+
+        {/* ── Barra de filtros ─────────────────────────────────────────────── */}
+        <div style={{ background:'var(--surface-2)', borderBottom: B, padding:'12px 20px', flexShrink:0 }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+            <h1 style={{ fontSize:15, fontWeight:600, color:'var(--text-primary)' }}>Conversaciones</h1>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              {hasFilters && (
+                <button onClick={resetFilters}
+                  style={{ fontSize:11, color:'var(--text-muted)', background:'none', border:'none', cursor:'pointer', textDecoration:'underline' }}>
+                  Limpiar filtros
+                </button>
+              )}
+              <button onClick={() => exportCSV(sorted)} disabled={sorted.length===0}
+                style={{ display:'flex', alignItems:'center', gap:5, fontSize:12, fontWeight:500, padding:'5px 12px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', cursor:'pointer', opacity:sorted.length===0?0.4:1 }}>
+                <Download size={13} /> CSV
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto auto', gap:8, alignItems:'center' }}>
+            {/* Búsqueda texto */}
+            <div style={{ position:'relative' }}>
+              <Search size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'var(--text-muted)' }} />
+              <input
+                ref={searchRef}
+                value={search}
+                onChange={e => handleSearchChange(e.target.value)}
+                placeholder="Buscar por nombre, teléfono, servicio, título..."
+                style={{ width:'100%', paddingLeft:30, paddingRight:search?30:10, paddingTop:6, paddingBottom:6, fontSize:12, border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-primary)', outline:'none' }}
+              />
+              {search && (
+                <button onClick={() => handleSearchChange('')}
+                  style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', padding:0 }}>
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            {/* Outcome */}
+            <select value={outcome} onChange={e => { setOutcome(e.target.value); setPage(1) }}
+              style={{ fontSize:12, padding:'6px 10px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', outline:'none', cursor:'pointer' }}>
               <option value="">Todos los outcomes</option>
               {OUTCOMES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
-            {outcome && (
-              <button onClick={() => setOutcome('')} className="text-gray-400 hover:text-gray-600">
-                <X size={14} />
-              </button>
-            )}
-            <button
-              onClick={() => exportCSV(rows)}
-              disabled={rows.length === 0}
-              title="Descargar CSV"
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md text-gray-600 hover:border-gray-400 hover:text-gray-900 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              <Download size={13} />
-              CSV
+
+            {/* Desde */}
+            <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+              <span style={{ fontSize:11, color:'var(--text-muted)', whiteSpace:'nowrap' }}>Desde</span>
+              <input type="date" value={dateFrom} onChange={e => { setDateFrom(e.target.value); setPage(1) }}
+                style={{ fontSize:12, padding:'6px 8px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', outline:'none', cursor:'pointer' }} />
+            </div>
+
+            {/* Hasta */}
+            <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+              <span style={{ fontSize:11, color:'var(--text-muted)', whiteSpace:'nowrap' }}>Hasta</span>
+              <input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setPage(1) }}
+                style={{ fontSize:12, padding:'6px 8px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', outline:'none', cursor:'pointer' }} />
+            </div>
+
+            {/* Botón aplicar */}
+            <button onClick={load}
+              style={{ fontSize:12, fontWeight:500, padding:'6px 14px', borderRadius:6, background:'var(--text-primary)', color:'var(--surface-2)', border:'none', cursor:'pointer', whiteSpace:'nowrap' }}>
+              Buscar
             </button>
+          </div>
+
+          {/* Resumen de resultados */}
+          <div style={{ marginTop:8, fontSize:11, color:'var(--text-muted)' }}>
+            {loading ? 'Cargando...' : `${sorted.length} resultado${sorted.length!==1?'s':''} · Página ${page} de ${totalPages}`}
           </div>
         </div>
 
-        <div className="bg-white rounded-lg border border-gray-100 overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-100">
-                <SortTh label="Inicio"    field="started_at" sort={sort} onSort={handleSort} />
+        {/* ── Tabla ────────────────────────────────────────────────────────── */}
+        <div className="flex-1 overflow-auto">
+          <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
+            <thead style={{ position:'sticky', top:0, background:'var(--surface-2)', zIndex:10 }}>
+              <tr style={{ borderBottom: B }}>
+                <SortTh label="Inicio"    field="started_at" sort={sort} onSort={handleSort} className="pl-5" />
                 <SortTh label="Fin"       field="ended_at"   sort={sort} onSort={handleSort} />
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Cliente</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Título</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Teléfono</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Servicio</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Outcome</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Duración</th>
-                <th className="text-left px-4 py-2.5 text-xs font-medium text-gray-400">Msgs</th>
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Cliente</th>
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Título</th>
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Teléfono</th>
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Servicio</th>
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Outcome</th>
+                <SortTh label="Duración"  field="duration_secs" sort={sort} onSort={handleSort} />
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Msgs</th>
               </tr>
             </thead>
             <tbody>
-              {loading && rows.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-400">Cargando...</td></tr>
+              {loading && (
+                <tr><td colSpan={9} style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)', fontSize:13 }}>Cargando...</td></tr>
               )}
-              {!loading && rows.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-gray-400">Sin conversaciones</td></tr>
+              {!loading && pageRows.length === 0 && (
+                <tr><td colSpan={9} style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)', fontSize:13 }}>Sin resultados para los filtros seleccionados</td></tr>
               )}
-              {sorted.map(row => (
-                <tr
-                  key={row.id}
-                  onClick={() => setSelected(row)}
-                  className={`border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors ${selected?.id===row.id?'bg-gray-50':''}`}
-                >
-                  <td className="px-4 py-2.5 text-gray-500 text-xs whitespace-nowrap">{fmtDT(getStarted(row))}</td>
-                  <td className="px-4 py-2.5 text-gray-400 text-xs whitespace-nowrap">{fmtDT(getEnded(row))}</td>
-                  <td className="px-4 py-2.5 text-gray-900 whitespace-nowrap">{dv(row,'customerName')||'—'}</td>
-                  <td className="px-4 py-2.5 text-gray-400 text-xs max-w-[160px] truncate" title={row.call_summary_title||''}>{row.call_summary_title||'—'}</td>
-                  <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{row.caller_id||dv(row,'phone')||'—'}</td>
-                  <td className="px-4 py-2.5 text-gray-500 text-xs">{dv(row,'serviceType')?`${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}`:'—'}</td>
-                  <td className="px-4 py-2.5"><OutcomeBadge outcome={row.outcome} /></td>
-                  <td className="px-4 py-2.5 text-gray-500">{fmtDuration(row.duration_secs)}</td>
-                  <td className="px-4 py-2.5 text-gray-500">{row.message_count??'—'}</td>
+              {pageRows.map((row,i) => (
+                <tr key={row.id||i}
+                  onClick={() => setSelected(selected?.id===row.id?null:row)}
+                  style={{ borderBottom: B, cursor:'pointer', background: selected?.id===row.id?'var(--surface-1)':'transparent' }}
+                  onMouseEnter={e => { if(selected?.id!==row.id) e.currentTarget.style.background='var(--surface-1)' }}
+                  onMouseLeave={e => { if(selected?.id!==row.id) e.currentTarget.style.background='transparent' }}>
+                  <td style={{ padding:'8px 12px 8px 20px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getStarted(row))}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getEnded(row))}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap' }}>{dv(row,'customerName')||'—'}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-muted)', maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }} title={row.call_summary_title||''}>{row.call_summary_title||'—'}</td>
+                  <td style={{ padding:'8px 12px', fontFamily:'var(--font-mono)', color:'var(--text-muted)' }}>{row.caller_id||dv(row,'phone')||'—'}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{dv(row,'serviceType')?`${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}`:'—'}</td>
+                  <td style={{ padding:'8px 12px' }}><OutcomeBadge outcome={row.outcome} /></td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{fmtDuration(row.duration_secs)}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{row.message_count??'—'}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        {hasMore && (
-          <button
-            onClick={() => load(false)}
-            disabled={loading}
-            className="mt-3 text-sm text-gray-500 hover:text-gray-900 disabled:opacity-50"
-          >
-            Cargar más
-          </button>
+        {/* ── Paginación ───────────────────────────────────────────────────── */}
+        {!loading && totalPages > 1 && (
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:6, padding:'12px 20px', borderTop: B, background:'var(--surface-2)', flexShrink:0 }}>
+            <button onClick={() => setPage(1)} disabled={page===1}
+              style={{ padding:'4px 8px', fontSize:12, border: B, borderRadius:5, background:'var(--surface-2)', color:page===1?'var(--text-muted)':'var(--text-secondary)', cursor:page===1?'not-allowed':'pointer', opacity:page===1?0.4:1 }}>
+              «
+            </button>
+            <button onClick={() => setPage(p=>Math.max(1,p-1))} disabled={page===1}
+              style={{ padding:'4px 8px', fontSize:12, border: B, borderRadius:5, background:'var(--surface-2)', color:page===1?'var(--text-muted)':'var(--text-secondary)', cursor:page===1?'not-allowed':'pointer', opacity:page===1?0.4:1 }}>
+              <ChevronLeft size={13} />
+            </button>
+            {Array.from({length:totalPages}, (_,i)=>i+1)
+              .filter(p => p===1 || p===totalPages || Math.abs(p-page)<=2)
+              .reduce((acc,p,idx,arr) => {
+                if(idx>0 && p-arr[idx-1]>1) acc.push('...')
+                acc.push(p); return acc
+              }, [])
+              .map((p,i) => p==='...'
+                ? <span key={`e${i}`} style={{ fontSize:12, color:'var(--text-muted)', padding:'0 4px' }}>…</span>
+                : <button key={p} onClick={() => setPage(p)}
+                    style={{ padding:'4px 9px', fontSize:12, border: B, borderRadius:5, cursor:'pointer', fontWeight:p===page?600:400, background:p===page?'var(--text-primary)':'var(--surface-2)', color:p===page?'var(--surface-2)':'var(--text-secondary)' }}>
+                    {p}
+                  </button>
+              )
+            }
+            <button onClick={() => setPage(p=>Math.min(totalPages,p+1))} disabled={page===totalPages}
+              style={{ padding:'4px 8px', fontSize:12, border: B, borderRadius:5, background:'var(--surface-2)', color:page===totalPages?'var(--text-muted)':'var(--text-secondary)', cursor:page===totalPages?'not-allowed':'pointer', opacity:page===totalPages?0.4:1 }}>
+              <ChevronRight size={13} />
+            </button>
+            <button onClick={() => setPage(totalPages)} disabled={page===totalPages}
+              style={{ padding:'4px 8px', fontSize:12, border: B, borderRadius:5, background:'var(--surface-2)', color:page===totalPages?'var(--text-muted)':'var(--text-secondary)', cursor:page===totalPages?'not-allowed':'pointer', opacity:page===totalPages?0.4:1 }}>
+              »
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Detail panel */}
+      {/* ── Panel de detalle ─────────────────────────────────────────────────── */}
       {selected && (
-        <aside className="w-80 border-l border-gray-100 p-4 overflow-y-auto bg-white flex-shrink-0">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-medium text-gray-900">Detalle</p>
-            <button onClick={() => setSelected(null)} className="text-gray-400 hover:text-gray-600">
+        <aside style={{ width:300, borderLeft: B, overflowY:'auto', background:'var(--surface-2)', flexShrink:0 }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', borderBottom: B, position:'sticky', top:0, background:'var(--surface-2)' }}>
+            <p style={{ fontSize:13, fontWeight:600, color:'var(--text-primary)' }}>Detalle</p>
+            <button onClick={() => setSelected(null)} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', padding:2 }}>
               <X size={14} />
             </button>
           </div>
-          <dl className="space-y-3 text-sm">
+          <div style={{ padding:'12px 14px' }}>
             {[
-              ['Conversation ID', <span className="font-mono text-xs text-gray-600 break-all">{selected.conversation_id}</span>],
+              ['Conversation ID', <span style={{ fontFamily:'var(--font-mono)', fontSize:10, wordBreak:'break-all', color:'var(--text-secondary)' }}>{selected.conversation_id}</span>],
               ['Outcome',         <OutcomeBadge outcome={selected.outcome} />],
               ['Inicio',          fmtDT(getStarted(selected))],
               ['Fin',             fmtDT(getEnded(selected))],
               ['Cliente',         dv(selected,'customerName')||'—'],
-              ['Teléfono',        <span className="font-mono text-xs">{selected.caller_id||dv(selected,'phone')||'—'}</span>],
-              ...(selected.call_summary_title ? [['Clasificación EL', selected.call_summary_title]] : []),
+              ['Teléfono',        <span style={{ fontFamily:'var(--font-mono)', fontSize:11 }}>{selected.caller_id||dv(selected,'phone')||'—'}</span>],
               ['N° de servicio',  dv(selected,'serviceNumber')||'—'],
               ['Tipo de servicio',dv(selected,'serviceType')||'—'],
               ['Técnico',         dv(selected,'technicianName')||'—'],
-              ['Visita',          `${dv(selected,'visitDateText')||'—'} ${dv(selected,'visitTime')||''}`],
+              ['Visita',          [dv(selected,'visitDateText'), dv(selected,'visitTime')].filter(Boolean).join(' ') || '—'],
               ['Dirección',       dv(selected,'address')||'—'],
               ['Duración',        fmtDuration(selected.duration_secs)],
               ['Mensajes',        selected.message_count??'—'],
+              ...(selected.call_summary_title ? [['Clasificación EL', selected.call_summary_title]] : []),
               ...(selected.cancellation_reason ? [['Razón cancelación', selected.cancellation_reason]] : []),
-              ...(selected.call_successful !== null ? [['Llamada exitosa', <span className={selected.call_successful?'text-green-700':'text-red-600'}>{selected.call_successful?'Sí':'No'}</span>]] : []),
-              ...(selected.transcript_summary ? [['Resumen', <span className="text-xs leading-relaxed">{selected.transcript_summary}</span>]] : []),
+              ...(selected.call_successful !== null && selected.call_successful !== undefined ? [['Llamada exitosa', <span style={{ color: selected.call_successful?'var(--text-success)':'var(--text-danger)', fontWeight:500 }}>{selected.call_successful?'Sí':'No'}</span>]] : []),
+              ...(selected.transcript_summary ? [['Resumen', <span style={{ fontSize:11, lineHeight:1.6, color:'var(--text-secondary)', display:'block' }}>{selected.transcript_summary}</span>]] : []),
             ].map(([label, val]) => (
-              <div key={label}>
-                <dt className="text-xs text-gray-400 mb-0.5">{label}</dt>
-                <dd className="text-gray-800">{val}</dd>
+              <div key={label} style={{ marginBottom:10 }}>
+                <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>{label}</p>
+                <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
               </div>
             ))}
-          </dl>
+          </div>
         </aside>
       )}
     </div>
