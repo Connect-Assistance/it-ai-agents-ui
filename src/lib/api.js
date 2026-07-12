@@ -28,7 +28,7 @@ export function getConversationDetail(conversationId) {
 }
 
 export function getConversationAudioUrl(conversationId) {
-  return `${API_BASE}/conversations/${conversationId}/audio`
+  return `${BASE_URL}/conversations/${conversationId}/audio`
 }
 
 export function getMetrics(params = {}) {
