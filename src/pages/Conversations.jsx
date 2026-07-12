@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { getConversations } from '../lib/api'
+import { getConversations, getConversationAudioUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
 import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -381,12 +381,26 @@ export default function Conversations() {
               ...(selected.cancellation_reason ? [['Razón cancelación', selected.cancellation_reason]] : []),
               ...(selected.call_successful !== null && selected.call_successful !== undefined ? [['Llamada exitosa', <span style={{ color: selected.call_successful?'var(--text-success)':'var(--text-danger)', fontWeight:500 }}>{selected.call_successful?'Sí':'No'}</span>]] : []),
               ...(selected.transcript_summary ? [['Resumen', <span style={{ fontSize:11, lineHeight:1.6, color:'var(--text-secondary)', display:'block' }}>{selected.transcript_summary}</span>]] : []),
-            ].map(([label, val]) => (
-              <div key={label} style={{ marginBottom:10 }}>
+            ].map(([label, val]) => (              <div key={label} style={{ marginBottom:10 }}>
                 <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>{label}</p>
                 <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
               </div>
             ))}
+
+            {/* Reproductor de audio */}
+            {selected.conversation_id && selected.duration_secs > 0 && (
+              <div style={{ marginTop:8 }}>
+                <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:6, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>Grabación</p>
+                <audio
+                  controls
+                  preload="none"
+                  style={{ width:'100%', height:36, borderRadius:6 }}
+                  src={getConversationAudioUrl(selected.conversation_id)}
+                >
+                  Tu navegador no soporta audio.
+                </audio>
+              </div>
+            )}
           </div>
         </aside>
       )}

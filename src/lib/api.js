@@ -27,6 +27,10 @@ export function getConversationDetail(conversationId) {
   return fetchAPI(`/conversations/${conversationId}`)
 }
 
+export function getConversationAudioUrl(conversationId) {
+  return `${API_BASE}/conversations/${conversationId}/audio`
+}
+
 export function getMetrics(params = {}) {
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
