@@ -72,3 +72,10 @@
 /* Scrollbar */
 [data-mode="dark"] ::-webkit-scrollbar-track { background: #1a1a1a; }
 [data-mode="dark"] ::-webkit-scrollbar-thumb { background: #3a3a3a; }
+
+/* Dashboard responsive — colapsar grids en mobile */
+@media (max-width: 640px) {
+  .dash-row-4 { grid-template-columns: repeat(2, 1fr) !important; }
+  .dash-analysis { grid-template-columns: 1fr !important; }
+  .dash-bottom { grid-template-columns: 1fr !important; }
+}
