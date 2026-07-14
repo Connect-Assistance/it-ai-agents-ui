@@ -6,6 +6,36 @@ import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLef
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 const PAGE_SIZE = 25
 
+const PRESETS = [
+  { label: 'Hoy',     days: 0  },
+  { label: '7 días',  days: 6  },
+  { label: '30 días', days: 29 },
+]
+
+const OUTCOME_GROUPS = [
+  {
+    label: 'Citas',
+    color: '#16a34a',
+    outcomes: ['confirm', 'cancel', 'reschedule'],
+    labels: { confirm: 'Confirmadas', cancel: 'Canceladas', reschedule: 'Reagendadas' },
+    colors: { confirm: '#16a34a', cancel: '#dc2626', reschedule: '#d97706' },
+  },
+  {
+    label: 'Sin contestar',
+    color: '#9ca3af',
+    outcomes: ['voicemail', 'no_answer', 'no_response'],
+    labels: { voicemail: 'Buzón', no_answer: 'Sin resp.', no_response: 'Sin interact.' },
+    colors: { voicemail: '#9ca3af', no_answer: '#d1d5db', no_response: '#e5e7eb' },
+  },
+  {
+    label: 'Otros',
+    color: '#6366f1',
+    outcomes: ['transferred', 'wrong_number', 'hung_up', 'failed'],
+    labels: { transferred: 'Transfer.', wrong_number: 'N° equiv.', hung_up: 'Colgó', failed: 'Fallida' },
+    colors: { transferred: '#2563eb', wrong_number: '#7c3aed', hung_up: '#f59e0b', failed: '#ef4444' },
+  },
+]
+
 const OUTCOMES = [
   { value: 'confirm',      label: 'Confirmada'      },
   { value: 'cancel',       label: 'Cancelada'       },
@@ -245,6 +275,23 @@ export default function Conversations() {
               {OUTCOMES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
 
+          {/* Presets rápidos */}
+            <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+              {PRESETS.map(p => {
+                const d = new Date(); d.setDate(d.getDate() - p.days)
+                const pFrom = d.toISOString().slice(0,10)
+                const pTo   = today()
+                const active = dateFrom === pFrom && dateTo === pTo
+                return (
+                  <button key={p.label}
+                    onClick={() => { setDateFrom(pFrom); setDateTo(pTo); setPage(1) }}
+                    style={{ fontSize:11, padding:'5px 10px', borderRadius:6, border: B, cursor:'pointer', fontWeight: active?600:400, background: active?'var(--text-primary)':'var(--surface-2)', color: active?'var(--surface-2)':'var(--text-secondary)', transition:'all 0.1s' }}>
+                    {p.label}
+                  </button>
+                )
+              })}
+            </div>
+
             {/* Desde */}
             <div style={{ display:'flex', alignItems:'center', gap:4 }}>
               <span style={{ fontSize:11, color:'var(--text-muted)', whiteSpace:'nowrap' }}>Desde</span>
@@ -270,6 +317,45 @@ export default function Conversations() {
           <div style={{ marginTop:8, fontSize:11, color:'var(--text-muted)' }}>
             {loading ? 'Cargando...' : `${sorted.length} resultado${sorted.length!==1?'s':''} · Página ${page} de ${totalPages}`}
           </div>
+
+          {/* Distribución de outcomes */}
+          {!loading && allRows.length > 0 && (
+            <div style={{ marginTop:10, display:'flex', gap:8, flexWrap:'wrap' }}>
+              {OUTCOME_GROUPS.map(group => {
+                const groupTotal = group.outcomes.reduce((acc, o) => acc + allRows.filter(r => r.outcome === o).length, 0)
+                const groupPct = allRows.length ? Math.round((groupTotal / allRows.length) * 100) : 0
+                return (
+                  <div key={group.label} style={{ background:'var(--surface-1)', border: B, borderRadius:8, padding:'8px 12px', minWidth:160, flex:1 }}>
+                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
+                      <span style={{ fontSize:10, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', color:'var(--text-muted)' }}>{group.label}</span>
+                      <span style={{ fontSize:12, fontWeight:600, color:'var(--text-primary)' }}>{groupPct}%</span>
+                    </div>
+                    <div style={{ display:'flex', gap:3, marginBottom:6, height:4, borderRadius:3, overflow:'hidden', background:'var(--border)' }}>
+                      {group.outcomes.map(o => {
+                        const cnt = allRows.filter(r => r.outcome === o).length
+                        const w = allRows.length ? (cnt / allRows.length) * 100 : 0
+                        return w > 0 ? <div key={o} style={{ width:`${w}%`, background:group.colors[o], height:'100%' }} title={`${group.labels[o]}: ${cnt}`} /> : null
+                      })}
+                    </div>
+                    <div style={{ display:'flex', flexWrap:'wrap', gap:'4px 8px' }}>
+                      {group.outcomes.map(o => {
+                        const cnt = allRows.filter(r => r.outcome === o).length
+                        if (cnt === 0) return null
+                        const pct = allRows.length ? Math.round((cnt / allRows.length) * 100) : 0
+                        return (
+                          <span key={o} style={{ fontSize:10, color:'var(--text-secondary)', display:'flex', alignItems:'center', gap:3 }}>
+                            <span style={{ width:6, height:6, borderRadius:'50%', background:group.colors[o], flexShrink:0, display:'inline-block' }} />
+                            {group.labels[o]} <strong style={{ color:'var(--text-primary)' }}>{cnt}</strong>
+                            <span style={{ color:'var(--text-muted)' }}>({pct}%)</span>
+                          </span>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </div>
 
         {/* ── Tabla ────────────────────────────────────────────────────────── */}
