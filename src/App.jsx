@@ -36,17 +36,29 @@ function AccessDenied() {
 
 function ErrorScreen({ code }) {
   const messages = {
-    USER_NOT_FOUND:    'Tu cuenta no tiene acceso a esta aplicación. Contacta al administrador.',
-    APP_ACCESS_DENIED: 'Tu rol no tiene acceso a esta aplicación.',
+    USER_NOT_FOUND:    'Tu cuenta no tiene acceso a esta plataforma.',
+    APP_ACCESS_DENIED: 'Tu perfil no tiene acceso a esta aplicación.',
     DOMAIN_NOT_ALLOWED:'Solo se permiten cuentas @connect.inc.',
     INVALID_TOKEN:     'Sesión inválida. Por favor inicia sesión nuevamente.',
-    INTERNAL:          'Error interno. Intenta de nuevo.',
+    REVOKED_TOKEN:     'Tu sesión fue revocada. Por favor inicia sesión nuevamente.',
+    INTERNAL:          'Error interno. Por favor intenta de nuevo.',
   }
   return (
-    <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100vh', gap:8, background:'var(--surface-0)' }}>
-      <p style={{ fontSize:14, fontWeight:600, color:'var(--text-primary)' }}>Sin acceso</p>
-      <p style={{ fontSize:12, color:'var(--text-muted)', maxWidth:320, textAlign:'center' }}>
-        {messages[code] || `Error: ${code}`}
+    <div style={{
+      display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
+      height:'100vh', gap:12, background:'var(--surface-0)', padding:24, textAlign:'center'
+    }}>
+      <div style={{
+        width:48, height:48, borderRadius:12, background:'var(--surface-2)',
+        display:'flex', alignItems:'center', justifyContent:'center', fontSize:24, marginBottom:4
+      }}>🔒</div>
+      <p style={{ fontSize:15, fontWeight:600, color:'var(--text-primary)' }}>Sin acceso</p>
+      <p style={{ fontSize:13, color:'var(--text-secondary)', maxWidth:320, lineHeight:1.6 }}>
+        {messages[code] || `No pudimos validar tu acceso (${code}).`}
+      </p>
+      <p style={{ fontSize:12, color:'var(--text-muted)', maxWidth:300, lineHeight:1.6, marginTop:4 }}>
+        Para solicitar acceso, contacta al administrador del sistema a través de{' '}
+        <strong style={{ color:'var(--text-primary)' }}>KAI</strong> en Google Chat.
       </p>
     </div>
   )
@@ -64,9 +76,15 @@ function ProtectedRoute({ children, path }) {
     </div>
   )
 
+  // No autenticado con Firebase → ir al login
   if (!user) return <Navigate to="/login" replace />
 
+  // Error del Auth API → mostrar pantalla de error
   if (error) return <ErrorScreen code={error} />
+
+  // Usuario Firebase pero sin session del Auth API → bloquear
+  // Esto ocurre cuando el email no está registrado en Supabase
+  if (!session) return <ErrorScreen code="USER_NOT_FOUND" />
 
   // Verificar acceso a la página específica
   const pageKey = PAGE_PERMISSIONS[path]
