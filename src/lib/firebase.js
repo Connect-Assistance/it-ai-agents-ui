@@ -21,7 +21,7 @@ export async function signInWithGoogle() {
   const email  = result.user.email || ''
   if (!email.endsWith('@connect.inc')) {
     await signOut(auth)
-    throw new Error('Solo cuentas @connect.inc tienen acceso.')
+    throw new Error('Tu cuenta no tiene acceso a esta plataforma.')
   }
   return result.user
 }
