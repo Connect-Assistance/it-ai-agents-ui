@@ -212,16 +212,16 @@ export default function Dashboard() {
       <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 3fr 5fr', gap:9, marginBottom:9 }}>
         <Card>
           <CardTitle>Embudo de outcomes — hoy</CardTitle>
-          <FRow label="Realizadas"          value={total}              total={total} color="var(--border-stronger)" />
-          <FRow label="Contacto efectivo"   value={s.answered||0}      total={total} color="#378ADD" />
-          <FRow label="↳ Confirmadas"       value={s.confirmed||0}     total={total} color="#16a34a" />
-          <FRow label="↳ Canceladas"        value={s.cancelled||0}     total={total} color="#dc2626" />
-          <FRow label="↳ Reagendadas"       value={s.rescheduled||0}   total={total} color="#d97706" />
-          <FRow label="Sin contacto"        value={total-(s.answered||0)} total={total} color="var(--border-strong)" />
-          <FRow label="↳ Buzón de voz"      value={s.voicemail||0}     total={total} color="#9ca3af" />
-          <FRow label="↳ Sin respuesta"     value={s.no_answer||0}     total={total} color="#d1d5db" />
-          <FRow label="↳ Sin interacción"   value={s.no_response||0}   total={total} color="var(--border-stronger)" />
-          <FRow label="↳ Fallidas"          value={s.failed||0}        total={total} color="#ef4444" last />
+          <FRow label="Realizadas"          value={total}                        total={total} color="var(--border-stronger)" />
+          <FRow label="Conectaron"          value={s.answered||0}                total={total} color="#378ADD" />
+          <FRow label="↳ Confirmadas"       value={s.confirmed||0}               total={total} color="#16a34a" />
+          <FRow label="↳ Canceladas"        value={s.cancelled||0}               total={total} color="#dc2626" />
+          <FRow label="↳ Reagendadas"       value={s.rescheduled||0}             total={total} color="#d97706" />
+          <FRow label="↳ Sin interacción"   value={s.no_response||0}             total={total} color="var(--border-stronger)" />
+          <FRow label="No conectaron"       value={total-(s.answered||0)}        total={total} color="var(--border-strong)" />
+          <FRow label="↳ Sin respuesta"     value={s.no_answer||0}               total={total} color="#d1d5db" />
+          <FRow label="↳ Buzón de voz"      value={s.voicemail||0}               total={total} color="#9ca3af" />
+          <FRow label="↳ Fallidas"          value={s.failed||0}                  total={total} color="#ef4444" last />
         </Card>
 
         <Card>
