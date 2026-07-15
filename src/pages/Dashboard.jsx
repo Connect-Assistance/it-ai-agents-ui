@@ -212,27 +212,29 @@ export default function Dashboard() {
       <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 3fr 5fr', gap:9, marginBottom:9 }}>
         <Card>
           <CardTitle>Embudo de outcomes — hoy</CardTitle>
-          <FRow label="Llamadas realizadas" value={total}            total={total} color="var(--border-stronger)" />
-          <FRow label="Contacto efectivo"   value={s.answered||0}   total={total} color="#378ADD" />
-          <FRow label="Confirmadas"          value={s.confirmed||0}  total={total} color="#16a34a" />
-          <FRow label="Canceladas"           value={s.cancelled||0}  total={total} color="#dc2626" />
-          <FRow label="Reagendadas"          value={s.rescheduled||0}   total={total} color="#d97706" />
-          <FRow label="Buzón de voz"         value={s.voicemail||0}     total={total} color="#9ca3af" />
-          <FRow label="Sin respuesta"        value={s.no_answer||0}     total={total} color="#d1d5db" />
-          <FRow label="Sin interacción"      value={s.no_response||0}   total={total} color="var(--border-strong)" />
-          <FRow label="Fallidas"             value={s.failed||0}        total={total} color="#ef4444" last />
+          <FRow label="Realizadas"          value={total}              total={total} color="var(--border-stronger)" />
+          <FRow label="Contacto efectivo"   value={s.answered||0}      total={total} color="#378ADD" />
+          <FRow label="↳ Confirmadas"       value={s.confirmed||0}     total={total} color="#16a34a" />
+          <FRow label="↳ Canceladas"        value={s.cancelled||0}     total={total} color="#dc2626" />
+          <FRow label="↳ Reagendadas"       value={s.rescheduled||0}   total={total} color="#d97706" />
+          <FRow label="Sin contacto"        value={total-(s.answered||0)} total={total} color="var(--border-strong)" />
+          <FRow label="↳ Buzón de voz"      value={s.voicemail||0}     total={total} color="#9ca3af" />
+          <FRow label="↳ Sin respuesta"     value={s.no_answer||0}     total={total} color="#d1d5db" />
+          <FRow label="↳ Sin interacción"   value={s.no_response||0}   total={total} color="var(--border-stronger)" />
+          <FRow label="↳ Fallidas"          value={s.failed||0}        total={total} color="#ef4444" last />
         </Card>
 
         <Card>
           <CardTitle>Distribución</CardTitle>
-          <ORow label="Confirmadas"      value={s.confirmed||0}   total={total} color="#16a34a" />
-          <ORow label="Canceladas"       value={s.cancelled||0}   total={total} color="#dc2626" />
-          <ORow label="Reagendadas"      value={s.rescheduled||0} total={total} color="#d97706" />
-          <ORow label="Transferidas"     value={s.transferred||0} total={total} color="#2563eb" />
-          <ORow label="Sin interacción"  value={s.no_response||0} total={total} color="var(--border-stronger)" />
-          <ORow label="Buzón de voz"     value={s.voicemail||0}   total={total} color="#9ca3af" />
-          <ORow label="Sin respuesta"    value={s.no_answer||0}   total={total} color="#d1d5db" />
+          <ORow label="Confirmadas"      value={s.confirmed||0}    total={total} color="#16a34a" />
+          <ORow label="Canceladas"       value={s.cancelled||0}    total={total} color="#dc2626" />
+          <ORow label="Reagendadas"      value={s.rescheduled||0}  total={total} color="#d97706" />
+          <ORow label="Transferidas"     value={s.transferred||0}  total={total} color="#2563eb" />
+          <ORow label="Buzón de voz"     value={s.voicemail||0}    total={total} color="#9ca3af" />
+          <ORow label="Sin respuesta"    value={s.no_answer||0}    total={total} color="#d1d5db" />
+          <ORow label="Sin interacción"  value={s.no_response||0}  total={total} color="var(--border-stronger)" />
           <ORow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" />
+          <ORow label="Colgaron"         value={s.hung_up||0}      total={total} color="#f59e0b" />
           <ORow label="Fallidas"         value={s.failed||0}       total={total} color="#ef4444" last />
           <div style={{ borderTop:'0.5px solid var(--border)', marginTop:7, paddingTop:7, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
             <span style={{ fontSize:10, color:'var(--text-muted)' }}>Resueltas IA</span>
