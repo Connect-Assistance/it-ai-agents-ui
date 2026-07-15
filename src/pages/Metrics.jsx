@@ -298,6 +298,7 @@ export default function Metrics() {
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Sin inter.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">N° eq.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Colg.</th>
+                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Fallid.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Msg ✓</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Msg ✗</th>
                   </tr>
@@ -318,6 +319,7 @@ export default function Metrics() {
                       <td className="px-3 py-2.5 text-right text-gray-400">{row.no_response || 0}</td>
                       <td className="px-3 py-2.5 text-right text-purple-600">{row.wrong_number || 0}</td>
                       <td className="px-3 py-2.5 text-right text-gray-500">{row.hung_up || 0}</td>
+                      <td className="px-3 py-2.5 text-right text-red-500">{row.failed || 0}</td>
                       <td className="px-3 py-2.5 text-right text-emerald-600">{row.third_party_msg_delivered || 0}</td>
                       <td className="px-3 py-2.5 text-right text-gray-400">{row.third_party_msg_declined || 0}</td>
                     </tr>

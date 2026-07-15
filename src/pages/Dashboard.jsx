@@ -217,7 +217,8 @@ export default function Dashboard() {
           <FRow label="Confirmadas"          value={s.confirmed||0}  total={total} color="#16a34a" />
           <FRow label="Canceladas"           value={s.cancelled||0}  total={total} color="#dc2626" />
           <FRow label="Reagendadas"          value={s.rescheduled||0} total={total} color="#d97706" />
-          <FRow label="Sin interacción"      value={s.no_response||0} total={total} color="var(--border-strong)" last />
+          <FRow label="Sin interacción"      value={s.no_response||0} total={total} color="var(--border-strong)" />
+          <FRow label="Fallidas"             value={s.failed||0}      total={total} color="#ef4444" last />
         </Card>
 
         <Card>
@@ -228,7 +229,8 @@ export default function Dashboard() {
           <ORow label="Transferidas"     value={s.transferred||0} total={total} color="#2563eb" />
           <ORow label="Sin interacción"  value={s.no_response||0} total={total} color="var(--border-stronger)" />
           <ORow label="Buzón / sin resp" value={(s.voicemail||0)+(s.no_answer||0)} total={total} color="var(--border-strong)" />
-          <ORow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" last />
+          <ORow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" />
+          <ORow label="Fallidas"         value={s.failed||0}       total={total} color="#ef4444" last />
           <div style={{ borderTop:'0.5px solid var(--border)', marginTop:7, paddingTop:7, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
             <span style={{ fontSize:10, color:'var(--text-muted)' }}>Resueltas IA</span>
             <span style={{ fontSize:13, fontWeight:500, color:(s.resolved_by_ai_pct||0)>=50?'var(--text-success)':total>0?'var(--text-danger)':'var(--text-muted)' }}>
