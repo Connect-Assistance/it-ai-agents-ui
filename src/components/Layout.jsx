@@ -51,7 +51,6 @@ export default function Layout({ children }) {
     !session || canAccessPage(session, item.page)
   )
 
-  const isDark = theme === 'dark'
 
   return (
     <div style={{ display: 'flex', height: '100vh', background: 'var(--surface-0)', overflow: 'hidden' }}>
