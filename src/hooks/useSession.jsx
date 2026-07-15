@@ -51,6 +51,7 @@ export function SessionProvider({ children }) {
           setSession(null)
         } else {
           const data = await res.json()
+          console.log('[useSession] session recibida:', JSON.stringify(data, null, 2))
           setSession(data)
           setError(null)
         }
