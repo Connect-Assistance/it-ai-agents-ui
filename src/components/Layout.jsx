@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { useSession, canAccessPage } from '../hooks/useSession'
 import { useTheme } from '../hooks/useTheme.jsx'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
@@ -11,18 +12,19 @@ import {
 } from 'lucide-react'
 
 const NAV = [
-  { to: '/',              icon: LayoutDashboard, label: { es: 'Dashboard',       en: 'Dashboard'      } },
-  { to: '/rta',           icon: Radio,           label: { es: 'Monitor RTA',     en: 'RTA Monitor'    } },
-  { to: '/conversations', icon: MessageSquare,   label: { es: 'Conversaciones',  en: 'Conversations'  } },
-  { to: '/metrics',       icon: BarChart2,       label: { es: 'Métricas',        en: 'Metrics'        } },
-  { to: '/transcripts',   icon: FileText,        label: { es: 'Transcripciones', en: 'Transcripts'    } },
-  { to: '/agents',        icon: Bot,             label: { es: 'Agentes',         en: 'Agents'         } },
-  { to: '/outbound',      icon: Phone,           label: { es: 'Llamadas',        en: 'Calls'          } },
-  { to: '/settings',      icon: Settings,        label: { es: 'Configuración',   en: 'Settings'       } },
+  { to: '/',              icon: LayoutDashboard, label: { es: 'Dashboard',       en: 'Dashboard'      }, page: 'dashboard'     },
+  { to: '/rta',           icon: Radio,           label: { es: 'Monitor RTA',     en: 'RTA Monitor'    }, page: 'rta'           },
+  { to: '/conversations', icon: MessageSquare,   label: { es: 'Conversaciones',  en: 'Conversations'  }, page: 'conversations' },
+  { to: '/metrics',       icon: BarChart2,       label: { es: 'Métricas',        en: 'Metrics'        }, page: 'metrics'       },
+  { to: '/transcripts',   icon: FileText,        label: { es: 'Transcripciones', en: 'Transcripts'    }, page: 'transcripts'   },
+  { to: '/agents',        icon: Bot,             label: { es: 'Agentes',         en: 'Agents'         }, page: 'agents'        },
+  { to: '/outbound',      icon: Phone,           label: { es: 'Llamadas',        en: 'Calls'          }, page: 'calls'         },
+  { to: '/settings',      icon: Settings,        label: { es: 'Configuración',   en: 'Settings'       }, page: 'settings'      },
 ]
 
 export default function Layout({ children }) {
   const { user }                  = useAuth()
+  const { session }               = useSession()
   const { theme, toggleTheme, lang, toggleLang } = useTheme()
   const navigate                  = useNavigate()
   const [menuOpen, setMenuOpen]   = useState(false)
@@ -44,6 +46,13 @@ export default function Layout({ children }) {
 
   const isDark = theme === 'dark'
 
+  // Filtrar nav según permisos del session
+  const visibleNav = NAV.filter(item =>
+    !session || canAccessPage(session, item.page)
+  )
+
+  const isDark = theme === 'dark'
+
   return (
     <div style={{ display: 'flex', height: '100vh', background: 'var(--surface-0)', overflow: 'hidden' }}>
 
@@ -59,7 +68,7 @@ export default function Layout({ children }) {
 
         {/* Nav */}
         <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {NAV.map(({ to, icon: Icon, label }) => (
+          {visibleNav.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}
@@ -95,9 +104,16 @@ export default function Layout({ children }) {
               alt={user?.displayName}
               style={{ width: 24, height: 24, borderRadius: '50%', flexShrink: 0 }}
             />
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {user?.displayName}
-            </span>
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {session?.user?.name || user?.displayName}
+              </span>
+              {session?.user?.role && (
+                <span style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'capitalize' }}>
+                  {session.user.role}
+                </span>
+              )}
+            </div>
             <ChevronDown size={12} style={{ color: 'var(--text-muted)', flexShrink: 0, transform: menuOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
           </button>
 
