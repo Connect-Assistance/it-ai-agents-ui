@@ -289,16 +289,18 @@ export default function Metrics() {
                   <tr className="border-b border-gray-100">
                     <th className="text-left px-4 py-2.5 text-gray-400 font-medium">{period === 'daily' ? 'Fecha' : 'Mes'}</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Total</th>
-                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium border-l border-gray-100">Confirm.</th>
+                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Confirm.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Cancel.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Reagend.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Transfer.</th>
-                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Sin inter.</th>
-                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium border-l border-gray-100">Buzón</th>
+                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Buzón</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Sin resp.</th>
+                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Sin inter.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">N° eq.</th>
                     <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Colg.</th>
-                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Fallidas</th>
+                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Fallid.</th>
+                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Msg ✓</th>
+                    <th className="text-right px-3 py-2.5 text-gray-400 font-medium">Msg ✗</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -307,19 +309,19 @@ export default function Metrics() {
                     .map((row, i) => (
                     <tr key={i} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                       <td className="px-4 py-2.5 text-gray-700 font-medium">{row[dateKey]}</td>
-                      <td className="px-3 py-2.5 text-right text-gray-900 font-semibold">{row.total_calls}</td>
-                      {/* Conectaron */}
-                      <td className="px-3 py-2.5 text-right text-green-700 border-l border-gray-100">{row.confirmed || 0}</td>
+                      <td className="px-3 py-2.5 text-right text-gray-900 font-medium">{row.total_calls}</td>
+                      <td className="px-3 py-2.5 text-right text-green-700">{row.confirmed || 0}</td>
                       <td className="px-3 py-2.5 text-right text-red-600">{row.cancelled || 0}</td>
                       <td className="px-3 py-2.5 text-right text-amber-600">{row.rescheduled || 0}</td>
                       <td className="px-3 py-2.5 text-right text-blue-600">{row.transferred || 0}</td>
-                      <td className="px-3 py-2.5 text-right text-gray-400">{row.no_response || 0}</td>
-                      {/* No conectaron */}
-                      <td className="px-3 py-2.5 text-right text-gray-500 border-l border-gray-100">{row.voicemail || 0}</td>
+                      <td className="px-3 py-2.5 text-right text-gray-500">{row.voicemail || 0}</td>
                       <td className="px-3 py-2.5 text-right text-gray-500">{row.no_answer || 0}</td>
+                      <td className="px-3 py-2.5 text-right text-gray-400">{row.no_response || 0}</td>
                       <td className="px-3 py-2.5 text-right text-purple-600">{row.wrong_number || 0}</td>
                       <td className="px-3 py-2.5 text-right text-gray-500">{row.hung_up || 0}</td>
                       <td className="px-3 py-2.5 text-right text-red-500">{row.failed || 0}</td>
+                      <td className="px-3 py-2.5 text-right text-emerald-600">{row.third_party_msg_delivered || 0}</td>
+                      <td className="px-3 py-2.5 text-right text-gray-400">{row.third_party_msg_declined || 0}</td>
                     </tr>
                   ))}
                 </tbody>

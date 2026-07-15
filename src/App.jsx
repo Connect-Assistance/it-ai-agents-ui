@@ -1,60 +1,21 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
-import { SessionProvider, useSession } from './hooks/useSession'
 import { ThemeProvider } from './hooks/useTheme'
 import Layout from './components/Layout'
-import Login         from './pages/Login'
-import Dashboard     from './pages/Dashboard'
+import Login        from './pages/Login'
+import Dashboard    from './pages/Dashboard'
 import Conversations from './pages/Conversations'
-import Metrics       from './pages/Metrics'
-import Transcripts   from './pages/Transcripts'
-import Agents        from './pages/Agents'
-import Outbound      from './pages/Outbound'
-import Settings      from './pages/Settings'
-import RTA           from './pages/RTA'
-
-function NoAccess() {
-  return (
-    <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center',
-      justifyContent: 'center', height: '100vh', gap: 16,
-      background: 'var(--surface-0)', padding: 32, textAlign: 'center',
-    }}>
-      <div style={{
-        width: 52, height: 52, borderRadius: 14,
-        background: 'var(--surface-2)', display: 'flex',
-        alignItems: 'center', justifyContent: 'center', fontSize: 26,
-      }}>🔒</div>
-      <p style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-        Acceso no disponible
-      </p>
-      <p style={{ fontSize: 13, color: 'var(--text-secondary)', maxWidth: 320, lineHeight: 1.6, margin: 0 }}>
-        Tu cuenta no tiene acceso a esta plataforma. Para solicitarlo, comunícate con el administrador a través de <strong>KAI</strong> en Google Chat.
-      </p>
-    </div>
-  )
-}
+import Metrics      from './pages/Metrics'
+import Transcripts  from './pages/Transcripts'
+import Agents       from './pages/Agents'
+import Outbound     from './pages/Outbound'
+import Settings     from './pages/Settings'
+import RTA          from './pages/RTA'
 
 function ProtectedRoute({ children }) {
-  const { user, loading: authLoading } = useAuth()
-  const { session, loading: sessionLoading, error } = useSession()
-
-  const loading = authLoading || sessionLoading
-
-  if (loading) return (
-    <div style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      height: '100vh', fontSize: 12, color: 'var(--text-muted)',
-    }}>
-      Cargando...
-    </div>
-  )
-
-  if (!user) return <Navigate to="/login" replace />
-
-  // Usuario Firebase válido pero sin acceso en el sistema
-  if (error || !session) return <NoAccess />
-
+  const { user, loading } = useAuth()
+  if (loading) return <div className="flex items-center justify-center h-screen text-sm text-gray-400">Cargando...</div>
+  if (!user)   return <Navigate to="/login" replace />
   return <Layout>{children}</Layout>
 }
 
@@ -63,12 +24,12 @@ function AppRoutes() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/"              element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/rta"           element={<ProtectedRoute><RTA /></ProtectedRoute>} />
       <Route path="/conversations" element={<ProtectedRoute><Conversations /></ProtectedRoute>} />
       <Route path="/metrics"       element={<ProtectedRoute><Metrics /></ProtectedRoute>} />
       <Route path="/transcripts"   element={<ProtectedRoute><Transcripts /></ProtectedRoute>} />
       <Route path="/agents"        element={<ProtectedRoute><Agents /></ProtectedRoute>} />
       <Route path="/outbound"      element={<ProtectedRoute><Outbound /></ProtectedRoute>} />
+      <Route path="/rta"           element={<ProtectedRoute><RTA /></ProtectedRoute>} />
       <Route path="/settings"      element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="*"              element={<Navigate to="/" replace />} />
     </Routes>
@@ -80,9 +41,7 @@ export default function App() {
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
-          <SessionProvider>
-            <AppRoutes />
-          </SessionProvider>
+          <AppRoutes />
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
