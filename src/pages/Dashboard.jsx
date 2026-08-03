@@ -176,6 +176,10 @@ export default function Dashboard() {
       {/* Fila 1 — 4 stat cards operacionales */}
       <div className="dash-row-4" style={gridStyle4}>
         <StatCard label="Total llamadas" value={total||'—'} />
+        <StatCard label="Contestadas"
+          value={total>0?s.answered??0:'—'}
+          sub={total>0?:undefined}
+          color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined} />
         <StatCard label="Tasa de contacto"
           value={total>0?`${s.answer_rate_pct??0}%`:'—'}
           sub={total>0?`${s.answered||0} de ${total} atendidas`:undefined}
