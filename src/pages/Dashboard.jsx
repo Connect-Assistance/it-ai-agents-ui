@@ -54,67 +54,20 @@ function StatCard({ label, value, sub, color }) {
   )
 }
 
-function ContestadasPopup({ s, total, onClose }) {
+function ContestadasCard({ value, sub, color, s, total }) {
+  const [open,      setOpen]      = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+
   const rows = [
     { label: '↳ Confirmadas',     value: s.confirmed||0,   color: '#16a34a' },
     { label: '↳ Canceladas',      value: s.cancelled||0,   color: '#dc2626' },
     { label: '↳ Reagendadas',     value: s.rescheduled||0, color: '#d97706' },
-    { label: '↳ Sin interacción', value: s.no_response||0, color: 'var(--text-muted)' },
+    { label: '↳ Sin interacción', value: s.no_response||0, color: '#9ca3af' },
   ]
-  return (
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(0,0,0,0.18)',
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-start',
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        style={{
-          position: 'absolute', top: 110, left: 20,
-          background: 'rgba(255,255,255,0.92)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          border: '0.5px solid rgba(0,0,0,0.1)',
-          borderRadius: 12,
-          padding: '14px 16px',
-          minWidth: 240,
-          boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
-        }}
-      >
-        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: 10 }}>
-          <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-            Detalle — Contestadas ({s.answered||0})
-          </p>
-          <button
-            onClick={onClose}
-            style={{ background:'none', border:'none', cursor:'pointer', padding:2, color:'var(--text-muted)', fontSize:16, lineHeight:1 }}
-            aria-label="Cerrar"
-          >
-            <i className="ti ti-x" aria-hidden="true" />
-          </button>
-        </div>
-        {rows.map((r, i) => (
-          <div key={i} style={{ display:'flex', alignItems:'center', gap:8, padding:'5px 0', borderBottom: i===rows.length-1?'none':'0.5px solid rgba(0,0,0,0.06)' }}>
-            <span style={{ fontSize:11, color:'var(--text-secondary)', width:130, flexShrink:0 }}>{r.label}</span>
-            <div style={{ flex:1, background:'rgba(0,0,0,0.06)', borderRadius:3, height:4, overflow:'hidden' }}>
-              <div style={{ width: pct(r.value, total)+'%', height:4, background:r.color, borderRadius:3, minWidth: r.value>0?3:0 }} />
-            </div>
-            <span style={{ fontSize:11, fontWeight:500, color:'var(--text-primary)', width:18, textAlign:'right', flexShrink:0 }}>{r.value}</span>
-            <span style={{ fontSize:10, color:'var(--text-muted)', width:30, textAlign:'right', flexShrink:0 }}>{pct(r.value,total)}%</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
 
-function ContestadasCard({ value, sub, color, s, total }) {
-  const [open, setOpen] = useState(false)
   return (
-    <>
+    <div style={{ position: 'relative' }}>
+      {/* Card */}
       <div style={{
         background: 'var(--surface-2)', border: 'none', borderRadius: 10,
         padding: '13px 14px', boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
@@ -124,15 +77,69 @@ function ContestadasCard({ value, sub, color, s, total }) {
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginTop: 4 }}>
           {sub && <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>{sub}</p>}
           <button
-            onClick={() => setOpen(true)}
+            onClick={() => { setOpen(o => !o); setCollapsed(false) }}
             style={{ background:'none', border:'none', cursor:'pointer', padding:0, fontSize:10, color:'var(--text-accent)', fontWeight:500, textDecoration:'underline', textDecorationStyle:'dotted' }}
           >
-            ver detalle
+            {open ? 'ocultar' : 'ver detalle'}
           </button>
         </div>
       </div>
-      {open && <ContestadasPopup s={s} total={total} onClose={() => setOpen(false)} />}
-    </>
+
+      {/* Popup — anchored below the card */}
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 200,
+          background: 'rgba(255,255,255,0.95)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          border: '0.5px solid rgba(0,0,0,0.1)',
+          borderRadius: 12,
+          minWidth: 260,
+          boxShadow: '0 8px 32px rgba(0,0,0,0.14)',
+          overflow: 'hidden',
+        }}>
+          {/* Popup header */}
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 14px', borderBottom: collapsed ? 'none' : '0.5px solid rgba(0,0,0,0.07)' }}>
+            <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+              Contestadas — {s.answered||0}
+            </p>
+            <div style={{ display:'flex', gap:4 }}>
+              <button
+                onClick={() => setCollapsed(c => !c)}
+                style={{ background:'none', border:'none', cursor:'pointer', padding:'2px 4px', color:'var(--text-muted)', fontSize:14, lineHeight:1, borderRadius:4 }}
+                aria-label={collapsed ? 'Expandir' : 'Colapsar'}
+                title={collapsed ? 'Expandir' : 'Colapsar'}
+              >
+                <i className={`ti ti-chevron-${collapsed ? 'down' : 'up'}`} aria-hidden="true" />
+              </button>
+              <button
+                onClick={() => setOpen(false)}
+                style={{ background:'none', border:'none', cursor:'pointer', padding:'2px 4px', color:'var(--text-muted)', fontSize:14, lineHeight:1, borderRadius:4 }}
+                aria-label="Cerrar"
+              >
+                <i className="ti ti-x" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Popup body — collapsible */}
+          {!collapsed && (
+            <div style={{ padding:'8px 14px 12px' }}>
+              {rows.map((r, i) => (
+                <div key={i} style={{ display:'flex', alignItems:'center', gap:8, padding:'5px 0', borderBottom: i===rows.length-1?'none':'0.5px solid rgba(0,0,0,0.06)' }}>
+                  <span style={{ fontSize:11, color:'var(--text-secondary)', width:130, flexShrink:0 }}>{r.label}</span>
+                  <div style={{ flex:1, background:'rgba(0,0,0,0.06)', borderRadius:3, height:4, overflow:'hidden' }}>
+                    <div style={{ width:pct(r.value,total)+'%', height:4, background:r.color, borderRadius:3, minWidth:r.value>0?3:0 }} />
+                  </div>
+                  <span style={{ fontSize:11, fontWeight:500, color:'var(--text-primary)', width:18, textAlign:'right', flexShrink:0 }}>{r.value}</span>
+                  <span style={{ fontSize:10, color:'var(--text-muted)', width:30, textAlign:'right', flexShrink:0 }}>{pct(r.value,total)}%</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -263,14 +270,6 @@ export default function Dashboard() {
           sub={total>0?pct(s.answered||0,total)+'% del total':undefined}
           color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined}
           s={s} total={total} />
-        <StatCard label="Tasa de contacto"
-          value={total>0?`${s.answer_rate_pct??0}%`:'—'}
-          sub={total>0?`${s.answered||0} de ${total} atendidas`:undefined}
-          color={total>0?(s.answer_rate_pct>=80?'var(--text-success)':'var(--text-danger)'):undefined} />
-        <StatCard label="Confirmadas"
-          value={total>0?s.confirmed??0:'—'}
-          sub={total>0?`${s.cancelled||0} canceladas`:undefined}
-          color={total>0&&(s.confirmed||0)>0?'var(--text-success)':undefined} />
         <StatCard label="Resueltas por IA"
           value={total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
           sub={total>0?`${(s.confirmed||0)+(s.cancelled||0)} acciones`:undefined}
