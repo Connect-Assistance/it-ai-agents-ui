@@ -250,17 +250,12 @@ function ContactHeatmap({ agentId }) {
   }, [agentId, year, month])
 
   const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
-
-  const prevMonth = () => { if (month===0){setMonth(11);setYear(y=>y-1)} else setMonth(m=>m-1) }
-  const nextMonth = () => {
-    const ny = month===11 ? year+1 : year
-    const nm = month===11 ? 0 : month+1
-    if (ny > now.getFullYear() || (ny===now.getFullYear() && nm > now.getMonth())) return
-    setMonth(nm); setYear(ny)
-  }
-  const isCurrentMonth = year===now.getFullYear() && month===now.getMonth()
+  const years = []
+  for (let y = now.getFullYear(); y >= now.getFullYear()-2; y--) years.push(y)
 
   const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
+
+  const selStyle = { background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-primary)', padding:'3px 6px', cursor:'pointer', outline:'none' }
 
   function cellColor(cell) {
     if (!cell || cell.total===0) return 'var(--surface-1)'
@@ -274,22 +269,28 @@ function ContactHeatmap({ agentId }) {
 
   return (
     <div>
-      {/* Header con navegación de mes */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-        <CardTitle style={{ margin:0 }}>Contactabilidad por horario</CardTitle>
-        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-          <button onClick={prevMonth} style={{ background:'none', border:'none', cursor:'pointer', padding:'2px 5px', fontSize:13, color:'var(--text-muted)', borderRadius:4 }}>‹</button>
-          <span style={{ fontSize:10, fontWeight:600, color:'var(--text-secondary)', minWidth:60, textAlign:'center' }}>{MONTHS[month]} {year}</span>
-          <button onClick={nextMonth} disabled={isCurrentMonth} style={{ background:'none', border:'none', cursor:isCurrentMonth?'default':'pointer', padding:'2px 5px', fontSize:13, color:isCurrentMonth?'var(--border)':'var(--text-muted)', borderRadius:4 }}>›</button>
+      {/* Header con dropdowns */}
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+        <p style={{ fontSize:11, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Contactabilidad por horario</p>
+        <div style={{ display:'flex', alignItems:'center', gap:5 }}>
+          <select value={month} onChange={e => setMonth(Number(e.target.value))} style={selStyle}>
+            {MONTHS.map((m,i) => {
+              const disabled = year===now.getFullYear() && i > now.getMonth()
+              return <option key={i} value={i} disabled={disabled}>{m}</option>
+            })}
+          </select>
+          <select value={year} onChange={e => { setYear(Number(e.target.value)); if (Number(e.target.value)===now.getFullYear() && month>now.getMonth()) setMonth(now.getMonth()) }} style={selStyle}>
+            {years.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
         </div>
       </div>
 
       {!grid ? (
-        <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1rem 0' }}>Cargando...</p>
+        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.8rem 0' }}>Cargando...</p>
       ) : (
         <div style={{ position:'relative' }}>
           {/* Horas header */}
-          <div style={{ display:'grid', gridTemplateColumns:'32px repeat(24,1fr)', gap:2 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:1.5 }}>
             <div />
             {HOURS.map(h => (
               <div key={h} style={{ fontSize:7, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
@@ -300,11 +301,10 @@ function ContactHeatmap({ agentId }) {
 
           {/* Grid */}
           {DAY_LABELS.map((day, di) => (
-            <div key={day} style={{ display:'grid', gridTemplateColumns:'32px repeat(24,1fr)', gap:2, marginTop:2 }}>
-              <span style={{ fontSize:9, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
+            <div key={day} style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:1.5, marginTop:1.5 }}>
+              <span style={{ fontSize:8, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
               {HOURS.map(h => {
                 const cell = grid[di][h]
-                const rate = cell.total > 0 ? Math.round((cell.answered/cell.total)*100) : null
                 const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
                 return (
                   <div
@@ -312,7 +312,7 @@ function ContactHeatmap({ agentId }) {
                     onMouseEnter={() => setHoveredCell({d:di,h})}
                     onMouseLeave={() => setHoveredCell(null)}
                     style={{
-                      aspectRatio:'1', borderRadius:2.5,
+                      height:14, borderRadius:2,
                       background: cellColor(cell),
                       cursor: cell.total>0 ? 'pointer' : 'default',
                       outline: isHovered && cell.total>0 ? '1.5px solid var(--text-accent)' : 'none',
@@ -327,9 +327,9 @@ function ContactHeatmap({ agentId }) {
           {/* Tooltip flotante */}
           {hoveredCell && grid[hoveredCell.d][hoveredCell.h].total > 0 && (
             <div style={{
-              position:'absolute', bottom:'calc(100% + 6px)', left:'50%', transform:'translateX(-50%)',
+              position:'absolute', bottom:'calc(100% + 4px)', left:'50%', transform:'translateX(-50%)',
               background:'rgba(12,26,60,0.92)', color:'#fff', fontSize:10, lineHeight:1.5,
-              padding:'6px 10px', borderRadius:7, whiteSpace:'nowrap', zIndex:50,
+              padding:'5px 9px', borderRadius:6, whiteSpace:'nowrap', zIndex:50,
               boxShadow:'0 4px 12px rgba(0,0,0,0.15)',
             }}>
               <strong>{DAY_LABELS[hoveredCell.d]} {hoveredCell.h}:00–{hoveredCell.h}:59</strong><br/>
@@ -338,11 +338,11 @@ function ContactHeatmap({ agentId }) {
           )}
 
           {/* Leyenda */}
-          <div style={{ display:'flex', gap:12, marginTop:8, justifyContent:'center' }}>
-            {[{label:'Alta (≥70%)',color:'rgba(22,163,106,0.5)'},{label:'Media (40-69%)',color:'rgba(217,119,6,0.45)'},{label:'Baja (<40%)',color:'rgba(220,38,38,0.4)'},{label:'Sin datos',color:'var(--surface-1)'}].map(l => (
-              <div key={l.label} style={{ display:'flex', alignItems:'center', gap:4 }}>
-                <div style={{ width:10, height:10, borderRadius:2, background:l.color }} />
-                <span style={{ fontSize:9, color:'var(--text-muted)' }}>{l.label}</span>
+          <div style={{ display:'flex', gap:10, marginTop:6, justifyContent:'center' }}>
+            {[{label:'Alta ≥70%',color:'rgba(22,163,106,0.5)'},{label:'Media 40-69%',color:'rgba(217,119,6,0.45)'},{label:'Baja <40%',color:'rgba(220,38,38,0.4)'},{label:'Sin datos',color:'var(--surface-1)'}].map(l => (
+              <div key={l.label} style={{ display:'flex', alignItems:'center', gap:3 }}>
+                <div style={{ width:8, height:8, borderRadius:2, background:l.color }} />
+                <span style={{ fontSize:8, color:'var(--text-muted)' }}>{l.label}</span>
               </div>
             ))}
           </div>
@@ -543,7 +543,7 @@ export default function Dashboard() {
       </div>
 
       {/* Fila 4 — volumen + heatmap */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 2fr', gap:9, marginBottom:9 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'2fr 3fr', gap:9, marginBottom:9 }}>
         <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
           <Card>
             <CardTitle>Volumen — últimos 7 días</CardTitle>
