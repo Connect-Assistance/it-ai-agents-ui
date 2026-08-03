@@ -258,8 +258,8 @@ export default function Dashboard() {
       <div className="dash-row-4" style={gridStyle4}>
         <StatCard label="Total llamadas" value={total||'—'} />
         <ContestadasCard
-          value={total>0?s.answered??0:'—'}
-          sub={total>0?pct(s.answered||0,total)+'% del total':undefined}
+          value={total>0?pct(s.answered||0,total)+'%':'—'}
+          sub={total>0?(s.answered||0)+' de '+total+' llamadas':undefined}
           color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined}
           s={s} total={total} />
         <StatCard label="Resueltas por IA"
