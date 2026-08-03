@@ -14,7 +14,8 @@ function pct(n, t) { return t ? Math.round((n/t)*100) : 0 }
 function f1(n) { return n == null ? '—' : Number.isInteger(n) ? String(n) : n.toFixed(1) }
 
 // ── Card ──────────────────────────────────────────────────────────────────────
-function Card({ children, style }) {
+function Card({ children, style, tooltip }) {
+  const [showTip, setShowTip] = useState(false)
   return (
     <div style={{
       background: 'var(--surface-2)',
@@ -22,8 +23,25 @@ function Card({ children, style }) {
       borderRadius: 10,
       padding: '14px 16px',
       boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
+      position: 'relative',
       ...style
     }}>
+      {tooltip && (
+        <button
+          onClick={() => setShowTip(t => !t)}
+          onBlur={() => setShowTip(false)}
+          style={{ position:'absolute', top:10, right:12, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:12, color:'var(--text-muted)', lineHeight:1, opacity:0.5, zIndex:10 }}
+          aria-label="Info"
+        >?</button>
+      )}
+      {showTip && tooltip && (
+        <div style={{
+          position:'absolute', top:30, right:8, zIndex:300,
+          background:'rgba(0,0,0,0.82)', color:'#fff', fontSize:10, lineHeight:1.45,
+          padding:'7px 10px', borderRadius:7, maxWidth:220,
+          boxShadow:'0 4px 16px rgba(0,0,0,0.18)',
+        }}>{tooltip}</div>
+      )}
       {children}
     </div>
   )
@@ -38,7 +56,8 @@ function CardTitle({ children }) {
   )
 }
 
-function StatCard({ label, value, sub, color }) {
+function StatCard({ label, value, sub, color, tooltip }) {
+  const [showTip, setShowTip] = useState(false)
   return (
     <div style={{
       background: 'var(--surface-2)',
@@ -46,7 +65,24 @@ function StatCard({ label, value, sub, color }) {
       borderRadius: 10,
       padding: '13px 14px',
       boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
+      position: 'relative',
     }}>
+      {tooltip && (
+        <button
+          onClick={() => setShowTip(t => !t)}
+          onBlur={() => setShowTip(false)}
+          style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:12, color:'var(--text-muted)', lineHeight:1, opacity:0.5 }}
+          aria-label="Info"
+        >?</button>
+      )}
+      {showTip && tooltip && (
+        <div style={{
+          position:'absolute', top:28, right:6, zIndex:300,
+          background:'rgba(0,0,0,0.82)', color:'#fff', fontSize:10, lineHeight:1.45,
+          padding:'7px 10px', borderRadius:7, maxWidth:200,
+          boxShadow:'0 4px 16px rgba(0,0,0,0.18)',
+        }}>{tooltip}</div>
+      )}
       <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 5 }}>{label}</p>
       <p style={{ fontSize: 22, fontWeight: 500, lineHeight: 1, color: color || 'var(--text-primary)' }}>{value ?? '—'}</p>
       {sub && <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>{sub}</p>}
@@ -54,8 +90,9 @@ function StatCard({ label, value, sub, color }) {
   )
 }
 
-function ContestadasCard({ value, sub, color, s, total }) {
+function ContestadasCard({ value, sub, color, s, total, tooltip }) {
   const [open, setOpen] = useState(false)
+  const [showTip, setShowTip] = useState(false)
 
   const rows = [
     { label: '↳ Confirmadas',     value: s.confirmed||0,   color: '#16a34a' },
@@ -71,6 +108,22 @@ function ContestadasCard({ value, sub, color, s, total }) {
         background: 'var(--surface-2)', border: 'none', borderRadius: 10,
         padding: '13px 14px', boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
       }}>
+        {tooltip && (
+          <button
+            onClick={() => setShowTip(t => !t)}
+            onBlur={() => setShowTip(false)}
+            style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:12, color:'var(--text-muted)', lineHeight:1, opacity:0.5, zIndex:10 }}
+            aria-label="Info"
+          >?</button>
+        )}
+        {showTip && tooltip && (
+          <div style={{
+            position:'absolute', top:28, right:6, zIndex:300,
+            background:'rgba(0,0,0,0.82)', color:'#fff', fontSize:10, lineHeight:1.45,
+            padding:'7px 10px', borderRadius:7, maxWidth:200,
+            boxShadow:'0 4px 16px rgba(0,0,0,0.18)',
+          }}>{tooltip}</div>
+        )}
         <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 5 }}>Contestadas</p>
         <p style={{ fontSize: 22, fontWeight: 500, lineHeight: 1, color: color || 'var(--text-primary)' }}>{value ?? '—'}</p>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginTop: 4 }}>
@@ -250,42 +303,48 @@ export default function Dashboard() {
 
       {/* Fila 1 — 4 stat cards operacionales */}
       <div className="dash-row-4" style={gridStyle4}>
-        <StatCard label="Total llamadas" value={total||'—'} />
+        <StatCard label="Total llamadas" value={total||'—'} tooltip="Cantidad total de llamadas realizadas por el agente hoy." />
         <ContestadasCard
           value={total>0?pct(s.answered||0,total)+'%':'—'}
           sub={total>0?(s.answered||0)+' de '+total+' llamadas':undefined}
           color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined}
+          tooltip="Porcentaje de llamadas donde el cliente contestó el teléfono."
           s={s} total={total} />
         <StatCard label="FCR con IA"
-          value={total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
-          sub={total>0?`${(s.confirmed||0)+(s.cancelled||0)} acciones`:undefined}
-          color={total>0?(s.resolved_by_ai_pct>=50?'var(--text-success)':'var(--text-danger)'):undefined} />
+          value={total>0&&(s.answered||0)>0?`${pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0), s.answered||0)}%`:'—'}
+          sub={total>0?`${(s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0)} de ${s.answered||0} contestadas`:undefined}
+          tooltip="Porcentaje de llamadas contestadas que el agente resolvió (confirmó, canceló o reagendó) sin escalar a un humano."
+          color={total>0&&(s.answered||0)>0?(pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0)>=50?'var(--text-success)':'var(--text-danger)'):undefined} />
       </div>
 
       {/* Fila 2 — 4 stat cards de calidad */}
       <div className="dash-row-4" style={gridStyle4}>
         <StatCard label="Duración promedio"
           value={fmtDur(s.avg_duration_secs)}
-          sub="objetivo < 2m" />
+          sub="objetivo < 2m"
+          tooltip="Tiempo promedio de cada llamada contestada. Menos de 2 minutos indica un flujo eficiente." />
         <StatCard label="Ejecución tool"
           value={ex.tool_execution_rate!=null?`${ex.tool_execution_rate}%`:'—'}
           sub={ex.tool_execution_rate!=null?`${ex.tool_executed_count}/${ex.tool_execution_rate_base} calls`:undefined}
-          color={ex.tool_execution_rate>=80?'var(--text-success)':ex.tool_execution_rate!=null?'var(--text-danger)':undefined} />
+          color={ex.tool_execution_rate>=80?'var(--text-success)':ex.tool_execution_rate!=null?'var(--text-danger)':undefined}
+          tooltip="Porcentaje de llamadas donde el agente ejecutó la herramienta de callback en Helios." />
         <StatCard label="Turnos al cierre"
           value={f1(ex.avg_turns_to_resolution)}
-          sub="promedio confirm/cancel" />
+          sub="promedio confirm/cancel"
+          tooltip="Cantidad promedio de turnos de conversación antes de que el cliente confirme o cancele. Objetivo ≤ 8." />
         <StatCard label="N° equivocado"
           value={`${s.wrong_number_rate??0}%`}
           sub="calidad padrón Helios"
-          color={(s.wrong_number_rate||0)>10?'var(--text-danger)':'var(--text-primary)'} />
+          color={(s.wrong_number_rate||0)>10?'var(--text-danger)':'var(--text-primary)'}
+          tooltip="Porcentaje de llamadas donde el número no correspondía al cliente. Mide la calidad de los datos del padrón." />
       </div>
 
       {/* Fila 3 — análisis: 4fr embudo | 3fr distribución | 5fr insights */}
       <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 3fr 5fr', gap:9, marginBottom:9 }}>
-        <Card>
+        <Card tooltip="Muestra cómo se distribuyen las llamadas del día: cuántas se contestaron, su resultado, y cuántas no conectaron.">
           <CardTitle>Embudo de outcomes — hoy</CardTitle>
           <FRow label="Realizadas"          value={total}                        total={total} color="var(--border-stronger)" />
-          <FRow label="Conectaron"          value={s.answered||0}                total={total} color="#378ADD" />
+          <FRow label="Contestadas"          value={s.answered||0}                total={total} color="#378ADD" />
           <FRow label="↳ Confirmadas"       value={s.confirmed||0}               total={total} color="#16a34a" />
           <FRow label="↳ Canceladas"        value={s.cancelled||0}               total={total} color="#dc2626" />
           <FRow label="↳ Reagendadas"       value={s.rescheduled||0}             total={total} color="#d97706" />
@@ -296,7 +355,7 @@ export default function Dashboard() {
           <FRow label="↳ Fallidas"          value={s.failed||0}                  total={total} color="#ef4444" last />
         </Card>
 
-        <Card>
+        <Card tooltip="Desglose de todos los resultados posibles de las llamadas, con cantidad y porcentaje sobre el total.">
           <CardTitle>Distribución</CardTitle>
           <ORow label="Confirmadas"      value={s.confirmed||0}    total={total} color="#16a34a" />
           <ORow label="Canceladas"       value={s.cancelled||0}    total={total} color="#dc2626" />
@@ -309,14 +368,14 @@ export default function Dashboard() {
           <ORow label="Colgaron"         value={s.hung_up||0}      total={total} color="#f59e0b" />
           <ORow label="Fallidas"         value={s.failed||0}       total={total} color="#ef4444" last />
           <div style={{ borderTop:'0.5px solid var(--border)', marginTop:7, paddingTop:7, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-            <span style={{ fontSize:10, color:'var(--text-muted)' }}>Resueltas IA</span>
-            <span style={{ fontSize:13, fontWeight:500, color:(s.resolved_by_ai_pct||0)>=50?'var(--text-success)':total>0?'var(--text-danger)':'var(--text-muted)' }}>
-              {total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
+            <span style={{ fontSize:10, color:'var(--text-muted)' }}>FCR con IA</span>
+            <span style={{ fontSize:13, fontWeight:500, color:(s.answered||0)>0&&pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0)>=50?'var(--text-success)':total>0?'var(--text-danger)':'var(--text-muted)' }}>
+              {(s.answered||0)>0?`${pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0)}%`:'—'}
             </span>
           </div>
         </Card>
 
-        <Card>
+        <Card tooltip="Alertas automáticas basadas en los resultados del día. Verde = bien, amarillo = requiere atención.">
           <CardTitle>Alertas e insights</CardTitle>
           {insights.map((ins,i) => <Insight key={i} {...ins} last={i===insights.length-1} />)}
         </Card>
@@ -328,7 +387,7 @@ export default function Dashboard() {
         gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
         gap: 9
       }}>
-        <Card>
+        <Card tooltip="Cantidad de llamadas realizadas por día en la última semana.">
           <CardTitle>Volumen — últimos 7 días</CardTitle>
           {days.every(d=>d.calls===0) ? (
             <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
@@ -344,7 +403,7 @@ export default function Dashboard() {
           )}
         </Card>
 
-        <Card>
+        <Card tooltip="Consumo de créditos de voz en ElevenLabs. Muestra cuántos créditos se han usado del límite mensual.">
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
             <CardTitle style={{ margin:0 }}>ElevenLabs · {el?.tier||'—'}</CardTitle>
             {el && <span style={{ fontSize:10, fontWeight:600, color:elTC }}>{elLabel}</span>}
