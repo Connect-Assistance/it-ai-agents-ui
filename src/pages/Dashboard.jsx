@@ -178,7 +178,7 @@ export default function Dashboard() {
         <StatCard label="Total llamadas" value={total||'—'} />
         <StatCard label="Contestadas"
           value={total>0?s.answered??0:'—'}
-          sub={total>0?:undefined}
+          sub={total>0?\`${pct(s.answered||0,total)}% del total\`:undefined}
           color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined} />
         <StatCard label="Tasa de contacto"
           value={total>0?`${s.answer_rate_pct??0}%`:'—'}
