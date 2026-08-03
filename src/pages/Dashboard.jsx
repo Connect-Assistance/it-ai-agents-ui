@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getMetrics, getElevenLabsUsage } from '../lib/api'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 
@@ -30,9 +30,9 @@ function Card({ children, style, tooltip }) {
         <button
           onClick={() => setShowTip(t => !t)}
           onBlur={() => setShowTip(false)}
-          style={{ position:'absolute', top:10, right:12, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:12, color:'var(--text-muted)', lineHeight:1, opacity:0.5, zIndex:10 }}
+          style={{ position:'absolute', top:10, right:12, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:13, color:'var(--text-muted)', lineHeight:1, opacity:0.45, zIndex:10 }}
           aria-label="Info"
-        >?</button>
+        >ⓘ</button>
       )}
       {showTip && tooltip && (
         <div style={{
@@ -71,9 +71,9 @@ function StatCard({ label, value, sub, color, tooltip }) {
         <button
           onClick={() => setShowTip(t => !t)}
           onBlur={() => setShowTip(false)}
-          style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:12, color:'var(--text-muted)', lineHeight:1, opacity:0.5 }}
+          style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:13, color:'var(--text-muted)', lineHeight:1, opacity:0.45 }}
           aria-label="Info"
-        >?</button>
+        >ⓘ</button>
       )}
       {showTip && tooltip && (
         <div style={{
@@ -112,9 +112,9 @@ function ContestadasCard({ value, sub, color, s, total, tooltip }) {
           <button
             onClick={() => setShowTip(t => !t)}
             onBlur={() => setShowTip(false)}
-            style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:12, color:'var(--text-muted)', lineHeight:1, opacity:0.5, zIndex:10 }}
+            style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:13, color:'var(--text-muted)', lineHeight:1, opacity:0.45, zIndex:10 }}
             aria-label="Info"
-          >?</button>
+          >ⓘ</button>
         )}
         {showTip && tooltip && (
           <div style={{
@@ -222,6 +222,7 @@ export default function Dashboard() {
   const [summary,     setSummary]     = useState(null)
   const [extended,    setExtended]    = useState(null)
   const [weekMetrics, setWeekMetrics] = useState([])
+  const [monthMetrics, setMonthMetrics] = useState([])
   const [agent,       setAgent]       = useState(null)
   const [usage,       setUsage]       = useState(null)
   const [loading,     setLoading]     = useState(true)
@@ -237,6 +238,9 @@ export default function Dashboard() {
     const d7 = new Date(); d7.setDate(d7.getDate()-6)
     getMetrics({ agent_id:AGENT_ID, period:'daily', from:d7.toISOString().slice(0,10), to:t })
       .then(res => setWeekMetrics(res.metrics||[])).catch(console.error)
+    const d30 = new Date(); d30.setDate(d30.getDate()-29)
+    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d30.toISOString().slice(0,10), to:t })
+      .then(res => setMonthMetrics(res.metrics||[])).catch(console.error)
     getElevenLabsUsage().then(setUsage).catch(console.error)
   }
 
@@ -265,6 +269,21 @@ export default function Dashboard() {
     const d=new Date(); d.setDate(d.getDate()-i)
     const row=weekMetrics.find(m=>m.date===d.toISOString().slice(0,10))
     days.push({ date:['Do','Lu','Ma','Mi','Ju','Vi','Sa'][d.getDay()], calls:row?.total_calls||0 })
+  }
+
+  const monthDays = []
+  for (let i=29;i>=0;i--) {
+    const d=new Date(); d.setDate(d.getDate()-i)
+    const ds=d.toISOString().slice(0,10)
+    const row=monthMetrics.find(m=>m.date===ds)
+    monthDays.push({
+      date: d.getDate().toString(),
+      Confirmadas: row?.confirmed||0,
+      Canceladas: row?.cancelled||0,
+      Reagendadas: row?.rescheduled||0,
+      'Sin interacción': row?.no_response||0,
+      'No contestaron': (row?.total_calls||0)-(row?.answered||0),
+    })
   }
 
   const el = usage?.subscription
@@ -341,7 +360,7 @@ export default function Dashboard() {
 
       {/* Fila 3 — análisis: 4fr embudo | 3fr distribución | 5fr insights */}
       <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 3fr 5fr', gap:9, marginBottom:9 }}>
-        <Card tooltip="Muestra cómo se distribuyen las llamadas del día: cuántas se contestaron, su resultado, y cuántas no conectaron.">
+        <Card>
           <CardTitle>Embudo de outcomes — hoy</CardTitle>
           <FRow label="Realizadas"          value={total}                        total={total} color="var(--border-stronger)" />
           <FRow label="Contestadas"          value={s.answered||0}                total={total} color="#378ADD" />
@@ -355,27 +374,28 @@ export default function Dashboard() {
           <FRow label="↳ Fallidas"          value={s.failed||0}                  total={total} color="#ef4444" last />
         </Card>
 
-        <Card tooltip="Desglose de todos los resultados posibles de las llamadas, con cantidad y porcentaje sobre el total.">
-          <CardTitle>Distribución</CardTitle>
-          <ORow label="Confirmadas"      value={s.confirmed||0}    total={total} color="#16a34a" />
-          <ORow label="Canceladas"       value={s.cancelled||0}    total={total} color="#dc2626" />
-          <ORow label="Reagendadas"      value={s.rescheduled||0}  total={total} color="#d97706" />
-          <ORow label="Transferidas"     value={s.transferred||0}  total={total} color="#2563eb" />
-          <ORow label="Buzón de voz"     value={s.voicemail||0}    total={total} color="#9ca3af" />
-          <ORow label="Sin respuesta"    value={s.no_answer||0}    total={total} color="#d1d5db" />
-          <ORow label="Sin interacción"  value={s.no_response||0}  total={total} color="var(--border-stronger)" />
-          <ORow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" />
-          <ORow label="Colgaron"         value={s.hung_up||0}      total={total} color="#f59e0b" />
-          <ORow label="Fallidas"         value={s.failed||0}       total={total} color="#ef4444" last />
-          <div style={{ borderTop:'0.5px solid var(--border)', marginTop:7, paddingTop:7, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-            <span style={{ fontSize:10, color:'var(--text-muted)' }}>FCR con IA</span>
-            <span style={{ fontSize:13, fontWeight:500, color:(s.answered||0)>0&&pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0)>=50?'var(--text-success)':total>0?'var(--text-danger)':'var(--text-muted)' }}>
-              {(s.answered||0)>0?`${pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0)}%`:'—'}
-            </span>
-          </div>
+        <Card tooltip="Desglose diario de outcomes del mes: confirmadas, canceladas, reagendadas, sin interacción y no contestaron.">
+          <CardTitle>Outcomes — mes</CardTitle>
+          {monthDays.every(d=>d.Confirmadas+d.Canceladas+d.Reagendadas+d['Sin interacción']+d['No contestaron']===0) ? (
+            <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={monthDays} barSize={8}>
+                <XAxis dataKey="date" tick={{ fontSize:8, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
+                <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={20} allowDecimals={false} />
+                <Tooltip contentStyle={{ fontSize:10, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={{ fill:'var(--surface-1)' }} />
+                <Legend wrapperStyle={{ fontSize:9, lineHeight:'16px' }} iconSize={8} />
+                <Bar dataKey="Confirmadas" stackId="a" fill="#16a34a" radius={[0,0,0,0]} />
+                <Bar dataKey="Canceladas" stackId="a" fill="#dc2626" />
+                <Bar dataKey="Reagendadas" stackId="a" fill="#d97706" />
+                <Bar dataKey="Sin interacción" stackId="a" fill="#9ca3af" />
+                <Bar dataKey="No contestaron" stackId="a" fill="#d1d5db" radius={[2,2,0,0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </Card>
 
-        <Card tooltip="Alertas automáticas basadas en los resultados del día. Verde = bien, amarillo = requiere atención.">
+        <Card>
           <CardTitle>Alertas e insights</CardTitle>
           {insights.map((ins,i) => <Insight key={i} {...ins} last={i===insights.length-1} />)}
         </Card>
@@ -387,7 +407,7 @@ export default function Dashboard() {
         gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
         gap: 9
       }}>
-        <Card tooltip="Cantidad de llamadas realizadas por día en la última semana.">
+        <Card>
           <CardTitle>Volumen — últimos 7 días</CardTitle>
           {days.every(d=>d.calls===0) ? (
             <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
@@ -403,7 +423,7 @@ export default function Dashboard() {
           )}
         </Card>
 
-        <Card tooltip="Consumo de créditos de voz en ElevenLabs. Muestra cuántos créditos se han usado del límite mensual.">
+        <Card>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
             <CardTitle style={{ margin:0 }}>ElevenLabs · {el?.tier||'—'}</CardTitle>
             {el && <span style={{ fontSize:10, fontWeight:600, color:elTC }}>{elLabel}</span>}
