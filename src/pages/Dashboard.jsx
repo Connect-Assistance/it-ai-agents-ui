@@ -55,8 +55,7 @@ function StatCard({ label, value, sub, color }) {
 }
 
 function ContestadasCard({ value, sub, color, s, total }) {
-  const [open,      setOpen]      = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [open, setOpen] = useState(false)
 
   const rows = [
     { label: '↳ Confirmadas',     value: s.confirmed||0,   color: '#16a34a' },
@@ -77,7 +76,7 @@ function ContestadasCard({ value, sub, color, s, total }) {
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginTop: 4 }}>
           {sub && <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>{sub}</p>}
           <button
-            onClick={() => { setOpen(o => !o); setCollapsed(false) }}
+            onClick={() => setOpen(o => !o)}
             style={{ background:'none', border:'none', cursor:'pointer', padding:0, fontSize:10, color:'var(--text-accent)', fontWeight:500, textDecoration:'underline', textDecorationStyle:'dotted' }}
           >
             {open ? 'ocultar' : 'ver detalle'}
@@ -89,46 +88,41 @@ function ContestadasCard({ value, sub, color, s, total }) {
       {open && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, zIndex: 200,
-          background: 'rgba(255,255,255,0.75)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          border: '0.5px solid rgba(0,0,0,0.08)',
+          background: 'rgba(255,255,255,0.55)',
+          backdropFilter: 'blur(24px)',
+          WebkitBackdropFilter: 'blur(24px)',
+          border: '0.5px solid rgba(0,0,0,0.06)',
           borderRadius: 10,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
+          boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
           overflow: 'hidden',
         }}>
           {/* Popup header */}
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 14px', borderBottom: collapsed ? 'none' : '0.5px solid rgba(0,0,0,0.06)' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 14px', borderBottom:'0.5px solid rgba(0,0,0,0.05)' }}>
             <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
               Contestadas — {s.answered||0}
             </p>
             <button
               onClick={() => setOpen(false)}
-              style={{ background:'rgba(0,0,0,0.06)', border:'none', cursor:'pointer', padding:'2px 6px', color:'var(--text-secondary)', fontSize:14, lineHeight:1, borderRadius:6, transition:'background 0.15s' }}
-              onMouseEnter={e => e.currentTarget.style.background='rgba(0,0,0,0.12)'}
+              style={{ background:'rgba(0,0,0,0.06)', border:'none', cursor:'pointer', padding:'1px 7px 2px', color:'var(--text-secondary)', fontSize:13, fontWeight:500, lineHeight:1, borderRadius:6, transition:'background 0.15s', fontFamily:'sans-serif' }}
+              onMouseEnter={e => e.currentTarget.style.background='rgba(0,0,0,0.14)'}
               onMouseLeave={e => e.currentTarget.style.background='rgba(0,0,0,0.06)'}
               aria-label="Cerrar"
               title="Cerrar"
-            >
-              <i className="ti ti-x" aria-hidden="true" />
-            </button>
+            >✕</button>
           </div>
 
-          {/* Popup body — collapsible */}
-          {!collapsed && (
-            <div style={{ padding:'8px 14px 12px' }}>
-              {rows.map((r, i) => (
-                <div key={i} style={{ display:'flex', alignItems:'center', gap:8, padding:'5px 0', borderBottom: i===rows.length-1?'none':'0.5px solid rgba(0,0,0,0.06)' }}>
-                  <span style={{ fontSize:11, color:'var(--text-secondary)', width:130, flexShrink:0 }}>{r.label}</span>
-                  <div style={{ flex:1, background:'rgba(0,0,0,0.06)', borderRadius:3, height:4, overflow:'hidden' }}>
-                    <div style={{ width:pct(r.value,total)+'%', height:4, background:r.color, borderRadius:3, minWidth:r.value>0?3:0 }} />
-                  </div>
-                  <span style={{ fontSize:11, fontWeight:500, color:'var(--text-primary)', width:18, textAlign:'right', flexShrink:0 }}>{r.value}</span>
-                  <span style={{ fontSize:10, color:'var(--text-muted)', width:30, textAlign:'right', flexShrink:0 }}>{pct(r.value,total)}%</span>
+          {/* Popup body */}
+          <div style={{ padding:'6px 14px 12px' }}>
+            {rows.map((r, i) => (
+              <div key={i} style={{ display:'flex', alignItems:'center', gap:8, padding:'5px 0', borderBottom: i===rows.length-1?'none':'0.5px solid rgba(0,0,0,0.05)' }}>
+                <span style={{ fontSize:11, color:'var(--text-secondary)', width:130, flexShrink:0 }}>{r.label}</span>
+                <div style={{ flex:1, background:'rgba(0,0,0,0.05)', borderRadius:3, height:4, overflow:'hidden' }}>
+                  <div style={{ width:pct(r.value,total)+'%', height:4, background:r.color, borderRadius:3, minWidth:r.value>0?3:0 }} />
                 </div>
-              ))}
-            </div>
-          )}
+                <span style={{ fontSize:11, fontWeight:500, color:'var(--text-primary)', width:22, textAlign:'right', flexShrink:0 }}>{r.value}</span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
