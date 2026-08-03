@@ -383,7 +383,14 @@ export default function Dashboard() {
               <BarChart data={monthDays} barSize={10} margin={{ top:4, right:4, bottom:0, left:-4 }}>
                 <XAxis dataKey="date" tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
                 <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
-                <Tooltip contentStyle={{ fontSize:10, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={false} />
+                <Tooltip
+                  contentStyle={{ fontSize:11, border:'none', borderRadius:8, background:'rgba(12,26,60,0.92)', color:'#fff', boxShadow:'0 4px 16px rgba(0,0,0,0.18)', padding:'8px 12px' }}
+                  itemStyle={{ color:'#fff', fontSize:10, padding:'1px 0' }}
+                  labelStyle={{ color:'rgba(255,255,255,0.7)', fontSize:10, marginBottom:4, fontWeight:600 }}
+                  cursor={{ fill:'rgba(55,138,221,0.12)', radius:4 }}
+                  formatter={(v, name) => [v, name]}
+                  labelFormatter={l => `Día ${l}`}
+                />
                 <Legend wrapperStyle={{ fontSize:10, color:'var(--text-primary)', paddingTop:6 }} iconSize={8} iconType="circle" />
                 <Bar dataKey="Confirmadas" stackId="a" fill="#16a34a" />
                 <Bar dataKey="Canceladas" stackId="a" fill="#dc2626" />
