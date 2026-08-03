@@ -85,41 +85,33 @@ function ContestadasCard({ value, sub, color, s, total }) {
         </div>
       </div>
 
-      {/* Popup — anchored below the card */}
+      {/* Popup — overlays the card */}
       {open && (
         <div style={{
-          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 200,
-          background: 'rgba(255,255,255,0.95)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
-          border: '0.5px solid rgba(0,0,0,0.1)',
-          borderRadius: 12,
-          minWidth: 260,
-          boxShadow: '0 8px 32px rgba(0,0,0,0.14)',
+          position: 'absolute', top: 0, left: 0, right: 0, zIndex: 200,
+          background: 'rgba(255,255,255,0.75)',
+          backdropFilter: 'blur(20px)',
+          WebkitBackdropFilter: 'blur(20px)',
+          border: '0.5px solid rgba(0,0,0,0.08)',
+          borderRadius: 10,
+          boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
           overflow: 'hidden',
         }}>
           {/* Popup header */}
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 14px', borderBottom: collapsed ? 'none' : '0.5px solid rgba(0,0,0,0.07)' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 14px', borderBottom: collapsed ? 'none' : '0.5px solid rgba(0,0,0,0.06)' }}>
             <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
               Contestadas — {s.answered||0}
             </p>
-            <div style={{ display:'flex', gap:4 }}>
-              <button
-                onClick={() => setCollapsed(c => !c)}
-                style={{ background:'none', border:'none', cursor:'pointer', padding:'2px 4px', color:'var(--text-muted)', fontSize:14, lineHeight:1, borderRadius:4 }}
-                aria-label={collapsed ? 'Expandir' : 'Colapsar'}
-                title={collapsed ? 'Expandir' : 'Colapsar'}
-              >
-                <i className={`ti ti-chevron-${collapsed ? 'down' : 'up'}`} aria-hidden="true" />
-              </button>
-              <button
-                onClick={() => setOpen(false)}
-                style={{ background:'none', border:'none', cursor:'pointer', padding:'2px 4px', color:'var(--text-muted)', fontSize:14, lineHeight:1, borderRadius:4 }}
-                aria-label="Cerrar"
-              >
-                <i className="ti ti-x" aria-hidden="true" />
-              </button>
-            </div>
+            <button
+              onClick={() => setOpen(false)}
+              style={{ background:'rgba(0,0,0,0.06)', border:'none', cursor:'pointer', padding:'2px 6px', color:'var(--text-secondary)', fontSize:14, lineHeight:1, borderRadius:6, transition:'background 0.15s' }}
+              onMouseEnter={e => e.currentTarget.style.background='rgba(0,0,0,0.12)'}
+              onMouseLeave={e => e.currentTarget.style.background='rgba(0,0,0,0.06)'}
+              aria-label="Cerrar"
+              title="Cerrar"
+            >
+              <i className="ti ti-x" aria-hidden="true" />
+            </button>
           </div>
 
           {/* Popup body — collapsible */}
@@ -266,8 +258,8 @@ export default function Dashboard() {
       <div className="dash-row-4" style={gridStyle4}>
         <StatCard label="Total llamadas" value={total||'—'} />
         <ContestadasCard
-          value={total>0?s.answered??0:'—'}
-          sub={total>0?pct(s.answered||0,total)+'% del total':undefined}
+          value={total>0?pct(s.answered||0,total)+'%':'—'}
+          sub={total>0?(s.answered||0)+' de '+total+' llamadas':undefined}
           color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined}
           s={s} total={total} />
         <StatCard label="Resueltas por IA"
