@@ -358,8 +358,8 @@ export default function Dashboard() {
           tooltip="Porcentaje de llamadas donde el número no correspondía al cliente. Mide la calidad de los datos del padrón." />
       </div>
 
-      {/* Fila 3 — análisis: 4fr embudo | 3fr distribución | 5fr insights */}
-      <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 3fr 5fr', gap:9, marginBottom:9 }}>
+      {/* Fila 3 — análisis: 4fr embudo | 5fr outcomes mes | 3fr insights */}
+      <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 5fr 3fr', gap:9, marginBottom:9 }}>
         <Card>
           <CardTitle>Embudo de outcomes — hoy</CardTitle>
           <FRow label="Realizadas"          value={total}                        total={total} color="var(--border-stronger)" />
@@ -380,12 +380,12 @@ export default function Dashboard() {
             <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
           ) : (
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={monthDays} barSize={8}>
-                <XAxis dataKey="date" tick={{ fontSize:8, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
-                <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={20} allowDecimals={false} />
-                <Tooltip contentStyle={{ fontSize:10, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={{ fill:'var(--surface-1)' }} />
-                <Legend wrapperStyle={{ fontSize:9, lineHeight:'16px' }} iconSize={8} />
-                <Bar dataKey="Confirmadas" stackId="a" fill="#16a34a" radius={[0,0,0,0]} />
+              <BarChart data={monthDays} barSize={10} margin={{ top:4, right:4, bottom:0, left:-4 }}>
+                <XAxis dataKey="date" tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
+                <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
+                <Tooltip contentStyle={{ fontSize:10, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={{ fill:'var(--surface-1)', opacity:0.4 }} />
+                <Legend wrapperStyle={{ fontSize:10, color:'var(--text-secondary)', paddingTop:6 }} iconSize={8} iconType="circle" />
+                <Bar dataKey="Confirmadas" stackId="a" fill="#16a34a" />
                 <Bar dataKey="Canceladas" stackId="a" fill="#dc2626" />
                 <Bar dataKey="Reagendadas" stackId="a" fill="#d97706" />
                 <Bar dataKey="Sin interacción" stackId="a" fill="#9ca3af" />
