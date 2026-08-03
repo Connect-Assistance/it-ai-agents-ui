@@ -88,9 +88,9 @@ function ContestadasCard({ value, sub, color, s, total }) {
       {open && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, zIndex: 200,
-          background: 'rgba(255,255,255,0.55)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
+          background: 'rgba(255,255,255,0.40)',
+          backdropFilter: 'blur(28px)',
+          WebkitBackdropFilter: 'blur(28px)',
           border: '0.5px solid rgba(0,0,0,0.06)',
           borderRadius: 10,
           boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
@@ -256,7 +256,7 @@ export default function Dashboard() {
           sub={total>0?(s.answered||0)+' de '+total+' llamadas':undefined}
           color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined}
           s={s} total={total} />
-        <StatCard label="Resueltas por IA"
+        <StatCard label="FCR con IA"
           value={total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
           sub={total>0?`${(s.confirmed||0)+(s.cancelled||0)} acciones`:undefined}
           color={total>0?(s.resolved_by_ai_pct>=50?'var(--text-success)':'var(--text-danger)'):undefined} />
