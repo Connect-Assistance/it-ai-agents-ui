@@ -218,6 +218,88 @@ function Insight({ icon, text, type, last }) {
   )
 }
 
+// ── Outcomes chart con leyenda clickeable ────────────────────────────────────
+const OUTCOME_KEYS = [
+  { key:'Confirmadas', color:'#16a34a' },
+  { key:'Canceladas', color:'#dc2626' },
+  { key:'Reagendadas', color:'#d97706' },
+  { key:'Sin interacción', color:'#9ca3af' },
+  { key:'No contestaron', color:'#d1d5db' },
+]
+
+function OutcomesChart({ monthDays }) {
+  const [active, setActive] = useState(null) // null = all stacked, string = isolated
+
+  const toggle = (key) => setActive(a => a === key ? null : key)
+  const isEmpty = monthDays.every(d => OUTCOME_KEYS.reduce((s,k) => s + (d[k.key]||0), 0) === 0)
+
+  return (
+    <div>
+      <CardTitle>Outcomes — mes</CardTitle>
+      {isEmpty ? (
+        <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
+      ) : (
+        <>
+          <ResponsiveContainer width="100%" height={190}>
+            <BarChart data={monthDays} barSize={active ? 14 : 10} margin={{ top:4, right:4, bottom:0, left:-4 }}>
+              <XAxis dataKey="date" tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
+              <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
+              <Tooltip
+                contentStyle={{ fontSize:11, border:'none', borderRadius:8, background:'rgba(12,26,60,0.92)', color:'#fff', boxShadow:'0 4px 16px rgba(0,0,0,0.18)', padding:'8px 12px' }}
+                itemStyle={{ color:'#fff', fontSize:10, padding:'1px 0' }}
+                labelStyle={{ color:'rgba(255,255,255,0.7)', fontSize:10, marginBottom:4, fontWeight:600 }}
+                cursor={{ fill:'rgba(55,138,221,0.10)', radius:3 }}
+                labelFormatter={l => `Día ${l}`}
+              />
+              {OUTCOME_KEYS.map((o, i) => {
+                if (active && active !== o.key) return null
+                return (
+                  <Bar
+                    key={o.key}
+                    dataKey={o.key}
+                    stackId={active ? undefined : 'a'}
+                    fill={o.color}
+                    radius={active || i === OUTCOME_KEYS.length-1 ? [2,2,0,0] : [0,0,0,0]}
+                  />
+                )
+              })}
+            </BarChart>
+          </ResponsiveContainer>
+
+          {/* Leyenda clickeable */}
+          <div style={{ display:'flex', gap:6, marginTop:6, flexWrap:'wrap', justifyContent:'center' }}>
+            {OUTCOME_KEYS.map(o => {
+              const isActive = !active || active === o.key
+              return (
+                <button
+                  key={o.key}
+                  onClick={() => toggle(o.key)}
+                  style={{
+                    display:'flex', alignItems:'center', gap:4,
+                    background: active === o.key ? 'rgba(0,0,0,0.06)' : 'none',
+                    border: 'none', borderRadius: 4, padding:'2px 6px',
+                    cursor:'pointer', opacity: isActive ? 1 : 0.35,
+                    transition: 'opacity 0.15s, background 0.15s',
+                  }}
+                >
+                  <div style={{ width:8, height:8, borderRadius:'50%', background:o.color }} />
+                  <span style={{ fontSize:9, color:'var(--text-primary)' }}>{o.key}</span>
+                </button>
+              )
+            })}
+            {active && (
+              <button
+                onClick={() => setActive(null)}
+                style={{ fontSize:9, color:'var(--text-accent)', background:'none', border:'none', cursor:'pointer', padding:'2px 6px', textDecoration:'underline', textDecorationStyle:'dotted' }}
+              >ver todos</button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 // ── Heatmap de contactabilidad ──────────────────────────────────────────────
 const HOURS = Array.from({length:24},(_,i)=>i)
 const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
@@ -420,6 +502,58 @@ export default function Dashboard() {
     })
   }
 
+  // ── Trend insights (últimos 7 días vs 7 anteriores) ───────────────────────
+  const trendInsights = []
+  if (monthMetrics.length >= 7) {
+    const recent = monthMetrics.slice(-7)
+    const prev = monthMetrics.slice(-14, -7)
+    if (prev.length >= 3) {
+      const sum = (arr, k) => arr.reduce((a,m) => a + (m[k]||0), 0)
+      const rConf = sum(recent,'confirmed'), pConf = sum(prev,'confirmed')
+      const rCanc = sum(recent,'cancelled'), pCanc = sum(prev,'cancelled')
+      const rNoR  = sum(recent,'no_response'), pNoR  = sum(prev,'no_response')
+      const rAns  = sum(recent,'answered'), pAns  = sum(prev,'answered')
+      const rTot  = sum(recent,'total_calls'), pTot  = sum(prev,'total_calls')
+
+      const delta = (curr, prev) => prev > 0 ? Math.round(((curr-prev)/prev)*100) : (curr > 0 ? 100 : 0)
+
+      const dConf = delta(rConf, pConf)
+      const dCanc = delta(rCanc, pCanc)
+      const dNoR  = delta(rNoR, pNoR)
+      const dContact = rTot > 0 && pTot > 0 ? pct(rAns,rTot) - pct(pAns,pTot) : 0
+
+      if (Math.abs(dConf) >= 20 && rConf+pConf > 2) {
+        trendInsights.push({ icon: dConf>0?'trending-up':'trending-down', type: dConf>0?'ok':'warn',
+          text: `<strong>Confirmadas ${dConf>0?'+':''}${dConf}%</strong> vs semana anterior.` })
+      }
+      if (Math.abs(dCanc) >= 20 && rCanc+pCanc > 2) {
+        trendInsights.push({ icon: dCanc>0?'trending-up':'trending-down', type: dCanc>0?'warn':'ok',
+          text: `<strong>Canceladas ${dCanc>0?'+':''}${dCanc}%</strong> vs semana anterior.` })
+      }
+      if (Math.abs(dNoR) >= 25 && rNoR+pNoR > 3) {
+        trendInsights.push({ icon:'alert-triangle', type:'warn',
+          text: `<strong>Sin interacción ${dNoR>0?'+':''}${dNoR}%</strong> — posible problema de horario o listado.` })
+      }
+      if (Math.abs(dContact) >= 10) {
+        trendInsights.push({ icon: dContact>0?'phone-check':'phone-off', type: dContact>0?'ok':'warn',
+          text: `<strong>Contactabilidad ${dContact>0?'+':''}${dContact}pp</strong> vs semana anterior.` })
+      }
+      // Best/worst day pattern
+      const dayTotals = [0,0,0,0,0,0,0]
+      const dayAns = [0,0,0,0,0,0,0]
+      recent.forEach(m => { const d=new Date(m.date).getDay(); dayTotals[d]+=(m.total_calls||0); dayAns[d]+=(m.answered||0) })
+      let bestDay=-1, bestRate=0, worstDay=-1, worstRate=100
+      const dayNames=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
+      dayTotals.forEach((t,i) => {
+        if (t>=3) { const r=pct(dayAns[i],t); if(r>bestRate){bestRate=r;bestDay=i} if(r<worstRate){worstRate=r;worstDay=i} }
+      })
+      if (bestDay>=0 && worstDay>=0 && bestDay!==worstDay && bestRate-worstRate>=15) {
+        trendInsights.push({ icon:'calendar', type:'info',
+          text: `Mejor día: <strong>${dayNames[bestDay]} (${bestRate}%)</strong> · Peor: <strong>${dayNames[worstDay]} (${worstRate}%)</strong>` })
+      }
+    }
+  }
+
   const el = usage?.subscription
   const elPct   = el?.usage_percent||0
   const elColor = elPct>=90?'var(--fill-danger)':elPct>=70?'#d97706':'var(--fill-success)'
@@ -508,37 +642,21 @@ export default function Dashboard() {
           <FRow label="↳ Fallidas"          value={s.failed||0}                  total={total} color="#ef4444" last />
         </Card>
 
-        <Card tooltip="Desglose diario de outcomes del mes: confirmadas, canceladas, reagendadas, sin interacción y no contestaron.">
-          <CardTitle>Outcomes — mes</CardTitle>
-          {monthDays.every(d=>d.Confirmadas+d.Canceladas+d.Reagendadas+d['Sin interacción']+d['No contestaron']===0) ? (
-            <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={monthDays} barSize={10} margin={{ top:4, right:4, bottom:0, left:-4 }}>
-                <XAxis dataKey="date" tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
-                <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ fontSize:11, border:'none', borderRadius:8, background:'rgba(12,26,60,0.92)', color:'#fff', boxShadow:'0 4px 16px rgba(0,0,0,0.18)', padding:'8px 12px' }}
-                  itemStyle={{ color:'#fff', fontSize:10, padding:'1px 0' }}
-                  labelStyle={{ color:'rgba(255,255,255,0.7)', fontSize:10, marginBottom:4, fontWeight:600 }}
-                  cursor={{ fill:'rgba(55,138,221,0.12)', radius:4 }}
-                  formatter={(v, name) => [v, name]}
-                  labelFormatter={l => `Día ${l}`}
-                />
-                <Legend wrapperStyle={{ fontSize:10, color:'var(--text-primary)', paddingTop:6 }} iconSize={8} iconType="circle" />
-                <Bar dataKey="Confirmadas" stackId="a" fill="#16a34a" />
-                <Bar dataKey="Canceladas" stackId="a" fill="#dc2626" />
-                <Bar dataKey="Reagendadas" stackId="a" fill="#d97706" />
-                <Bar dataKey="Sin interacción" stackId="a" fill="#9ca3af" />
-                <Bar dataKey="No contestaron" stackId="a" fill="#d1d5db" radius={[2,2,0,0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
+        <Card tooltip="Haz clic en un estado de la leyenda para aislar su tendencia. Clic de nuevo para volver al stacked.">
+          <OutcomesChart monthDays={monthDays} />
         </Card>
 
         <Card>
           <CardTitle>Alertas e insights</CardTitle>
           {insights.map((ins,i) => <Insight key={i} {...ins} last={i===insights.length-1} />)}
+          {trendInsights.length > 0 && (
+            <>
+              <div style={{ borderTop:'0.5px solid var(--border)', margin:'6px 0', paddingTop:6 }}>
+                <p style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:4 }}>Tendencia mes</p>
+              </div>
+              {trendInsights.map((ins,i) => <Insight key={'t'+i} {...ins} last={i===trendInsights.length-1} />)}
+            </>
+          )}
         </Card>
       </div>
 
