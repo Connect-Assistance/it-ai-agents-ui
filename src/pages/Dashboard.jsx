@@ -227,10 +227,7 @@ const OUTCOME_KEYS = [
   { key:'No contestaron', color:'#d1d5db' },
 ]
 
-function OutcomesChart({ monthDays }) {
-  const [active, setActive] = useState(null) // null = all stacked, string = isolated
-
-  const toggle = (key) => setActive(a => a === key ? null : key)
+function OutcomesChart({ monthDays, active, onToggle }) {
   const isEmpty = monthDays.every(d => OUTCOME_KEYS.reduce((s,k) => s + (d[k.key]||0), 0) === 0)
 
   return (
@@ -273,7 +270,7 @@ function OutcomesChart({ monthDays }) {
               return (
                 <button
                   key={o.key}
-                  onClick={() => toggle(o.key)}
+                  onClick={() => onToggle(o.key)}
                   style={{
                     display:'flex', alignItems:'center', gap:4,
                     background: active === o.key ? 'rgba(0,0,0,0.06)' : 'none',
@@ -289,7 +286,7 @@ function OutcomesChart({ monthDays }) {
             })}
             {active && (
               <button
-                onClick={() => setActive(null)}
+                onClick={() => onToggle(null)}
                 style={{ fontSize:9, color:'var(--text-accent)', background:'none', border:'none', cursor:'pointer', padding:'2px 6px', textDecoration:'underline', textDecorationStyle:'dotted' }}
               >ver todos</button>
             )}
@@ -372,19 +369,19 @@ function ContactHeatmap({ agentId }) {
       ) : (
         <div style={{ position:'relative' }}>
           {/* Horas header */}
-          <div style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:1.5 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:2 }}>
             <div />
             {HOURS.map(h => (
-              <div key={h} style={{ fontSize:7, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
-                {h%3===0 ? `${h}h` : ''}
+              <div key={h} style={{ fontSize:8, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
+                {h%2===0 ? `${h}` : ''}
               </div>
             ))}
           </div>
 
           {/* Grid */}
           {DAY_LABELS.map((day, di) => (
-            <div key={day} style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:1.5, marginTop:1.5 }}>
-              <span style={{ fontSize:8, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
+            <div key={day} style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:2, marginTop:2 }}>
+              <span style={{ fontSize:9, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
               {HOURS.map(h => {
                 const cell = grid[di][h]
                 const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
@@ -394,7 +391,7 @@ function ContactHeatmap({ agentId }) {
                     onMouseEnter={() => setHoveredCell({d:di,h})}
                     onMouseLeave={() => setHoveredCell(null)}
                     style={{
-                      height:14, borderRadius:2,
+                      height:20, borderRadius:3,
                       background: cellColor(cell),
                       cursor: cell.total>0 ? 'pointer' : 'default',
                       outline: isHovered && cell.total>0 ? '1.5px solid var(--text-accent)' : 'none',
@@ -443,6 +440,7 @@ export default function Dashboard() {
   const [usage,       setUsage]       = useState(null)
   const [loading,     setLoading]     = useState(true)
   const [lastRefresh, setLastRefresh] = useState(null)
+  const [outcomeFilter, setOutcomeFilter] = useState(null)
 
   const fetchData = () => {
     const t = today()
@@ -509,47 +507,80 @@ export default function Dashboard() {
     const prev = monthMetrics.slice(-14, -7)
     if (prev.length >= 3) {
       const sum = (arr, k) => arr.reduce((a,m) => a + (m[k]||0), 0)
-      const rConf = sum(recent,'confirmed'), pConf = sum(prev,'confirmed')
-      const rCanc = sum(recent,'cancelled'), pCanc = sum(prev,'cancelled')
-      const rNoR  = sum(recent,'no_response'), pNoR  = sum(prev,'no_response')
-      const rAns  = sum(recent,'answered'), pAns  = sum(prev,'answered')
-      const rTot  = sum(recent,'total_calls'), pTot  = sum(prev,'total_calls')
-
       const delta = (curr, prev) => prev > 0 ? Math.round(((curr-prev)/prev)*100) : (curr > 0 ? 100 : 0)
-
-      const dConf = delta(rConf, pConf)
-      const dCanc = delta(rCanc, pCanc)
-      const dNoR  = delta(rNoR, pNoR)
-      const dContact = rTot > 0 && pTot > 0 ? pct(rAns,rTot) - pct(pAns,pTot) : 0
-
-      if (Math.abs(dConf) >= 20 && rConf+pConf > 2) {
-        trendInsights.push({ icon: dConf>0?'trending-up':'trending-down', type: dConf>0?'ok':'warn',
-          text: `<strong>Confirmadas ${dConf>0?'+':''}${dConf}%</strong> vs semana anterior.` })
-      }
-      if (Math.abs(dCanc) >= 20 && rCanc+pCanc > 2) {
-        trendInsights.push({ icon: dCanc>0?'trending-up':'trending-down', type: dCanc>0?'warn':'ok',
-          text: `<strong>Canceladas ${dCanc>0?'+':''}${dCanc}%</strong> vs semana anterior.` })
-      }
-      if (Math.abs(dNoR) >= 25 && rNoR+pNoR > 3) {
-        trendInsights.push({ icon:'alert-triangle', type:'warn',
-          text: `<strong>Sin interacción ${dNoR>0?'+':''}${dNoR}%</strong> — posible problema de horario o listado.` })
-      }
-      if (Math.abs(dContact) >= 10) {
-        trendInsights.push({ icon: dContact>0?'phone-check':'phone-off', type: dContact>0?'ok':'warn',
-          text: `<strong>Contactabilidad ${dContact>0?'+':''}${dContact}pp</strong> vs semana anterior.` })
-      }
-      // Best/worst day pattern
-      const dayTotals = [0,0,0,0,0,0,0]
-      const dayAns = [0,0,0,0,0,0,0]
-      recent.forEach(m => { const d=new Date(m.date).getDay(); dayTotals[d]+=(m.total_calls||0); dayAns[d]+=(m.answered||0) })
-      let bestDay=-1, bestRate=0, worstDay=-1, worstRate=100
       const dayNames=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
-      dayTotals.forEach((t,i) => {
-        if (t>=3) { const r=pct(dayAns[i],t); if(r>bestRate){bestRate=r;bestDay=i} if(r<worstRate){worstRate=r;worstDay=i} }
-      })
-      if (bestDay>=0 && worstDay>=0 && bestDay!==worstDay && bestRate-worstRate>=15) {
-        trendInsights.push({ icon:'calendar', type:'info',
-          text: `Mejor día: <strong>${dayNames[bestDay]} (${bestRate}%)</strong> · Peor: <strong>${dayNames[worstDay]} (${worstRate}%)</strong>` })
+
+      // Mapping de filtro a campos de la API
+      const filterMap = {
+        'Confirmadas': 'confirmed',
+        'Canceladas': 'cancelled',
+        'Reagendadas': 'rescheduled',
+        'Sin interacción': 'no_response',
+        'No contestaron': null, // calculated
+      }
+
+      if (!outcomeFilter || outcomeFilter === 'Confirmadas') {
+        const r = sum(recent,'confirmed'), p = sum(prev,'confirmed'), d = delta(r,p)
+        if (Math.abs(d)>=15 && r+p>2)
+          trendInsights.push({ icon:d>0?'trending-up':'trending-down', type:d>0?'ok':'warn',
+            text:`<strong>Confirmadas ${d>0?'+':''}${d}%</strong> vs semana anterior${r>p?' — buen ritmo.':' — revisar flujo del agente.'}` })
+        if (outcomeFilter === 'Confirmadas') {
+          const avg7 = Math.round(r/7)
+          trendInsights.push({ icon:'info-circle', type:'info', text:`Promedio: <strong>${avg7} confirmadas/día</strong> últimos 7 días.` })
+          const dayC=[0,0,0,0,0,0,0]; recent.forEach(m=>{const d=new Date(m.date).getDay(); dayC[d]+=(m.confirmed||0)})
+          let bd=-1,bv=0; dayC.forEach((v,i)=>{if(v>bv){bv=v;bd=i}}); if(bd>=0&&bv>0) trendInsights.push({icon:'calendar',type:'ok',text:`Mejor día para confirmar: <strong>${dayNames[bd]}</strong> (${bv} esta semana).`})
+        }
+      }
+      if (!outcomeFilter || outcomeFilter === 'Canceladas') {
+        const r = sum(recent,'cancelled'), p = sum(prev,'cancelled'), d = delta(r,p)
+        if (Math.abs(d)>=15 && r+p>2)
+          trendInsights.push({ icon:d>0?'trending-up':'trending-down', type:d>0?'warn':'ok',
+            text:`<strong>Canceladas ${d>0?'+':''}${d}%</strong> vs semana anterior${d>0?' — investigar motivo.':' — mejora.'}` })
+        if (outcomeFilter === 'Canceladas') {
+          const avg7 = Math.round(r/7)
+          trendInsights.push({ icon:'info-circle', type:'info', text:`Promedio: <strong>${avg7} canceladas/día</strong> últimos 7 días.` })
+          const rAns=sum(recent,'answered'); if(rAns>0) trendInsights.push({icon:'alert-triangle',type:r/rAns>0.3?'warn':'info', text:`<strong>${pct(r,rAns)}% de contestadas</strong> terminan en cancelación.`})
+        }
+      }
+      if (!outcomeFilter || outcomeFilter === 'Reagendadas') {
+        const r = sum(recent,'rescheduled'), p = sum(prev,'rescheduled'), d = delta(r,p)
+        if (Math.abs(d)>=20 && r+p>1)
+          trendInsights.push({ icon:d>0?'trending-up':'trending-down', type:'info',
+            text:`<strong>Reagendadas ${d>0?'+':''}${d}%</strong> vs semana anterior.` })
+        if (outcomeFilter === 'Reagendadas') {
+          const rAns=sum(recent,'answered'); if(rAns>0) trendInsights.push({icon:'info-circle',type:'info', text:`<strong>${pct(r,rAns)}% de contestadas</strong> piden reagendar.`})
+        }
+      }
+      if (!outcomeFilter || outcomeFilter === 'Sin interacción') {
+        const r = sum(recent,'no_response'), p = sum(prev,'no_response'), d = delta(r,p)
+        if (Math.abs(d)>=20 && r+p>3)
+          trendInsights.push({ icon:'alert-triangle', type:'warn',
+            text:`<strong>Sin interacción ${d>0?'+':''}${d}%</strong> — ${d>0?'posible problema de horario o listado.':'mejora en engagement.'}` })
+        if (outcomeFilter === 'Sin interacción') {
+          const rAns=sum(recent,'answered'); if(rAns>0) trendInsights.push({icon:'info-circle',type:r/rAns>0.4?'warn':'info', text:`<strong>${pct(r,rAns)}% de contestadas</strong> sin interacción — el cliente contesta pero no responde al agente.`})
+          const dayNR=[0,0,0,0,0,0,0]; recent.forEach(m=>{const d=new Date(m.date).getDay(); dayNR[d]+=(m.no_response||0)})
+          let wd=-1,wv=0; dayNR.forEach((v,i)=>{if(v>wv){wv=v;wd=i}}); if(wd>=0&&wv>0) trendInsights.push({icon:'calendar',type:'warn',text:`Peor día: <strong>${dayNames[wd]}</strong> (${wv} sin interacción).`})
+        }
+      }
+      if (!outcomeFilter || outcomeFilter === 'No contestaron') {
+        const rTot=sum(recent,'total_calls'), pTot=sum(prev,'total_calls'), rAns=sum(recent,'answered'), pAns=sum(prev,'answered')
+        const dContact = rTot>0 && pTot>0 ? pct(rAns,rTot) - pct(pAns,pTot) : 0
+        if (Math.abs(dContact)>=8)
+          trendInsights.push({ icon:dContact>0?'phone-check':'phone-off', type:dContact>0?'ok':'warn',
+            text:`<strong>Contactabilidad ${dContact>0?'+':''}${dContact}pp</strong> vs semana anterior.` })
+        if (outcomeFilter === 'No contestaron') {
+          const noAns = rTot-rAns
+          if(rTot>0) trendInsights.push({icon:'info-circle',type:'info', text:`<strong>${pct(noAns,rTot)}% no contestaron</strong> (${noAns} de ${rTot}) últimos 7 días.`})
+        }
+      }
+      // Best/worst day (solo en vista general)
+      if (!outcomeFilter) {
+        const dayTotals=[0,0,0,0,0,0,0], dayAns=[0,0,0,0,0,0,0]
+        recent.forEach(m=>{const d=new Date(m.date).getDay(); dayTotals[d]+=(m.total_calls||0); dayAns[d]+=(m.answered||0)})
+        let bestDay=-1,bestRate=0,worstDay=-1,worstRate=100
+        dayTotals.forEach((t,i)=>{if(t>=3){const r=pct(dayAns[i],t); if(r>bestRate){bestRate=r;bestDay=i} if(r<worstRate){worstRate=r;worstDay=i}}})
+        if(bestDay>=0&&worstDay>=0&&bestDay!==worstDay&&bestRate-worstRate>=15)
+          trendInsights.push({icon:'calendar',type:'info', text:`Mejor día: <strong>${dayNames[bestDay]} (${bestRate}%)</strong> · Peor: <strong>${dayNames[worstDay]} (${worstRate}%)</strong>`})
       }
     }
   }
@@ -643,7 +674,7 @@ export default function Dashboard() {
         </Card>
 
         <Card tooltip="Haz clic en un estado de la leyenda para aislar su tendencia. Clic de nuevo para volver al stacked.">
-          <OutcomesChart monthDays={monthDays} />
+          <OutcomesChart monthDays={monthDays} active={outcomeFilter} onToggle={k => setOutcomeFilter(f => k===null||f===k ? null : k)} />
         </Card>
 
         <Card>
@@ -652,7 +683,7 @@ export default function Dashboard() {
           {trendInsights.length > 0 && (
             <>
               <div style={{ borderTop:'0.5px solid var(--border)', margin:'6px 0', paddingTop:6 }}>
-                <p style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:4 }}>Tendencia mes</p>
+                <p style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:4 }}>{outcomeFilter ? `Tendencia · ${outcomeFilter}` : 'Tendencia mes'}</p>
               </div>
               {trendInsights.map((ins,i) => <Insight key={'t'+i} {...ins} last={i===trendInsights.length-1} />)}
             </>
@@ -661,7 +692,7 @@ export default function Dashboard() {
       </div>
 
       {/* Fila 4 — volumen + heatmap */}
-      <div style={{ display:'grid', gridTemplateColumns:'2fr 3fr', gap:9, marginBottom:9 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>
         <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
           <Card>
             <CardTitle>Volumen — últimos 7 días</CardTitle>
