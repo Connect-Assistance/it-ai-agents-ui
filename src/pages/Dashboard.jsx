@@ -383,8 +383,8 @@ export default function Dashboard() {
               <BarChart data={monthDays} barSize={10} margin={{ top:4, right:4, bottom:0, left:-4 }}>
                 <XAxis dataKey="date" tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
                 <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
-                <Tooltip contentStyle={{ fontSize:10, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={{ fill:'var(--surface-1)', opacity:0.4 }} />
-                <Legend wrapperStyle={{ fontSize:10, color:'var(--text-secondary)', paddingTop:6 }} iconSize={8} iconType="circle" />
+                <Tooltip contentStyle={{ fontSize:10, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={false} />
+                <Legend wrapperStyle={{ fontSize:10, color:'var(--text-primary)', paddingTop:6 }} iconSize={8} iconType="circle" />
                 <Bar dataKey="Confirmadas" stackId="a" fill="#16a34a" />
                 <Bar dataKey="Canceladas" stackId="a" fill="#dc2626" />
                 <Bar dataKey="Reagendadas" stackId="a" fill="#d97706" />
