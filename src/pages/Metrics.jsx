@@ -92,14 +92,17 @@ function DateInput({ label, value, onChange, type = 'date' }) {
 // ── Metrics ───────────────────────────────────────────────────────────────────
 
 export default function Metrics() {
-  const [rows,    setRows]    = useState([])
-  const [summary, setSummary] = useState(null)
-  const [config,  setConfig]  = useState(null)
-  const [agent,   setAgent]   = useState(null)
-  const [period,  setPeriod]  = useState('daily')
-  const [from,    setFrom]    = useState(() => defaultFrom('daily'))
-  const [to,      setTo]      = useState(() => defaultTo('daily'))
-  const [loading, setLoading] = useState(true)
+  const [rows,          setRows]          = useState([])
+  const [summary,       setSummary]       = useState(null)
+  const [uniqueSummary, setUniqueSummary] = useState(null)
+  const [uniqueTotal,   setUniqueTotal]   = useState(null)
+  const [uniqueOnly,    setUniqueOnly]    = useState(false)
+  const [config,        setConfig]        = useState(null)
+  const [agent,         setAgent]         = useState(null)
+  const [period,        setPeriod]        = useState('daily')
+  const [from,          setFrom]          = useState(() => defaultFrom('daily'))
+  const [to,            setTo]            = useState(() => defaultTo('daily'))
+  const [loading,       setLoading]       = useState(true)
 
   // Reset fechas al cambiar período
   function handlePeriodChange(p) {
@@ -114,6 +117,8 @@ export default function Metrics() {
       .then(res => {
         setRows(res.metrics || [])
         setSummary(res.summary)
+        setUniqueSummary(res.unique_summary || null)
+        setUniqueTotal(res.unique_total || null)
         setConfig(res.metrics_config)
         setAgent(res.agent)
       })
@@ -123,8 +128,9 @@ export default function Metrics() {
 
   useEffect(() => { fetchData() }, [period, from, to])
 
-  const groups = config?.groups || DEFAULT_GROUPS
-  const total  = summary?.total_calls || 1
+  const groups       = config?.groups || DEFAULT_GROUPS
+  const activeSummary = (uniqueOnly && uniqueSummary) ? uniqueSummary : summary
+  const total        = uniqueOnly && uniqueTotal ? uniqueTotal : (activeSummary?.total_calls || 1)
   const dateKey = period === 'daily' ? 'date' : 'year_month'
 
   // Chart data — ordenado cronológico
@@ -150,6 +156,22 @@ export default function Metrics() {
 
         {/* Controles */}
         <div className="flex flex-wrap items-end gap-3">
+          {/* Checkbox únicos */}
+          <label className="flex items-center gap-1.5 cursor-pointer select-none mb-1"
+            title="Muestra solo la última llamada por número de teléfono único">
+            <input
+              type="checkbox"
+              checked={uniqueOnly}
+              onChange={e => setUniqueOnly(e.target.checked)}
+              className="w-3.5 h-3.5 cursor-pointer accent-blue-600"
+            />
+            <span className={`text-xs font-medium ${uniqueOnly ? 'text-blue-600' : 'text-gray-400'}`}>
+              Números únicos
+            </span>
+            {uniqueOnly && uniqueTotal != null && (
+              <span className="text-xs text-gray-400">({uniqueTotal})</span>
+            )}
+          </label>
           {/* Presets rápidos — solo en daily */}
           {period === 'daily' && (
             <div className="flex items-center gap-1 mr-2">
@@ -214,10 +236,10 @@ export default function Metrics() {
         <>
           {/* KPIs resumen del período */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
-            <KPICard label="Total llamadas"    value={summary.total_calls} />
-            <KPICard label="Tasa de contacto"  value={`${summary.answer_rate_pct ?? 0}%`} />
-            <KPICard label="Resueltas por IA"  value={`${summary.resolved_by_ai_pct ?? 0}%`} />
-            <KPICard label="Duración promedio" value={fmtDuration(summary.avg_duration_secs)} />
+            <KPICard label={uniqueOnly ? 'Números únicos' : 'Total llamadas'} value={total} />
+            <KPICard label="Tasa de contacto"  value={`${activeSummary?.answer_rate_pct ?? 0}%`} />
+            <KPICard label="Resueltas por IA"  value={`${activeSummary?.resolved_by_ai_pct ?? 0}%`} />
+            <KPICard label="Duración promedio" value={fmtDuration(activeSummary?.avg_duration_secs)} />
           </div>
 
           {/* Line chart — evolución outcomes */}
@@ -259,10 +281,10 @@ export default function Metrics() {
               <p className="text-xs font-medium text-gray-400 mb-3 uppercase tracking-wide">{group.label}</p>
               <div className="space-y-2.5">
                 {group.metrics.map(({ key, label, color }) => {
-                  const val = summary[key] || 0
+                  const val = activeSummary?.[key] || 0
                   const pct = Math.round((val / total) * 100)
                   const pctKey = `${key}_pct`
-                  const pctVal = summary[pctKey] != null ? summary[pctKey] : pct
+                  const pctVal = activeSummary?.[pctKey] != null ? activeSummary[pctKey] : pct
                   return (
                     <div key={key} className="flex items-center gap-3">
                       <span className="w-36 text-sm text-gray-700 truncate">{label}</span>
