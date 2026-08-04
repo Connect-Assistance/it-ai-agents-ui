@@ -282,90 +282,122 @@ ${(monthMetrics||[]).slice(-7).map(m => `${m.date}: ${m.total_calls||0} llamadas
       const reply = data.content?.find(b => b.type === 'text')?.text || 'Sin respuesta.'
       setMessages([...newMsgs, { role: 'assistant', content: reply }])
     } catch {
-      setMessages([...newMsgs, { role: 'assistant', content: 'Error al consultar. Intenta de nuevo.' }])
+      setMessages([...newMsgs, { role: 'assistant', content: 'Conexión no disponible aún. Próximamente.' }])
     }
     setLoading(false)
   }
 
   useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight }, [messages, loading])
 
-  // Dynamic suggestion chips based on data
   const chips = []
   if (total > 0) chips.push('Resumen del día')
   if ((s.cancelled||0) > 0) chips.push('¿Por qué cancelan?')
   chips.push('Mejor horario')
   if ((s.no_response||0) > 3) chips.push('Sin interacción')
+  if (total > 0) chips.push('Comparar semanas')
+
+  const accentBg = 'rgba(37,99,235,0.08)'
+  const accentText = '#2563eb'
+  const accentSolid = '#2563eb'
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
+    <div style={{ display:'flex', flexDirection:'column', height:'100%', background:'#fafbfc' }}>
       {/* Header */}
-      <div style={{ padding:'8px 12px', borderBottom:'0.5px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-          <div style={{ width:18, height:18, borderRadius:'50%', background:'var(--bg-accent)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <span style={{ fontSize:9, color:'var(--text-accent)' }}>✦</span>
+      <div style={{ padding:'10px 14px', borderBottom:'1px solid #eef0f4', display:'flex', justifyContent:'space-between', alignItems:'center', background:'#fff' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <div style={{ width:22, height:22, borderRadius:'50%', background:'linear-gradient(135deg, #2563eb, #003B71)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 2px 6px rgba(37,99,235,0.25)' }}>
+            <span style={{ fontSize:10, color:'#fff' }}>✦</span>
           </div>
-          <span style={{ fontSize:11, fontWeight:500, color:'var(--text-primary)' }}>Análisis AI</span>
-          <span style={{ fontSize:8, color:'var(--text-muted)', background:'var(--surface-1)', padding:'1px 5px', borderRadius:6 }}>beta</span>
+          <div>
+            <span style={{ fontSize:12, fontWeight:600, color:'#0C1A3C', letterSpacing:'-0.01em' }}>Análisis AI</span>
+            <span style={{ fontSize:8, color:'#2563eb', background:accentBg, padding:'1px 6px', borderRadius:8, marginLeft:6, fontWeight:500, letterSpacing:'0.02em' }}>BETA</span>
+          </div>
         </div>
         {messages.length > 0 && (
-          <button onClick={() => setMessages([])} style={{ background:'none', border:'none', cursor:'pointer', fontSize:11, color:'var(--text-muted)', padding:'2px 4px' }} title="Limpiar">✕</button>
+          <button onClick={() => setMessages([])} style={{ background:'#f0f1f4', border:'none', cursor:'pointer', fontSize:10, color:'#888', padding:'3px 7px', borderRadius:6, transition:'background 0.15s' }}
+            onMouseEnter={e=>e.currentTarget.style.background='#e4e5e9'}
+            onMouseLeave={e=>e.currentTarget.style.background='#f0f1f4'}
+            title="Limpiar chat">Limpiar</button>
         )}
       </div>
 
       {/* Messages */}
-      <div ref={bodyRef} style={{ flex:1, padding:'8px 10px', overflowY:'auto', fontSize:11, lineHeight:1.55 }}>
+      <div ref={bodyRef} style={{ flex:1, padding:'12px 14px', overflowY:'auto', fontSize:12, lineHeight:1.6 }}>
         {messages.length === 0 && (
-          <div style={{ textAlign:'center', padding:'12px 0' }}>
-            <p style={{ fontSize:11, color:'var(--text-muted)', marginBottom:8 }}>Preguntá sobre los datos del dashboard</p>
-            <div style={{ display:'flex', gap:4, flexWrap:'wrap', justifyContent:'center' }}>
+          <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', height:'100%', gap:10, padding:'8px 0' }}>
+            <div style={{ width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg, rgba(37,99,235,0.08), rgba(0,59,113,0.06))', display:'flex', alignItems:'center', justifyContent:'center' }}>
+              <span style={{ fontSize:16, color:accentText }}>✦</span>
+            </div>
+            <div style={{ textAlign:'center' }}>
+              <p style={{ fontSize:12, fontWeight:500, color:'#333', marginBottom:3 }}>¿Qué querés saber?</p>
+              <p style={{ fontSize:10, color:'#999' }}>Preguntá sobre los datos del dashboard</p>
+            </div>
+            <div style={{ display:'flex', gap:5, flexWrap:'wrap', justifyContent:'center', maxWidth:280, marginTop:4 }}>
               {chips.map(c => (
-                <button key={c} onClick={() => send(c)} style={{ fontSize:9, background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:10, padding:'3px 8px', color:'var(--text-secondary)', cursor:'pointer' }}>{c}</button>
+                <button key={c} onClick={() => send(c)} style={{
+                  fontSize:10, background:'#fff', border:'1px solid #e8eaef', borderRadius:16, padding:'5px 12px',
+                  color:'#444', cursor:'pointer', transition:'all 0.15s', fontWeight:400,
+                }}
+                onMouseEnter={e=>{e.currentTarget.style.background=accentBg; e.currentTarget.style.borderColor=accentText; e.currentTarget.style.color=accentText}}
+                onMouseLeave={e=>{e.currentTarget.style.background='#fff'; e.currentTarget.style.borderColor='#e8eaef'; e.currentTarget.style.color='#444'}}
+                >{c}</button>
               ))}
             </div>
           </div>
         )}
 
         {messages.map((m, i) => (
-          <div key={i} style={{ display:'flex', justifyContent: m.role==='user'?'flex-end':'flex-start', marginBottom:6, gap:4 }}>
+          <div key={i} style={{ display:'flex', justifyContent: m.role==='user'?'flex-end':'flex-start', marginBottom:8, gap:6 }}>
             {m.role==='assistant' && (
-              <div style={{ width:14, height:14, borderRadius:'50%', background:'var(--surface-1)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:2 }}>
-                <span style={{ fontSize:7, color:'var(--text-accent)' }}>✦</span>
+              <div style={{ width:20, height:20, borderRadius:'50%', background:'linear-gradient(135deg, #2563eb, #003B71)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:2, boxShadow:'0 1px 3px rgba(37,99,235,0.2)' }}>
+                <span style={{ fontSize:8, color:'#fff' }}>✦</span>
               </div>
             )}
             <div style={{
-              background: m.role==='user' ? 'var(--bg-accent)' : 'var(--surface-1)',
-              borderRadius: m.role==='user' ? '8px 8px 2px 8px' : '2px 8px 8px 8px',
-              padding:'5px 9px', maxWidth:'85%',
-              color: m.role==='user' ? 'var(--text-accent)' : 'var(--text-primary)',
+              background: m.role==='user' ? '#2563eb' : '#fff',
+              borderRadius: m.role==='user' ? '12px 12px 3px 12px' : '3px 12px 12px 12px',
+              padding:'8px 12px', maxWidth:'82%',
+              color: m.role==='user' ? '#fff' : '#333',
+              fontSize:11, lineHeight:1.55,
+              boxShadow: m.role==='user' ? '0 2px 8px rgba(37,99,235,0.2)' : '0 1px 4px rgba(0,0,0,0.06)',
+              border: m.role==='user' ? 'none' : '0.5px solid #eef0f4',
             }} dangerouslySetInnerHTML={{ __html: m.content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
           </div>
         ))}
 
         {loading && (
-          <div style={{ display:'flex', gap:4, alignItems:'center', padding:'4px 0' }}>
-            <div style={{ width:14, height:14, borderRadius:'50%', background:'var(--surface-1)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-              <span style={{ fontSize:7, color:'var(--text-accent)' }}>✦</span>
+          <div style={{ display:'flex', gap:6, alignItems:'center', padding:'4px 0' }}>
+            <div style={{ width:20, height:20, borderRadius:'50%', background:'linear-gradient(135deg, #2563eb, #003B71)', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 1px 3px rgba(37,99,235,0.2)' }}>
+              <span style={{ fontSize:8, color:'#fff' }}>✦</span>
             </div>
-            <div style={{ display:'flex', gap:3 }}>
-              <div style={{ width:4, height:4, borderRadius:'50%', background:'var(--text-muted)', animation:'chat-dot 1s infinite' }} />
-              <div style={{ width:4, height:4, borderRadius:'50%', background:'var(--text-muted)', animation:'chat-dot 1s 0.2s infinite' }} />
-              <div style={{ width:4, height:4, borderRadius:'50%', background:'var(--text-muted)', animation:'chat-dot 1s 0.4s infinite' }} />
+            <div style={{ background:'#fff', border:'0.5px solid #eef0f4', borderRadius:'3px 12px 12px 12px', padding:'8px 12px', boxShadow:'0 1px 4px rgba(0,0,0,0.06)' }}>
+              <div style={{ display:'flex', gap:4 }}>
+                <div style={{ width:5, height:5, borderRadius:'50%', background:accentText, animation:'chat-dot 1.2s infinite' }} />
+                <div style={{ width:5, height:5, borderRadius:'50%', background:accentText, animation:'chat-dot 1.2s 0.2s infinite' }} />
+                <div style={{ width:5, height:5, borderRadius:'50%', background:accentText, animation:'chat-dot 1.2s 0.4s infinite' }} />
+              </div>
             </div>
-            <style>{`@keyframes chat-dot{0%,80%{opacity:0.3}40%{opacity:1}}`}</style>
+            <style>{`@keyframes chat-dot{0%,80%{opacity:0.2}40%{opacity:1}}`}</style>
           </div>
         )}
 
         {messages.length > 0 && !loading && (
-          <div style={{ display:'flex', gap:4, flexWrap:'wrap', marginTop:4, paddingLeft:18 }}>
+          <div style={{ display:'flex', gap:4, flexWrap:'wrap', marginTop:6, paddingLeft:26 }}>
             {chips.slice(0,3).map(c => (
-              <button key={c} onClick={() => send(c)} style={{ fontSize:8, background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:8, padding:'2px 7px', color:'var(--text-secondary)', cursor:'pointer' }}>{c}</button>
+              <button key={c} onClick={() => send(c)} style={{
+                fontSize:9, background:'#fff', border:'1px solid #e8eaef', borderRadius:12, padding:'3px 9px',
+                color:'#666', cursor:'pointer', transition:'all 0.15s',
+              }}
+              onMouseEnter={e=>{e.currentTarget.style.borderColor=accentText; e.currentTarget.style.color=accentText}}
+              onMouseLeave={e=>{e.currentTarget.style.borderColor='#e8eaef'; e.currentTarget.style.color='#666'}}
+              >{c}</button>
             ))}
           </div>
         )}
       </div>
 
       {/* Input */}
-      <div style={{ padding:'6px 8px', borderTop:'0.5px solid var(--border)', display:'flex', gap:5, alignItems:'center' }}>
+      <div style={{ padding:'8px 10px', borderTop:'1px solid #eef0f4', display:'flex', gap:6, alignItems:'center', background:'#fff' }}>
         <input
           type="text"
           value={input}
@@ -373,14 +405,23 @@ ${(monthMetrics||[]).slice(-7).map(m => `${m.date}: ${m.total_calls||0} llamadas
           onKeyDown={e => e.key==='Enter' && !loading && send(input)}
           placeholder="Preguntá sobre los datos..."
           disabled={loading}
-          style={{ flex:1, fontSize:10, padding:'5px 8px', background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:6, outline:'none', color:'var(--text-primary)' }}
+          style={{ flex:1, fontSize:11, padding:'8px 12px', background:'#f5f6f8', border:'1px solid #e8eaef', borderRadius:20, outline:'none', color:'#333', transition:'border 0.15s' }}
+          onFocus={e => e.currentTarget.style.borderColor='#2563eb'}
+          onBlur={e => e.currentTarget.style.borderColor='#e8eaef'}
         />
         <button
           onClick={() => send(input)}
           disabled={loading || !input.trim()}
-          style={{ width:22, height:22, borderRadius:'50%', background: input.trim() ? 'var(--fill-accent, #2563eb)' : 'var(--surface-1)', border:'none', cursor: input.trim()?'pointer':'default', display:'flex', alignItems:'center', justifyContent:'center', transition:'background 0.15s' }}
+          style={{
+            width:28, height:28, borderRadius:'50%',
+            background: input.trim() ? 'linear-gradient(135deg, #2563eb, #003B71)' : '#e8eaef',
+            border:'none', cursor: input.trim()?'pointer':'default',
+            display:'flex', alignItems:'center', justifyContent:'center',
+            transition:'all 0.2s',
+            boxShadow: input.trim() ? '0 2px 8px rgba(37,99,235,0.3)' : 'none',
+          }}
         >
-          <span style={{ fontSize:10, color: input.trim() ? '#fff' : 'var(--text-muted)', lineHeight:1 }}>↑</span>
+          <span style={{ fontSize:13, color: input.trim() ? '#fff' : '#bbb', lineHeight:1, fontWeight:500 }}>↑</span>
         </button>
       </div>
     </div>
