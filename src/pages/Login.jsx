@@ -47,6 +47,46 @@ export default function Login() {
 
       <div className="login-left">
         <div className="login-form">
+          {/* Voicebot logo */}
+          <div style={{ marginBottom:24, display:'flex', justifyContent:'center' }}>
+            <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+              {/* Head */}
+              <rect x="12" y="8" width="48" height="42" rx="14" fill="#0C1A3C"/>
+              {/* Antenna */}
+              <line x1="36" y1="8" x2="36" y2="2" stroke="#0C1A3C" strokeWidth="2.5" strokeLinecap="round"/>
+              <circle cx="36" cy="1" r="2.5" fill="#2563EB"/>
+              {/* Eyes */}
+              <circle cx="26" cy="26" r="5" fill="#2563EB">
+                <animate attributeName="r" values="5;4.2;5" dur="3s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="46" cy="26" r="5" fill="#2563EB">
+                <animate attributeName="r" values="5;4.2;5" dur="3s" repeatCount="indefinite"/>
+              </circle>
+              {/* Eye glint */}
+              <circle cx="28" cy="24.5" r="1.5" fill="#fff" opacity="0.7"/>
+              <circle cx="48" cy="24.5" r="1.5" fill="#fff" opacity="0.7"/>
+              {/* Mouth — sound wave */}
+              <path d="M24 38 Q30 42 36 38 Q42 34 48 38" stroke="#F37422" strokeWidth="2.5" strokeLinecap="round" fill="none">
+                <animate attributeName="d" values="M24 38 Q30 42 36 38 Q42 34 48 38;M24 38 Q30 34 36 38 Q42 42 48 38;M24 38 Q30 42 36 38 Q42 34 48 38" dur="2s" repeatCount="indefinite"/>
+              </path>
+              {/* Body */}
+              <rect x="22" y="52" width="28" height="12" rx="6" fill="#0C1A3C"/>
+              {/* Sound waves left */}
+              <path d="M8 22 Q4 28 8 34" stroke="#2563EB" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.4">
+                <animate attributeName="opacity" values="0.4;0.1;0.4" dur="2s" repeatCount="indefinite"/>
+              </path>
+              <path d="M4 18 Q-2 28 4 38" stroke="#2563EB" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.2">
+                <animate attributeName="opacity" values="0.2;0.05;0.2" dur="2s" begin="0.3s" repeatCount="indefinite"/>
+              </path>
+              {/* Sound waves right */}
+              <path d="M64 22 Q68 28 64 34" stroke="#2563EB" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.4">
+                <animate attributeName="opacity" values="0.4;0.1;0.4" dur="2s" repeatCount="indefinite"/>
+              </path>
+              <path d="M68 18 Q74 28 68 38" stroke="#2563EB" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.2">
+                <animate attributeName="opacity" values="0.2;0.05;0.2" dur="2s" begin="0.3s" repeatCount="indefinite"/>
+              </path>
+            </svg>
+          </div>
           <p className="login-eyebrow">Connect</p>
           <h1 className="login-title">AI Agents Portal</h1>
           <p className="login-sub">Observabilidad de AI Agents</p>
