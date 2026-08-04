@@ -301,12 +301,20 @@ function OutcomesChart({ monthDays, active, onToggle }) {
 const HOURS = Array.from({length:24},(_,i)=>i)
 const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
 
-function ContactHeatmap({ agentId }) {
+function ContactHeatmap({ agentId, selectedDate }) {
   const now = new Date()
-  const [year, setYear] = useState(now.getFullYear())
-  const [month, setMonth] = useState(now.getMonth())
+  const selD = new Date(selectedDate || today())
+  const [year, setYear] = useState(selD.getFullYear())
+  const [month, setMonth] = useState(selD.getMonth())
   const [grid, setGrid] = useState(null)
   const [hoveredCell, setHoveredCell] = useState(null)
+
+  // Sync when selectedDate changes
+  useEffect(() => {
+    const d = new Date(selectedDate || today())
+    setYear(d.getFullYear())
+    setMonth(d.getMonth())
+  }, [selectedDate])
 
   useEffect(() => {
     const from = `${year}-${String(month+1).padStart(2,'0')}-01`
@@ -365,14 +373,14 @@ function ContactHeatmap({ agentId }) {
       </div>
 
       {!grid ? (
-        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.8rem 0' }}>Cargando...</p>
+        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.5rem 0' }}>Cargando...</p>
       ) : (
         <div style={{ position:'relative' }}>
           {/* Horas header */}
-          <div style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:2 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'26px repeat(24,1fr)', gap:1.5 }}>
             <div />
             {HOURS.map(h => (
-              <div key={h} style={{ fontSize:8, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
+              <div key={h} style={{ fontSize:7, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
                 {h%2===0 ? `${h}` : ''}
               </div>
             ))}
@@ -380,8 +388,8 @@ function ContactHeatmap({ agentId }) {
 
           {/* Grid */}
           {DAY_LABELS.map((day, di) => (
-            <div key={day} style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:2, marginTop:2 }}>
-              <span style={{ fontSize:9, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
+            <div key={day} style={{ display:'grid', gridTemplateColumns:'26px repeat(24,1fr)', gap:1.5, marginTop:1.5 }}>
+              <span style={{ fontSize:8, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
               {HOURS.map(h => {
                 const cell = grid[di][h]
                 const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
@@ -391,7 +399,7 @@ function ContactHeatmap({ agentId }) {
                     onMouseEnter={() => setHoveredCell({d:di,h})}
                     onMouseLeave={() => setHoveredCell(null)}
                     style={{
-                      height:20, borderRadius:3,
+                      height:16, borderRadius:2,
                       background: cellColor(cell),
                       cursor: cell.total>0 ? 'pointer' : 'default',
                       outline: isHovered && cell.total>0 ? '1.5px solid var(--text-accent)' : 'none',
@@ -417,10 +425,10 @@ function ContactHeatmap({ agentId }) {
           )}
 
           {/* Leyenda */}
-          <div style={{ display:'flex', gap:10, marginTop:6, justifyContent:'center' }}>
-            {[{label:'Alta ≥70%',color:'rgba(22,163,106,0.5)'},{label:'Media 40-69%',color:'rgba(217,119,6,0.45)'},{label:'Baja <40%',color:'rgba(220,38,38,0.4)'},{label:'Sin datos',color:'var(--surface-1)'}].map(l => (
+          <div style={{ display:'flex', gap:8, marginTop:5, justifyContent:'center' }}>
+            {[{label:'≥70%',color:'rgba(22,163,106,0.5)'},{label:'40-69%',color:'rgba(217,119,6,0.45)'},{label:'<40%',color:'rgba(220,38,38,0.4)'},{label:'—',color:'var(--surface-1)'}].map(l => (
               <div key={l.label} style={{ display:'flex', alignItems:'center', gap:3 }}>
-                <div style={{ width:8, height:8, borderRadius:2, background:l.color }} />
+                <div style={{ width:7, height:7, borderRadius:2, background:l.color }} />
                 <span style={{ fontSize:8, color:'var(--text-muted)' }}>{l.label}</span>
               </div>
             ))}
@@ -800,7 +808,7 @@ export default function Dashboard() {
         </div>
 
         <Card>
-          <ContactHeatmap agentId={AGENT_ID} />
+          <ContactHeatmap agentId={AGENT_ID} selectedDate={selectedDate} />
         </Card>
       </div>
     </div>
