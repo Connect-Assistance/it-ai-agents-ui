@@ -301,29 +301,18 @@ function OutcomesChart({ monthDays, active, onToggle }) {
 const HOURS = Array.from({length:24},(_,i)=>i)
 const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
 
-function ContactHeatmap({ agentId, selectedDate }) {
-  const now = new Date()
-  const selD = new Date(selectedDate || today())
-  const [year, setYear] = useState(selD.getFullYear())
-  const [month, setMonth] = useState(selD.getMonth())
+function ContactHeatmap({ agentId, dateFrom, dateTo }) {
   const [grid, setGrid] = useState(null)
   const [hoveredCell, setHoveredCell] = useState(null)
 
-  // Sync when selectedDate changes
-  useEffect(() => {
-    const d = new Date(selectedDate || today())
-    setYear(d.getFullYear())
-    setMonth(d.getMonth())
-  }, [selectedDate])
-
-  // Selected day of week (0=Mon..6=Sun)
-  const selDow = (() => { const d = new Date(selectedDate || today()); let dow = d.getDay()-1; return dow<0?6:dow })()
-  const selInMonth = selD.getFullYear()===year && selD.getMonth()===month
+  // Selected day of week highlight
+  const selD = new Date(dateTo || dateFrom || today())
+  const selDow = (() => { let dow = selD.getDay()-1; return dow<0?6:dow })()
+  const isSingleDay = dateFrom === dateTo
 
   useEffect(() => {
-    const from = `${year}-${String(month+1).padStart(2,'0')}-01`
-    const last = new Date(year, month+1, 0)
-    const to = `${year}-${String(month+1).padStart(2,'0')}-${String(last.getDate()).padStart(2,'0')}`
+    const from = dateFrom || today()
+    const to = dateTo || from
     getConversations({ agent_id: agentId, from, to, limit: 5000 })
       .then(res => {
         const rows = res.conversations || res || []
@@ -338,15 +327,9 @@ function ContactHeatmap({ agentId, selectedDate }) {
         })
         setGrid(g)
       }).catch(() => setGrid(null))
-  }, [agentId, year, month])
-
-  const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
-  const years = []
-  for (let y = now.getFullYear(); y >= now.getFullYear()-2; y--) years.push(y)
+  }, [agentId, dateFrom, dateTo])
 
   const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
-
-  const selStyle = { background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-primary)', padding:'2px 5px', cursor:'pointer', outline:'none' }
 
   function cellColor(cell) {
     if (!cell || cell.total===0) return 'rgba(0,0,0,0.03)'
@@ -358,22 +341,19 @@ function ContactHeatmap({ agentId, selectedDate }) {
     return `rgba(220,38,38,${alpha})`
   }
 
+  // Label for the period shown
+  const periodLabel = (() => {
+    if (!dateFrom) return ''
+    if (dateFrom === dateTo) return dateFrom
+    return `${dateFrom} → ${dateTo}`
+  })()
+
   return (
     <div style={{ display:'flex', flexDirection:'column', flex:1 }}>
-      {/* Header con dropdowns */}
+      {/* Header */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
         <p style={{ fontSize:11, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Contactabilidad por horario</p>
-        <div style={{ display:'flex', alignItems:'center', gap:4 }}>
-          <select value={month} onChange={e => setMonth(Number(e.target.value))} style={selStyle}>
-            {MONTHS.map((m,i) => {
-              const disabled = year===now.getFullYear() && i > now.getMonth()
-              return <option key={i} value={i} disabled={disabled}>{m}</option>
-            })}
-          </select>
-          <select value={year} onChange={e => { setYear(Number(e.target.value)); if (Number(e.target.value)===now.getFullYear() && month>now.getMonth()) setMonth(now.getMonth()) }} style={selStyle}>
-            {years.map(y => <option key={y} value={y}>{y}</option>)}
-          </select>
-        </div>
+        {periodLabel && <span style={{ fontSize:9, color:'var(--text-muted)' }}>{periodLabel}</span>}
       </div>
 
       {!grid ? (
@@ -393,7 +373,7 @@ function ContactHeatmap({ agentId, selectedDate }) {
           {/* Grid */}
           <div style={{ flex:1, display:'flex', flexDirection:'column', gap:1.5, marginTop:2 }}>
           {DAY_LABELS.map((day, di) => {
-            const isSelRow = selInMonth && di === selDow
+            const isSelRow = isSingleDay && di === selDow
             return (
               <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, flex:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, alignItems:'stretch' }}>
                 <span style={{ fontSize:8, color: isSelRow ? 'var(--text-accent)' : 'var(--text-muted)', fontWeight: isSelRow ? 600 : 400, display:'flex', alignItems:'center' }}>{day}</span>
@@ -462,10 +442,12 @@ export default function Dashboard() {
   const [lastRefresh, setLastRefresh] = useState(null)
   const [outcomeFilter, setOutcomeFilter] = useState(null)
   const [selectedDate, setSelectedDate] = useState(today())
+  const [dateEnd, setDateEnd] = useState(null) // null = single day, string = range end
 
-  const fetchData = (date) => {
-    const t = date || selectedDate
-    getMetrics({ agent_id:AGENT_ID, period:'daily', from:t, to:t })
+  const fetchData = (from, to) => {
+    const f = from || selectedDate
+    const t = to || dateEnd || f
+    getMetrics({ agent_id:AGENT_ID, period:'daily', from:f, to:t })
       .then(res => {
         setSummary(res.summary); setExtended(res.extended_summary||null)
         setUniqueSummary(res.unique_summary||null); setUniqueTotal(res.unique_total||null)
@@ -480,7 +462,7 @@ export default function Dashboard() {
     getElevenLabsUsage().then(setUsage).catch(console.error)
   }
 
-  useEffect(() => { fetchData(selectedDate); const i=setInterval(()=>fetchData(selectedDate),10000); return ()=>clearInterval(i) }, [selectedDate])
+  useEffect(() => { fetchData(selectedDate, dateEnd); const i=setInterval(()=>fetchData(selectedDate, dateEnd),10000); return ()=>clearInterval(i) }, [selectedDate, dateEnd])
 
   const s = (uniqueOnly && uniqueSummary) ? uniqueSummary : (summary||{}), ex = extended||{}, total = uniqueOnly && uniqueTotal ? uniqueTotal : (s.total_calls||0)
 
@@ -634,7 +616,7 @@ export default function Dashboard() {
             {agent?`${agent.name} — ${agent.client}, ${agent.country}`:'—'}
           </p>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
           <label style={{ display:'flex', alignItems:'center', gap:5, cursor:'pointer', userSelect:'none' }}
             title="Muestra solo la última llamada por número de teléfono único">
             <input
@@ -652,29 +634,48 @@ export default function Dashboard() {
           </label>
           <div style={{ width:1, height:16, background:'var(--border)' }} />
           <button
-            onClick={() => { const d=new Date(selectedDate); d.setDate(d.getDate()-1); setSelectedDate(d.toISOString().slice(0,10)) }}
-            style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:'var(--text-muted)', padding:'2px 5px' }}
+            onClick={() => { const d=new Date(selectedDate); d.setDate(d.getDate()-1); setSelectedDate(d.toISOString().slice(0,10)); if(!dateEnd) return; }}
+            style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:'var(--text-muted)', padding:'2px 4px' }}
           >‹</button>
-          <input
-            type="date"
-            value={selectedDate}
-            max={today()}
-            onChange={e => setSelectedDate(e.target.value)}
-            style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:6, fontSize:11, color:'var(--text-primary)', padding:'4px 8px', cursor:'pointer', outline:'none' }}
-          />
+          <div style={{ display:'flex', alignItems:'center', gap:3 }}>
+            <input
+              type="date"
+              value={selectedDate}
+              max={today()}
+              onChange={e => { setSelectedDate(e.target.value); if(dateEnd && e.target.value > dateEnd) setDateEnd(null) }}
+              style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-primary)', padding:'3px 6px', cursor:'pointer', outline:'none' }}
+            />
+            <span style={{ fontSize:10, color:'var(--text-muted)' }}>→</span>
+            <input
+              type="date"
+              value={dateEnd || ''}
+              min={selectedDate}
+              max={today()}
+              onChange={e => setDateEnd(e.target.value || null)}
+              placeholder="Fin"
+              style={{ background:'var(--surface-1)', border:`0.5px solid ${dateEnd ? 'var(--text-accent)' : 'var(--border)'}`, borderRadius:5, fontSize:10, color: dateEnd ? 'var(--text-primary)' : 'var(--text-muted)', padding:'3px 6px', cursor:'pointer', outline:'none' }}
+            />
+          </div>
           <button
             onClick={() => { if(selectedDate<today()){const d=new Date(selectedDate); d.setDate(d.getDate()+1); setSelectedDate(d.toISOString().slice(0,10))} }}
             disabled={selectedDate>=today()}
-            style={{ background:'none', border:'none', cursor:selectedDate>=today()?'default':'pointer', fontSize:14, color:selectedDate>=today()?'var(--border)':'var(--text-muted)', padding:'2px 5px' }}
+            style={{ background:'none', border:'none', cursor:selectedDate>=today()?'default':'pointer', fontSize:14, color:selectedDate>=today()?'var(--border)':'var(--text-muted)', padding:'2px 4px' }}
           >›</button>
-          {selectedDate !== today() && (
+          {(selectedDate !== today() || dateEnd) && (
             <button
-              onClick={() => setSelectedDate(today())}
-              style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-accent)', padding:'3px 8px', cursor:'pointer', fontWeight:500 }}
+              onClick={() => { setSelectedDate(today()); setDateEnd(null) }}
+              style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:9, color:'var(--text-accent)', padding:'3px 7px', cursor:'pointer', fontWeight:500 }}
             >Hoy</button>
           )}
+          {dateEnd && (
+            <button
+              onClick={() => setDateEnd(null)}
+              style={{ background:'none', border:'none', cursor:'pointer', fontSize:11, color:'var(--text-muted)', padding:'2px 4px' }}
+              title="Quitar rango"
+            >✕</button>
+          )}
           {lastRefresh && (
-            <span style={{ fontSize:10, color:'var(--text-muted)', marginLeft:4 }}>
+            <span style={{ fontSize:9, color:'var(--text-muted)' }}>
               {lastRefresh.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
             </span>
           )}
@@ -740,15 +741,11 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <CardTitle>Alertas e insights</CardTitle>
-          {insights.map((ins,i) => <Insight key={i} {...ins} last={i===insights.length-1} />)}
-          {trendInsights.length > 0 && (
-            <>
-              <div style={{ borderTop:'0.5px solid var(--border)', margin:'6px 0', paddingTop:6 }}>
-                <p style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:4 }}>{outcomeFilter ? `Tendencia · ${outcomeFilter}` : 'Tendencia mes'}</p>
-              </div>
-              {trendInsights.map((ins,i) => <Insight key={'t'+i} {...ins} last={i===trendInsights.length-1} />)}
-            </>
+          <CardTitle>{outcomeFilter ? `Tendencia · ${outcomeFilter}` : 'Tendencia mes'}</CardTitle>
+          {trendInsights.length > 0 ? (
+            trendInsights.map((ins,i) => <Insight key={'t'+i} {...ins} last={i===trendInsights.length-1} />)
+          ) : (
+            <p style={{ fontSize:11, color:'var(--text-muted)' }}>Sin datos suficientes para tendencia.</p>
           )}
         </Card>
       </div>
@@ -817,7 +814,7 @@ export default function Dashboard() {
         </div>
 
         <Card style={{ padding:'10px 12px', display:'flex', flexDirection:'column' }}>
-          <ContactHeatmap agentId={AGENT_ID} selectedDate={selectedDate} />
+          <ContactHeatmap agentId={AGENT_ID} dateFrom={selectedDate} dateTo={dateEnd || selectedDate} />
         </Card>
       </div>
     </div>
