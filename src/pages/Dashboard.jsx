@@ -304,6 +304,7 @@ const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
 function ContactHeatmap({ agentId, dateFrom, dateTo }) {
   const [grid, setGrid] = useState(null)
   const [hoveredCell, setHoveredCell] = useState(null)
+  const [loading, setLoading] = useState(false)
 
   // Selected day of week highlight
   const selD = new Date(dateTo || dateFrom || today())
@@ -316,6 +317,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
     let cancelled = false
 
     async function fetchAll() {
+      setLoading(true)
       let all = [], cursor = undefined
       do {
         const res = await getConversations({ agent_id: agentId, from, to, limit: 200, cursor })
@@ -334,9 +336,10 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
         if (c.outcome && !['no_answer','failed','voicemail'].includes(c.outcome)) g[dow][h].answered++
       })
       setGrid(g)
+      setLoading(false)
     }
 
-    fetchAll().catch(() => setGrid(null))
+    fetchAll().catch(() => { setGrid(null); setLoading(false) })
     return () => { cancelled = true }
   }, [agentId, dateFrom, dateTo])
 
@@ -365,10 +368,20 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
         {periodLabel && <span style={{ fontSize:9, color:'var(--text-muted)' }}>{periodLabel}</span>}
       </div>
 
-      {!grid ? (
-        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.3rem 0' }}>Cargando...</p>
+      {!grid && !loading ? (
+        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.3rem 0' }}>Sin datos</p>
       ) : (
-        <div style={{ position:'relative', flex:1, display:'flex', flexDirection:'column', justifyContent:'center' }}>
+        <div style={{ position:'relative', flex:1, display:'flex', flexDirection:'column', justifyContent:'center', opacity: loading ? 0.4 : 1, transition:'opacity 0.2s' }}>
+          {loading && (
+            <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:10 }}>
+              <div style={{
+                width:20, height:20, border:'2.5px solid rgba(37,99,235,0.2)',
+                borderTopColor:'rgba(37,99,235,0.8)', borderRadius:'50%',
+                animation:'hm-spin 0.7s linear infinite',
+              }} />
+              <style>{`@keyframes hm-spin{to{transform:rotate(360deg)}}`}</style>
+            </div>
+          )}
           {/* Horas header */}
           <div style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1 }}>
             <div />
@@ -383,12 +396,12 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
           <div style={{ display:'flex', flexDirection:'column', gap:2, marginTop:3 }}>
           {DAY_LABELS.map((day, di) => {
             const isSelRow = isSingleDay && di === selDow
-            const hasData = grid[di].some(c => c.total > 0)
+            const hasData = grid ? grid[di].some(c => c.total > 0) : false
             return (
               <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, padding:'2px 0' }}>
                 <span style={{ fontSize:8, color: isSelRow ? 'var(--text-accent)' : hasData ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: isSelRow || hasData ? 600 : 400, display:'flex', alignItems:'center' }}>{day}</span>
                 {HOURS.map(h => {
-                  const cell = grid[di][h]
+                  const cell = grid ? grid[di][h] : {total:0,answered:0}
                   const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
                   return (
                     <div
@@ -411,7 +424,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
           </div>
 
           {/* Tooltip flotante */}
-          {hoveredCell && grid[hoveredCell.d][hoveredCell.h].total > 0 && (
+          {hoveredCell && grid && grid[hoveredCell.d][hoveredCell.h].total > 0 && (
             <div style={{
               position:'absolute', bottom:'calc(100% + 4px)', left:'50%', transform:'translateX(-50%)',
               background:'rgba(12,26,60,0.92)', color:'#fff', fontSize:10, lineHeight:1.5,
