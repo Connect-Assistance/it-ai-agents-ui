@@ -316,6 +316,10 @@ function ContactHeatmap({ agentId, selectedDate }) {
     setMonth(d.getMonth())
   }, [selectedDate])
 
+  // Selected day of week (0=Mon..6=Sun)
+  const selDow = (() => { const d = new Date(selectedDate || today()); let dow = d.getDay()-1; return dow<0?6:dow })()
+  const selInMonth = selD.getFullYear()===year && selD.getMonth()===month
+
   useEffect(() => {
     const from = `${year}-${String(month+1).padStart(2,'0')}-01`
     const last = new Date(year, month+1, 0)
@@ -342,13 +346,13 @@ function ContactHeatmap({ agentId, selectedDate }) {
 
   const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
 
-  const selStyle = { background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-primary)', padding:'3px 6px', cursor:'pointer', outline:'none' }
+  const selStyle = { background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-primary)', padding:'2px 5px', cursor:'pointer', outline:'none' }
 
   function cellColor(cell) {
-    if (!cell || cell.total===0) return 'var(--surface-1)'
+    if (!cell || cell.total===0) return 'rgba(0,0,0,0.03)'
     const rate = cell.answered / cell.total
     const intensity = Math.min(cell.total / maxTotal, 1)
-    const alpha = 0.15 + intensity * 0.55
+    const alpha = 0.18 + intensity * 0.55
     if (rate >= 0.7) return `rgba(22,163,106,${alpha})`
     if (rate >= 0.4) return `rgba(217,119,6,${alpha})`
     return `rgba(220,38,38,${alpha})`
@@ -357,9 +361,9 @@ function ContactHeatmap({ agentId, selectedDate }) {
   return (
     <div>
       {/* Header con dropdowns */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
         <p style={{ fontSize:11, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Contactabilidad por horario</p>
-        <div style={{ display:'flex', alignItems:'center', gap:5 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:4 }}>
           <select value={month} onChange={e => setMonth(Number(e.target.value))} style={selStyle}>
             {MONTHS.map((m,i) => {
               const disabled = year===now.getFullYear() && i > now.getMonth()
@@ -373,33 +377,35 @@ function ContactHeatmap({ agentId, selectedDate }) {
       </div>
 
       {!grid ? (
-        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.5rem 0' }}>Cargando...</p>
+        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.3rem 0' }}>Cargando...</p>
       ) : (
         <div style={{ position:'relative' }}>
           {/* Horas header */}
-          <div style={{ display:'grid', gridTemplateColumns:'26px repeat(24,1fr)', gap:1.5 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1 }}>
             <div />
             {HOURS.map(h => (
               <div key={h} style={{ fontSize:7, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
-                {h%2===0 ? `${h}` : ''}
+                {h%3===0 ? h : ''}
               </div>
             ))}
           </div>
 
           {/* Grid */}
-          {DAY_LABELS.map((day, di) => (
-            <div key={day} style={{ display:'grid', gridTemplateColumns:'26px repeat(24,1fr)', gap:1.5, marginTop:1.5 }}>
-              <span style={{ fontSize:8, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
-              {HOURS.map(h => {
-                const cell = grid[di][h]
-                const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
-                return (
-                  <div
-                    key={h}
-                    onMouseEnter={() => setHoveredCell({d:di,h})}
-                    onMouseLeave={() => setHoveredCell(null)}
-                    style={{
-                      height:16, borderRadius:2,
+          {DAY_LABELS.map((day, di) => {
+            const isSelRow = selInMonth && di === selDow
+            return (
+              <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, marginTop:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, padding: '1px 0' }}>
+                <span style={{ fontSize:8, color: isSelRow ? 'var(--text-accent)' : 'var(--text-muted)', fontWeight: isSelRow ? 600 : 400, display:'flex', alignItems:'center' }}>{day}</span>
+                {HOURS.map(h => {
+                  const cell = grid[di][h]
+                  const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
+                  return (
+                    <div
+                      key={h}
+                      onMouseEnter={() => setHoveredCell({d:di,h})}
+                      onMouseLeave={() => setHoveredCell(null)}
+                      style={{
+                        height:14, borderRadius:2,
                       background: cellColor(cell),
                       cursor: cell.total>0 ? 'pointer' : 'default',
                       outline: isHovered && cell.total>0 ? '1.5px solid var(--text-accent)' : 'none',
@@ -409,7 +415,8 @@ function ContactHeatmap({ agentId, selectedDate }) {
                 )
               })}
             </div>
-          ))}
+            )
+          })}
 
           {/* Tooltip flotante */}
           {hoveredCell && grid[hoveredCell.d][hoveredCell.h].total > 0 && (
@@ -425,11 +432,11 @@ function ContactHeatmap({ agentId, selectedDate }) {
           )}
 
           {/* Leyenda */}
-          <div style={{ display:'flex', gap:8, marginTop:5, justifyContent:'center' }}>
-            {[{label:'≥70%',color:'rgba(22,163,106,0.5)'},{label:'40-69%',color:'rgba(217,119,6,0.45)'},{label:'<40%',color:'rgba(220,38,38,0.4)'},{label:'—',color:'var(--surface-1)'}].map(l => (
-              <div key={l.label} style={{ display:'flex', alignItems:'center', gap:3 }}>
-                <div style={{ width:7, height:7, borderRadius:2, background:l.color }} />
-                <span style={{ fontSize:8, color:'var(--text-muted)' }}>{l.label}</span>
+          <div style={{ display:'flex', gap:8, marginTop:4, justifyContent:'center' }}>
+            {[{label:'≥70%',color:'rgba(22,163,106,0.5)'},{label:'40-69%',color:'rgba(217,119,6,0.45)'},{label:'<40%',color:'rgba(220,38,38,0.4)'},{label:'—',color:'rgba(0,0,0,0.03)'}].map(l => (
+              <div key={l.label} style={{ display:'flex', alignItems:'center', gap:2 }}>
+                <div style={{ width:7, height:7, borderRadius:1.5, background:l.color }} />
+                <span style={{ fontSize:7, color:'var(--text-muted)' }}>{l.label}</span>
               </div>
             ))}
           </div>
@@ -807,7 +814,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <Card>
+        <Card style={{ padding:'10px 12px' }}>
           <ContactHeatmap agentId={AGENT_ID} selectedDate={selectedDate} />
         </Card>
       </div>
