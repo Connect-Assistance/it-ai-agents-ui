@@ -441,24 +441,25 @@ export default function Dashboard() {
   const [loading,     setLoading]     = useState(true)
   const [lastRefresh, setLastRefresh] = useState(null)
   const [outcomeFilter, setOutcomeFilter] = useState(null)
+  const [selectedDate, setSelectedDate] = useState(today())
 
-  const fetchData = () => {
-    const t = today()
+  const fetchData = (date) => {
+    const t = date || selectedDate
     getMetrics({ agent_id:AGENT_ID, period:'daily', from:t, to:t })
       .then(res => {
         setSummary(res.summary); setExtended(res.extended_summary||null)
         setAgent(res.agent); setLastRefresh(new Date())
       }).catch(console.error).finally(() => setLoading(false))
     const d7 = new Date(); d7.setDate(d7.getDate()-6)
-    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d7.toISOString().slice(0,10), to:t })
+    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d7.toISOString().slice(0,10), to:today() })
       .then(res => setWeekMetrics(res.metrics||[])).catch(console.error)
     const d30 = new Date(); d30.setDate(d30.getDate()-29)
-    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d30.toISOString().slice(0,10), to:t })
+    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d30.toISOString().slice(0,10), to:today() })
       .then(res => setMonthMetrics(res.metrics||[])).catch(console.error)
     getElevenLabsUsage().then(setUsage).catch(console.error)
   }
 
-  useEffect(() => { fetchData(); const i=setInterval(fetchData,10000); return ()=>clearInterval(i) }, [])
+  useEffect(() => { fetchData(selectedDate); const i=setInterval(()=>fetchData(selectedDate),10000); return ()=>clearInterval(i) }, [selectedDate])
 
   const s = summary||{}, ex = extended||{}, total = s.total_calls||0
 
@@ -609,14 +610,38 @@ export default function Dashboard() {
         <div>
           <h1 style={{ fontSize:17, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Dashboard</h1>
           <p style={{ fontSize:11, color:'var(--text-muted)', marginTop:3 }}>
-            {agent?`${agent.name} — ${agent.client}, ${agent.country}`:'—'} · Hoy {today()}
+            {agent?`${agent.name} — ${agent.client}, ${agent.country}`:'—'}
           </p>
         </div>
-        {lastRefresh && (
-          <span style={{ fontSize:10, color:'var(--text-muted)' }}>
-            Actualizado {lastRefresh.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
-          </span>
-        )}
+        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+          <button
+            onClick={() => { const d=new Date(selectedDate); d.setDate(d.getDate()-1); setSelectedDate(d.toISOString().slice(0,10)) }}
+            style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:'var(--text-muted)', padding:'2px 5px' }}
+          >‹</button>
+          <input
+            type="date"
+            value={selectedDate}
+            max={today()}
+            onChange={e => setSelectedDate(e.target.value)}
+            style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:6, fontSize:11, color:'var(--text-primary)', padding:'4px 8px', cursor:'pointer', outline:'none' }}
+          />
+          <button
+            onClick={() => { if(selectedDate<today()){const d=new Date(selectedDate); d.setDate(d.getDate()+1); setSelectedDate(d.toISOString().slice(0,10))} }}
+            disabled={selectedDate>=today()}
+            style={{ background:'none', border:'none', cursor:selectedDate>=today()?'default':'pointer', fontSize:14, color:selectedDate>=today()?'var(--border)':'var(--text-muted)', padding:'2px 5px' }}
+          >›</button>
+          {selectedDate !== today() && (
+            <button
+              onClick={() => setSelectedDate(today())}
+              style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-accent)', padding:'3px 8px', cursor:'pointer', fontWeight:500 }}
+            >Hoy</button>
+          )}
+          {lastRefresh && (
+            <span style={{ fontSize:10, color:'var(--text-muted)', marginLeft:4 }}>
+              {lastRefresh.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Fila 1 — 4 stat cards operacionales */}
@@ -660,7 +685,7 @@ export default function Dashboard() {
       {/* Fila 3 — análisis: 4fr embudo | 5fr outcomes mes | 3fr insights */}
       <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 5fr 3fr', gap:9, marginBottom:9 }}>
         <Card>
-          <CardTitle>Embudo de outcomes — hoy</CardTitle>
+          <CardTitle>Embudo de outcomes{selectedDate===today()?' — hoy':''}</CardTitle>
           <FRow label="Realizadas"          value={total}                        total={total} color="var(--border-stronger)" />
           <FRow label="Contestadas"          value={s.answered||0}                total={total} color="#378ADD" />
           <FRow label="↳ Confirmadas"       value={s.confirmed||0}               total={total} color="#16a34a" />
