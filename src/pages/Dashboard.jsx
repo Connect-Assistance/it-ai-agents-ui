@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { getMetrics, getElevenLabsUsage, getConversations } from '../lib/api'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
@@ -214,6 +214,175 @@ function Insight({ icon, text, type, last }) {
       <i className={`ti ti-${icon}`} style={{ fontSize:12, color:c, flexShrink:0, marginTop:2 }} aria-hidden="true" />
       <p style={{ fontSize:11, color:'var(--text-primary)', lineHeight:1.55 }}
          dangerouslySetInnerHTML={{ __html:text }} />
+    </div>
+  )
+}
+
+// ── AI Chat Widget ──────────────────────────────────────────────────────────
+function AIChatWidget({ summary, extended, total, monthMetrics, agent, selectedDate, dateEnd }) {
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const bodyRef = useRef(null)
+
+  const s = summary || {}, ex = extended || {}
+
+  const buildContext = () => {
+    const range = dateEnd && dateEnd !== selectedDate ? `${selectedDate} a ${dateEnd}` : selectedDate
+    return `Eres un analista de datos del dashboard del agente voicebot "${agent?.name||'Antonio'}" de ${agent?.client||'MMM Home Services'}, ${agent?.country||'Puerto Rico'}.
+
+REGLAS ESTRICTAS:
+- SOLO responde preguntas sobre los datos del dashboard que te doy abajo.
+- Si preguntan algo fuera de estos datos (clima, noticias, código, opiniones, etc), responde: "Solo puedo analizar los datos de este dashboard."
+- Responde en español, corto y directo (máximo 3 oraciones).
+- Usa negritas para cifras clave.
+- No inventes datos que no estén en el contexto.
+
+DATOS DEL PERÍODO: ${range}
+Total llamadas: ${total}
+Contestadas: ${s.answered||0} (${total>0?pct(s.answered||0,total):0}%)
+Confirmadas: ${s.confirmed||0}
+Canceladas: ${s.cancelled||0}
+Reagendadas: ${s.rescheduled||0}
+Sin interacción: ${s.no_response||0}
+No contestaron: ${(total||0)-(s.answered||0)}
+Sin respuesta: ${s.no_answer||0}
+Buzón de voz: ${s.voicemail||0}
+Fallidas: ${s.failed||0}
+N° equivocado: ${s.wrong_number||0} (${s.wrong_number_rate||0}%)
+FCR con IA: ${(s.answered||0)>0?pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0):0}%
+Duración promedio: ${s.avg_duration_secs||0}s
+Turnos promedio al cierre: ${ex.avg_turns_to_resolution||'N/A'}
+Tool execution rate: ${ex.tool_execution_rate||'N/A'}%
+
+ÚLTIMOS 7 DÍAS (métricas diarias):
+${(monthMetrics||[]).slice(-7).map(m => `${m.date}: ${m.total_calls||0} llamadas, ${m.answered||0} contestadas, ${m.confirmed||0} conf, ${m.cancelled||0} canc`).join('\n')}`
+  }
+
+  const send = async (text) => {
+    if (!text.trim()) return
+    const userMsg = { role: 'user', content: text.trim() }
+    const newMsgs = [...messages, userMsg]
+    setMessages(newMsgs)
+    setInput('')
+    setLoading(true)
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 300,
+          system: buildContext(),
+          messages: newMsgs.map(m => ({ role: m.role, content: m.content })),
+        }),
+      })
+      const data = await res.json()
+      const reply = data.content?.find(b => b.type === 'text')?.text || 'Sin respuesta.'
+      setMessages([...newMsgs, { role: 'assistant', content: reply }])
+    } catch {
+      setMessages([...newMsgs, { role: 'assistant', content: 'Error al consultar. Intenta de nuevo.' }])
+    }
+    setLoading(false)
+  }
+
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight }, [messages, loading])
+
+  // Dynamic suggestion chips based on data
+  const chips = []
+  if (total > 0) chips.push('Resumen del día')
+  if ((s.cancelled||0) > 0) chips.push('¿Por qué cancelan?')
+  chips.push('Mejor horario')
+  if ((s.no_response||0) > 3) chips.push('Sin interacción')
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
+      {/* Header */}
+      <div style={{ padding:'8px 12px', borderBottom:'0.5px solid var(--border)', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+          <div style={{ width:18, height:18, borderRadius:'50%', background:'var(--bg-accent)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <span style={{ fontSize:9, color:'var(--text-accent)' }}>✦</span>
+          </div>
+          <span style={{ fontSize:11, fontWeight:500, color:'var(--text-primary)' }}>Análisis AI</span>
+          <span style={{ fontSize:8, color:'var(--text-muted)', background:'var(--surface-1)', padding:'1px 5px', borderRadius:6 }}>beta</span>
+        </div>
+        {messages.length > 0 && (
+          <button onClick={() => setMessages([])} style={{ background:'none', border:'none', cursor:'pointer', fontSize:11, color:'var(--text-muted)', padding:'2px 4px' }} title="Limpiar">✕</button>
+        )}
+      </div>
+
+      {/* Messages */}
+      <div ref={bodyRef} style={{ flex:1, padding:'8px 10px', overflowY:'auto', fontSize:11, lineHeight:1.55 }}>
+        {messages.length === 0 && (
+          <div style={{ textAlign:'center', padding:'12px 0' }}>
+            <p style={{ fontSize:11, color:'var(--text-muted)', marginBottom:8 }}>Preguntá sobre los datos del dashboard</p>
+            <div style={{ display:'flex', gap:4, flexWrap:'wrap', justifyContent:'center' }}>
+              {chips.map(c => (
+                <button key={c} onClick={() => send(c)} style={{ fontSize:9, background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:10, padding:'3px 8px', color:'var(--text-secondary)', cursor:'pointer' }}>{c}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {messages.map((m, i) => (
+          <div key={i} style={{ display:'flex', justifyContent: m.role==='user'?'flex-end':'flex-start', marginBottom:6, gap:4 }}>
+            {m.role==='assistant' && (
+              <div style={{ width:14, height:14, borderRadius:'50%', background:'var(--surface-1)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, marginTop:2 }}>
+                <span style={{ fontSize:7, color:'var(--text-accent)' }}>✦</span>
+              </div>
+            )}
+            <div style={{
+              background: m.role==='user' ? 'var(--bg-accent)' : 'var(--surface-1)',
+              borderRadius: m.role==='user' ? '8px 8px 2px 8px' : '2px 8px 8px 8px',
+              padding:'5px 9px', maxWidth:'85%',
+              color: m.role==='user' ? 'var(--text-accent)' : 'var(--text-primary)',
+            }} dangerouslySetInnerHTML={{ __html: m.content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
+          </div>
+        ))}
+
+        {loading && (
+          <div style={{ display:'flex', gap:4, alignItems:'center', padding:'4px 0' }}>
+            <div style={{ width:14, height:14, borderRadius:'50%', background:'var(--surface-1)', display:'flex', alignItems:'center', justifyContent:'center' }}>
+              <span style={{ fontSize:7, color:'var(--text-accent)' }}>✦</span>
+            </div>
+            <div style={{ display:'flex', gap:3 }}>
+              <div style={{ width:4, height:4, borderRadius:'50%', background:'var(--text-muted)', animation:'chat-dot 1s infinite' }} />
+              <div style={{ width:4, height:4, borderRadius:'50%', background:'var(--text-muted)', animation:'chat-dot 1s 0.2s infinite' }} />
+              <div style={{ width:4, height:4, borderRadius:'50%', background:'var(--text-muted)', animation:'chat-dot 1s 0.4s infinite' }} />
+            </div>
+            <style>{`@keyframes chat-dot{0%,80%{opacity:0.3}40%{opacity:1}}`}</style>
+          </div>
+        )}
+
+        {messages.length > 0 && !loading && (
+          <div style={{ display:'flex', gap:4, flexWrap:'wrap', marginTop:4, paddingLeft:18 }}>
+            {chips.slice(0,3).map(c => (
+              <button key={c} onClick={() => send(c)} style={{ fontSize:8, background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:8, padding:'2px 7px', color:'var(--text-secondary)', cursor:'pointer' }}>{c}</button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Input */}
+      <div style={{ padding:'6px 8px', borderTop:'0.5px solid var(--border)', display:'flex', gap:5, alignItems:'center' }}>
+        <input
+          type="text"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key==='Enter' && !loading && send(input)}
+          placeholder="Preguntá sobre los datos..."
+          disabled={loading}
+          style={{ flex:1, fontSize:10, padding:'5px 8px', background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:6, outline:'none', color:'var(--text-primary)' }}
+        />
+        <button
+          onClick={() => send(input)}
+          disabled={loading || !input.trim()}
+          style={{ width:22, height:22, borderRadius:'50%', background: input.trim() ? 'var(--fill-accent, #2563eb)' : 'var(--surface-1)', border:'none', cursor: input.trim()?'pointer':'default', display:'flex', alignItems:'center', justifyContent:'center', transition:'background 0.15s' }}
+        >
+          <span style={{ fontSize:10, color: input.trim() ? '#fff' : 'var(--text-muted)', lineHeight:1 }}>↑</span>
+        </button>
+      </div>
     </div>
   )
 }
@@ -777,68 +946,11 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Fila 4 — volumen + heatmap */}
+      {/* Fila 4 — AI chat + heatmap */}
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>
-        <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
-          <Card>
-            <CardTitle>Volumen — últimos 7 días</CardTitle>
-            {days.every(d=>d.calls===0) ? (
-              <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={100}>
-                <BarChart data={days} barSize={20}>
-                  <XAxis dataKey="date" tick={{ fontSize:10, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fontSize:10, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={18} allowDecimals={false} />
-                  <Tooltip contentStyle={{ fontSize:11, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={false} formatter={v=>[v,'Llamadas']} />
-                  <Bar dataKey="calls" radius={[3,3,0,0]} fill="var(--text-muted)" />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </Card>
-
-          <Card>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-              <CardTitle style={{ margin:0 }}>ElevenLabs · {el?.tier||'—'}</CardTitle>
-              {el && <span style={{ fontSize:10, fontWeight:600, color:elTC }}>{elLabel}</span>}
-            </div>
-            {el ? (
-              <>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:7 }}>
-                  <div>
-                    <span style={{ fontSize:20, fontWeight:500, color:'var(--text-primary)' }}>
-                      {el.character_count>=1000?`${Math.round(el.character_count/1000)}K`:el.character_count}
-                    </span>
-                    <span style={{ fontSize:11, color:'var(--text-muted)', marginLeft:4 }}>
-                      / {el.character_limit>=1000?`${Math.round(el.character_limit/1000)}K`:el.character_limit} créditos
-                    </span>
-                  </div>
-                  <span style={{ fontSize:11, fontWeight:500, color:elTC }}>{elPct}%</span>
-                </div>
-                <div style={{ background:'var(--surface-1)', borderRadius:4, height:5, overflow:'hidden', marginBottom:8 }}>
-                  <div style={{ width:`${Math.min(elPct,100)}%`, height:5, background:elColor, borderRadius:4 }} />
-                </div>
-                <div style={{ display:'flex', justifyContent:'space-between', fontSize:11 }}>
-                  <span style={{ color:'var(--text-muted)' }}>Reset {el.days_until_reset!=null?`en ${el.days_until_reset}d`:''}</span>
-                  {elPct>=80 && <span style={{ color:'var(--text-danger)', fontWeight:500 }}>⚠ Considera upgrade</span>}
-                </div>
-                {usage?.usage_by_product?.breakdown && (
-                  <div style={{ borderTop:'0.5px solid var(--border)', paddingTop:8, marginTop:8 }}>
-                    {Object.entries(usage.usage_by_product.breakdown)
-                      .map(([k,v])=>({ k, t:(v||[]).reduce((a,n)=>a+(n||0),0) }))
-                      .filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,3)
-                      .map(({k,t})=>(
-                        <div key={k} style={{ display:'flex', justifyContent:'space-between', fontSize:10, color:'var(--text-muted)', marginBottom:3 }}>
-                          <span>{{ conversational_ai:'Conversational AI', text_to_speech:'TTS', speech_to_text:'STT'}[k]||k}</span>
-                          <span style={{ fontWeight:500, color:'var(--text-secondary)' }}>{t>=1000?`${Math.round(t/1000)}K`:t}</span>
-                        </div>
-                      ))
-                    }
-                  </div>
-                )}
-              </>
-            ) : <p style={{ fontSize:11, color:'var(--text-muted)' }}>Cargando...</p>}
-          </Card>
-        </div>
+        <Card style={{ padding:0, overflow:'hidden', display:'flex', flexDirection:'column', minHeight:280 }}>
+          <AIChatWidget summary={summary} extended={extended} total={total} monthMetrics={monthMetrics} agent={agent} selectedDate={selectedDate} dateEnd={dateEnd} />
+        </Card>
 
         <Card style={{ padding:'10px 12px', display:'flex', flexDirection:'column' }}>
           <ContactHeatmap agentId={AGENT_ID} dateFrom={selectedDate} dateTo={dateEnd || selectedDate} />
