@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getMetrics, getElevenLabsUsage, getConversations } from '../lib/api'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { getMetrics, getElevenLabsUsage } from '../lib/api'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 
@@ -14,8 +14,7 @@ function pct(n, t) { return t ? Math.round((n/t)*100) : 0 }
 function f1(n) { return n == null ? '—' : Number.isInteger(n) ? String(n) : n.toFixed(1) }
 
 // ── Card ──────────────────────────────────────────────────────────────────────
-function Card({ children, style, tooltip }) {
-  const [showTip, setShowTip] = useState(false)
+function Card({ children, style }) {
   return (
     <div style={{
       background: 'var(--surface-2)',
@@ -23,25 +22,8 @@ function Card({ children, style, tooltip }) {
       borderRadius: 10,
       padding: '14px 16px',
       boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
-      position: 'relative',
       ...style
     }}>
-      {tooltip && (
-        <button
-          onClick={() => setShowTip(t => !t)}
-          onBlur={() => setShowTip(false)}
-          style={{ position:'absolute', top:10, right:12, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:13, color:'var(--text-muted)', lineHeight:1, opacity:0.45, zIndex:10 }}
-          aria-label="Info"
-        >ⓘ</button>
-      )}
-      {showTip && tooltip && (
-        <div style={{
-          position:'absolute', top:30, right:8, zIndex:300,
-          background:'rgba(0,0,0,0.82)', color:'#fff', fontSize:10, lineHeight:1.45,
-          padding:'7px 10px', borderRadius:7, maxWidth:220,
-          boxShadow:'0 4px 16px rgba(0,0,0,0.18)',
-        }}>{tooltip}</div>
-      )}
       {children}
     </div>
   )
@@ -56,8 +38,7 @@ function CardTitle({ children }) {
   )
 }
 
-function StatCard({ label, value, sub, color, tooltip }) {
-  const [showTip, setShowTip] = useState(false)
+function StatCard({ label, value, sub, color }) {
   return (
     <div style={{
       background: 'var(--surface-2)',
@@ -65,24 +46,7 @@ function StatCard({ label, value, sub, color, tooltip }) {
       borderRadius: 10,
       padding: '13px 14px',
       boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
-      position: 'relative',
     }}>
-      {tooltip && (
-        <button
-          onClick={() => setShowTip(t => !t)}
-          onBlur={() => setShowTip(false)}
-          style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:13, color:'var(--text-muted)', lineHeight:1, opacity:0.45 }}
-          aria-label="Info"
-        >ⓘ</button>
-      )}
-      {showTip && tooltip && (
-        <div style={{
-          position:'absolute', top:28, right:6, zIndex:300,
-          background:'rgba(0,0,0,0.82)', color:'#fff', fontSize:10, lineHeight:1.45,
-          padding:'7px 10px', borderRadius:7, maxWidth:200,
-          boxShadow:'0 4px 16px rgba(0,0,0,0.18)',
-        }}>{tooltip}</div>
-      )}
       <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 5 }}>{label}</p>
       <p style={{ fontSize: 22, fontWeight: 500, lineHeight: 1, color: color || 'var(--text-primary)' }}>{value ?? '—'}</p>
       {sub && <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 4 }}>{sub}</p>}
@@ -90,9 +54,8 @@ function StatCard({ label, value, sub, color, tooltip }) {
   )
 }
 
-function ContestadasCard({ value, sub, color, s, total, tooltip }) {
+function ContestadasCard({ value, sub, color, s, total }) {
   const [open, setOpen] = useState(false)
-  const [showTip, setShowTip] = useState(false)
 
   const rows = [
     { label: '↳ Confirmadas',     value: s.confirmed||0,   color: '#16a34a' },
@@ -108,22 +71,6 @@ function ContestadasCard({ value, sub, color, s, total, tooltip }) {
         background: 'var(--surface-2)', border: 'none', borderRadius: 10,
         padding: '13px 14px', boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
       }}>
-        {tooltip && (
-          <button
-            onClick={() => setShowTip(t => !t)}
-            onBlur={() => setShowTip(false)}
-            style={{ position:'absolute', top:8, right:10, background:'none', border:'none', cursor:'pointer', padding:0, fontSize:13, color:'var(--text-muted)', lineHeight:1, opacity:0.45, zIndex:10 }}
-            aria-label="Info"
-          >ⓘ</button>
-        )}
-        {showTip && tooltip && (
-          <div style={{
-            position:'absolute', top:28, right:6, zIndex:300,
-            background:'rgba(0,0,0,0.82)', color:'#fff', fontSize:10, lineHeight:1.45,
-            padding:'7px 10px', borderRadius:7, maxWidth:200,
-            boxShadow:'0 4px 16px rgba(0,0,0,0.18)',
-          }}>{tooltip}</div>
-        )}
         <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 5 }}>Contestadas</p>
         <p style={{ fontSize: 22, fontWeight: 500, lineHeight: 1, color: color || 'var(--text-primary)' }}>{value ?? '—'}</p>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginTop: 4 }}>
@@ -141,9 +88,9 @@ function ContestadasCard({ value, sub, color, s, total, tooltip }) {
       {open && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, zIndex: 200,
-          background: 'rgba(255,255,255,0.40)',
-          backdropFilter: 'blur(28px)',
-          WebkitBackdropFilter: 'blur(28px)',
+          background: 'rgba(255,255,255,0.55)',
+          backdropFilter: 'blur(24px)',
+          WebkitBackdropFilter: 'blur(24px)',
           border: '0.5px solid rgba(0,0,0,0.06)',
           borderRadius: 10,
           boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
@@ -218,250 +165,37 @@ function Insight({ icon, text, type, last }) {
   )
 }
 
-// ── Outcomes chart con leyenda clickeable ────────────────────────────────────
-const OUTCOME_KEYS = [
-  { key:'Confirmadas', color:'#16a34a' },
-  { key:'Canceladas', color:'#dc2626' },
-  { key:'Reagendadas', color:'#d97706' },
-  { key:'Sin interacción', color:'#9ca3af' },
-  { key:'No contestaron', color:'#d1d5db' },
-]
-
-function OutcomesChart({ monthDays, active, onToggle }) {
-  const isEmpty = monthDays.every(d => OUTCOME_KEYS.reduce((s,k) => s + (d[k.key]||0), 0) === 0)
-
-  return (
-    <div>
-      <CardTitle>Outcomes — mes</CardTitle>
-      {isEmpty ? (
-        <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
-      ) : (
-        <>
-          <ResponsiveContainer width="100%" height={190}>
-            <BarChart data={monthDays} barSize={active ? 14 : 10} margin={{ top:4, right:4, bottom:0, left:-4 }}>
-              <XAxis dataKey="date" tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} interval={4} />
-              <YAxis tick={{ fontSize:9, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={24} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{ fontSize:11, border:'none', borderRadius:8, background:'rgba(12,26,60,0.92)', color:'#fff', boxShadow:'0 4px 16px rgba(0,0,0,0.18)', padding:'8px 12px' }}
-                itemStyle={{ color:'#fff', fontSize:10, padding:'1px 0' }}
-                labelStyle={{ color:'rgba(255,255,255,0.7)', fontSize:10, marginBottom:4, fontWeight:600 }}
-                cursor={{ fill:'rgba(55,138,221,0.10)', radius:3 }}
-                labelFormatter={l => `Día ${l}`}
-              />
-              {OUTCOME_KEYS.map((o, i) => {
-                if (active && active !== o.key) return null
-                return (
-                  <Bar
-                    key={o.key}
-                    dataKey={o.key}
-                    stackId={active ? undefined : 'a'}
-                    fill={o.color}
-                    radius={active || i === OUTCOME_KEYS.length-1 ? [2,2,0,0] : [0,0,0,0]}
-                  />
-                )
-              })}
-            </BarChart>
-          </ResponsiveContainer>
-
-          {/* Leyenda clickeable */}
-          <div style={{ display:'flex', gap:6, marginTop:6, flexWrap:'wrap', justifyContent:'center' }}>
-            {OUTCOME_KEYS.map(o => {
-              const isActive = !active || active === o.key
-              return (
-                <button
-                  key={o.key}
-                  onClick={() => onToggle(o.key)}
-                  style={{
-                    display:'flex', alignItems:'center', gap:4,
-                    background: active === o.key ? 'rgba(0,0,0,0.06)' : 'none',
-                    border: 'none', borderRadius: 4, padding:'2px 6px',
-                    cursor:'pointer', opacity: isActive ? 1 : 0.35,
-                    transition: 'opacity 0.15s, background 0.15s',
-                  }}
-                >
-                  <div style={{ width:8, height:8, borderRadius:'50%', background:o.color }} />
-                  <span style={{ fontSize:9, color:'var(--text-primary)' }}>{o.key}</span>
-                </button>
-              )
-            })}
-            {active && (
-              <button
-                onClick={() => onToggle(null)}
-                style={{ fontSize:9, color:'var(--text-accent)', background:'none', border:'none', cursor:'pointer', padding:'2px 6px', textDecoration:'underline', textDecorationStyle:'dotted' }}
-              >ver todos</button>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
-
-// ── Heatmap de contactabilidad ──────────────────────────────────────────────
-const HOURS = Array.from({length:24},(_,i)=>i)
-const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
-
-function ContactHeatmap({ agentId }) {
-  const now = new Date()
-  const [year, setYear] = useState(now.getFullYear())
-  const [month, setMonth] = useState(now.getMonth())
-  const [grid, setGrid] = useState(null)
-  const [hoveredCell, setHoveredCell] = useState(null)
-
-  useEffect(() => {
-    const from = `${year}-${String(month+1).padStart(2,'0')}-01`
-    const last = new Date(year, month+1, 0)
-    const to = `${year}-${String(month+1).padStart(2,'0')}-${String(last.getDate()).padStart(2,'0')}`
-    getConversations({ agent_id: agentId, from, to, limit: 5000 })
-      .then(res => {
-        const rows = res.conversations || res || []
-        const g = DAY_LABELS.map(() => HOURS.map(() => ({ total:0, answered:0 })))
-        rows.forEach(c => {
-          const d = new Date(c.started_at || c.created_at)
-          if (isNaN(d)) return
-          let dow = d.getDay() - 1; if (dow < 0) dow = 6
-          const h = d.getHours()
-          g[dow][h].total++
-          if (c.outcome && !['no_answer','failed','voicemail'].includes(c.outcome)) g[dow][h].answered++
-        })
-        setGrid(g)
-      }).catch(() => setGrid(null))
-  }, [agentId, year, month])
-
-  const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
-  const years = []
-  for (let y = now.getFullYear(); y >= now.getFullYear()-2; y--) years.push(y)
-
-  const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
-
-  const selStyle = { background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-primary)', padding:'3px 6px', cursor:'pointer', outline:'none' }
-
-  function cellColor(cell) {
-    if (!cell || cell.total===0) return 'var(--surface-1)'
-    const rate = cell.answered / cell.total
-    const intensity = Math.min(cell.total / maxTotal, 1)
-    const alpha = 0.15 + intensity * 0.55
-    if (rate >= 0.7) return `rgba(22,163,106,${alpha})`
-    if (rate >= 0.4) return `rgba(217,119,6,${alpha})`
-    return `rgba(220,38,38,${alpha})`
-  }
-
-  return (
-    <div>
-      {/* Header con dropdowns */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
-        <p style={{ fontSize:11, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Contactabilidad por horario</p>
-        <div style={{ display:'flex', alignItems:'center', gap:5 }}>
-          <select value={month} onChange={e => setMonth(Number(e.target.value))} style={selStyle}>
-            {MONTHS.map((m,i) => {
-              const disabled = year===now.getFullYear() && i > now.getMonth()
-              return <option key={i} value={i} disabled={disabled}>{m}</option>
-            })}
-          </select>
-          <select value={year} onChange={e => { setYear(Number(e.target.value)); if (Number(e.target.value)===now.getFullYear() && month>now.getMonth()) setMonth(now.getMonth()) }} style={selStyle}>
-            {years.map(y => <option key={y} value={y}>{y}</option>)}
-          </select>
-        </div>
-      </div>
-
-      {!grid ? (
-        <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.8rem 0' }}>Cargando...</p>
-      ) : (
-        <div style={{ position:'relative' }}>
-          {/* Horas header */}
-          <div style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:2 }}>
-            <div />
-            {HOURS.map(h => (
-              <div key={h} style={{ fontSize:8, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
-                {h%2===0 ? `${h}` : ''}
-              </div>
-            ))}
-          </div>
-
-          {/* Grid */}
-          {DAY_LABELS.map((day, di) => (
-            <div key={day} style={{ display:'grid', gridTemplateColumns:'28px repeat(24,1fr)', gap:2, marginTop:2 }}>
-              <span style={{ fontSize:9, color:'var(--text-muted)', display:'flex', alignItems:'center' }}>{day}</span>
-              {HOURS.map(h => {
-                const cell = grid[di][h]
-                const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
-                return (
-                  <div
-                    key={h}
-                    onMouseEnter={() => setHoveredCell({d:di,h})}
-                    onMouseLeave={() => setHoveredCell(null)}
-                    style={{
-                      height:20, borderRadius:3,
-                      background: cellColor(cell),
-                      cursor: cell.total>0 ? 'pointer' : 'default',
-                      outline: isHovered && cell.total>0 ? '1.5px solid var(--text-accent)' : 'none',
-                      transition: 'outline 0.1s',
-                    }}
-                  />
-                )
-              })}
-            </div>
-          ))}
-
-          {/* Tooltip flotante */}
-          {hoveredCell && grid[hoveredCell.d][hoveredCell.h].total > 0 && (
-            <div style={{
-              position:'absolute', bottom:'calc(100% + 4px)', left:'50%', transform:'translateX(-50%)',
-              background:'rgba(12,26,60,0.92)', color:'#fff', fontSize:10, lineHeight:1.5,
-              padding:'5px 9px', borderRadius:6, whiteSpace:'nowrap', zIndex:50,
-              boxShadow:'0 4px 12px rgba(0,0,0,0.15)',
-            }}>
-              <strong>{DAY_LABELS[hoveredCell.d]} {hoveredCell.h}:00–{hoveredCell.h}:59</strong><br/>
-              {grid[hoveredCell.d][hoveredCell.h].answered}/{grid[hoveredCell.d][hoveredCell.h].total} contestadas · {Math.round((grid[hoveredCell.d][hoveredCell.h].answered/grid[hoveredCell.d][hoveredCell.h].total)*100)}%
-            </div>
-          )}
-
-          {/* Leyenda */}
-          <div style={{ display:'flex', gap:10, marginTop:6, justifyContent:'center' }}>
-            {[{label:'Alta ≥70%',color:'rgba(22,163,106,0.5)'},{label:'Media 40-69%',color:'rgba(217,119,6,0.45)'},{label:'Baja <40%',color:'rgba(220,38,38,0.4)'},{label:'Sin datos',color:'var(--surface-1)'}].map(l => (
-              <div key={l.label} style={{ display:'flex', alignItems:'center', gap:3 }}>
-                <div style={{ width:8, height:8, borderRadius:2, background:l.color }} />
-                <span style={{ fontSize:8, color:'var(--text-muted)' }}>{l.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
 export default function Dashboard() {
-  const [summary,     setSummary]     = useState(null)
-  const [extended,    setExtended]    = useState(null)
-  const [weekMetrics, setWeekMetrics] = useState([])
-  const [monthMetrics, setMonthMetrics] = useState([])
-  const [agent,       setAgent]       = useState(null)
-  const [usage,       setUsage]       = useState(null)
-  const [loading,     setLoading]     = useState(true)
-  const [lastRefresh, setLastRefresh] = useState(null)
-  const [outcomeFilter, setOutcomeFilter] = useState(null)
-  const [selectedDate, setSelectedDate] = useState(today())
+  const [summary,       setSummary]       = useState(null)
+  const [extended,      setExtended]      = useState(null)
+  const [uniqueSummary, setUniqueSummary] = useState(null)
+  const [uniqueTotal,   setUniqueTotal]   = useState(null)
+  const [uniqueOnly,    setUniqueOnly]    = useState(false)
+  const [weekMetrics,   setWeekMetrics]   = useState([])
+  const [agent,         setAgent]         = useState(null)
+  const [usage,         setUsage]         = useState(null)
+  const [loading,       setLoading]       = useState(true)
+  const [lastRefresh,   setLastRefresh]   = useState(null)
 
-  const fetchData = (date) => {
-    const t = date || selectedDate
+  const fetchData = () => {
+    const t = today()
     getMetrics({ agent_id:AGENT_ID, period:'daily', from:t, to:t })
       .then(res => {
         setSummary(res.summary); setExtended(res.extended_summary||null)
+        setUniqueSummary(res.unique_summary||null); setUniqueTotal(res.unique_total||null)
         setAgent(res.agent); setLastRefresh(new Date())
       }).catch(console.error).finally(() => setLoading(false))
     const d7 = new Date(); d7.setDate(d7.getDate()-6)
-    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d7.toISOString().slice(0,10), to:today() })
+    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d7.toISOString().slice(0,10), to:t })
       .then(res => setWeekMetrics(res.metrics||[])).catch(console.error)
-    const d30 = new Date(); d30.setDate(d30.getDate()-29)
-    getMetrics({ agent_id:AGENT_ID, period:'daily', from:d30.toISOString().slice(0,10), to:today() })
-      .then(res => setMonthMetrics(res.metrics||[])).catch(console.error)
     getElevenLabsUsage().then(setUsage).catch(console.error)
   }
 
-  useEffect(() => { fetchData(selectedDate); const i=setInterval(()=>fetchData(selectedDate),10000); return ()=>clearInterval(i) }, [selectedDate])
+  useEffect(() => { fetchData(); const i=setInterval(fetchData,10000); return ()=>clearInterval(i) }, [])
 
-  const s = summary||{}, ex = extended||{}, total = s.total_calls||0
+  const s     = (uniqueOnly && uniqueSummary) ? uniqueSummary : (summary||{})
+  const ex    = extended||{}
+  const total = uniqueOnly && uniqueTotal ? uniqueTotal : (s.total_calls||0)
 
   const insights = []
   if (total > 0) {
@@ -484,106 +218,6 @@ export default function Dashboard() {
     const d=new Date(); d.setDate(d.getDate()-i)
     const row=weekMetrics.find(m=>m.date===d.toISOString().slice(0,10))
     days.push({ date:['Do','Lu','Ma','Mi','Ju','Vi','Sa'][d.getDay()], calls:row?.total_calls||0 })
-  }
-
-  const monthDays = []
-  for (let i=29;i>=0;i--) {
-    const d=new Date(); d.setDate(d.getDate()-i)
-    const ds=d.toISOString().slice(0,10)
-    const row=monthMetrics.find(m=>m.date===ds)
-    monthDays.push({
-      date: d.getDate().toString(),
-      Confirmadas: row?.confirmed||0,
-      Canceladas: row?.cancelled||0,
-      Reagendadas: row?.rescheduled||0,
-      'Sin interacción': row?.no_response||0,
-      'No contestaron': (row?.total_calls||0)-(row?.answered||0),
-    })
-  }
-
-  // ── Trend insights (últimos 7 días vs 7 anteriores) ───────────────────────
-  const trendInsights = []
-  if (monthMetrics.length >= 7) {
-    const recent = monthMetrics.slice(-7)
-    const prev = monthMetrics.slice(-14, -7)
-    if (prev.length >= 3) {
-      const sum = (arr, k) => arr.reduce((a,m) => a + (m[k]||0), 0)
-      const delta = (curr, prev) => prev > 0 ? Math.round(((curr-prev)/prev)*100) : (curr > 0 ? 100 : 0)
-      const dayNames=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
-
-      // Mapping de filtro a campos de la API
-      const filterMap = {
-        'Confirmadas': 'confirmed',
-        'Canceladas': 'cancelled',
-        'Reagendadas': 'rescheduled',
-        'Sin interacción': 'no_response',
-        'No contestaron': null, // calculated
-      }
-
-      if (!outcomeFilter || outcomeFilter === 'Confirmadas') {
-        const r = sum(recent,'confirmed'), p = sum(prev,'confirmed'), d = delta(r,p)
-        if (Math.abs(d)>=15 && r+p>2)
-          trendInsights.push({ icon:d>0?'trending-up':'trending-down', type:d>0?'ok':'warn',
-            text:`<strong>Confirmadas ${d>0?'+':''}${d}%</strong> vs semana anterior${r>p?' — buen ritmo.':' — revisar flujo del agente.'}` })
-        if (outcomeFilter === 'Confirmadas') {
-          const avg7 = Math.round(r/7)
-          trendInsights.push({ icon:'info-circle', type:'info', text:`Promedio: <strong>${avg7} confirmadas/día</strong> últimos 7 días.` })
-          const dayC=[0,0,0,0,0,0,0]; recent.forEach(m=>{const d=new Date(m.date).getDay(); dayC[d]+=(m.confirmed||0)})
-          let bd=-1,bv=0; dayC.forEach((v,i)=>{if(v>bv){bv=v;bd=i}}); if(bd>=0&&bv>0) trendInsights.push({icon:'calendar',type:'ok',text:`Mejor día para confirmar: <strong>${dayNames[bd]}</strong> (${bv} esta semana).`})
-        }
-      }
-      if (!outcomeFilter || outcomeFilter === 'Canceladas') {
-        const r = sum(recent,'cancelled'), p = sum(prev,'cancelled'), d = delta(r,p)
-        if (Math.abs(d)>=15 && r+p>2)
-          trendInsights.push({ icon:d>0?'trending-up':'trending-down', type:d>0?'warn':'ok',
-            text:`<strong>Canceladas ${d>0?'+':''}${d}%</strong> vs semana anterior${d>0?' — investigar motivo.':' — mejora.'}` })
-        if (outcomeFilter === 'Canceladas') {
-          const avg7 = Math.round(r/7)
-          trendInsights.push({ icon:'info-circle', type:'info', text:`Promedio: <strong>${avg7} canceladas/día</strong> últimos 7 días.` })
-          const rAns=sum(recent,'answered'); if(rAns>0) trendInsights.push({icon:'alert-triangle',type:r/rAns>0.3?'warn':'info', text:`<strong>${pct(r,rAns)}% de contestadas</strong> terminan en cancelación.`})
-        }
-      }
-      if (!outcomeFilter || outcomeFilter === 'Reagendadas') {
-        const r = sum(recent,'rescheduled'), p = sum(prev,'rescheduled'), d = delta(r,p)
-        if (Math.abs(d)>=20 && r+p>1)
-          trendInsights.push({ icon:d>0?'trending-up':'trending-down', type:'info',
-            text:`<strong>Reagendadas ${d>0?'+':''}${d}%</strong> vs semana anterior.` })
-        if (outcomeFilter === 'Reagendadas') {
-          const rAns=sum(recent,'answered'); if(rAns>0) trendInsights.push({icon:'info-circle',type:'info', text:`<strong>${pct(r,rAns)}% de contestadas</strong> piden reagendar.`})
-        }
-      }
-      if (!outcomeFilter || outcomeFilter === 'Sin interacción') {
-        const r = sum(recent,'no_response'), p = sum(prev,'no_response'), d = delta(r,p)
-        if (Math.abs(d)>=20 && r+p>3)
-          trendInsights.push({ icon:'alert-triangle', type:'warn',
-            text:`<strong>Sin interacción ${d>0?'+':''}${d}%</strong> — ${d>0?'posible problema de horario o listado.':'mejora en engagement.'}` })
-        if (outcomeFilter === 'Sin interacción') {
-          const rAns=sum(recent,'answered'); if(rAns>0) trendInsights.push({icon:'info-circle',type:r/rAns>0.4?'warn':'info', text:`<strong>${pct(r,rAns)}% de contestadas</strong> sin interacción — el cliente contesta pero no responde al agente.`})
-          const dayNR=[0,0,0,0,0,0,0]; recent.forEach(m=>{const d=new Date(m.date).getDay(); dayNR[d]+=(m.no_response||0)})
-          let wd=-1,wv=0; dayNR.forEach((v,i)=>{if(v>wv){wv=v;wd=i}}); if(wd>=0&&wv>0) trendInsights.push({icon:'calendar',type:'warn',text:`Peor día: <strong>${dayNames[wd]}</strong> (${wv} sin interacción).`})
-        }
-      }
-      if (!outcomeFilter || outcomeFilter === 'No contestaron') {
-        const rTot=sum(recent,'total_calls'), pTot=sum(prev,'total_calls'), rAns=sum(recent,'answered'), pAns=sum(prev,'answered')
-        const dContact = rTot>0 && pTot>0 ? pct(rAns,rTot) - pct(pAns,pTot) : 0
-        if (Math.abs(dContact)>=8)
-          trendInsights.push({ icon:dContact>0?'phone-check':'phone-off', type:dContact>0?'ok':'warn',
-            text:`<strong>Contactabilidad ${dContact>0?'+':''}${dContact}pp</strong> vs semana anterior.` })
-        if (outcomeFilter === 'No contestaron') {
-          const noAns = rTot-rAns
-          if(rTot>0) trendInsights.push({icon:'info-circle',type:'info', text:`<strong>${pct(noAns,rTot)}% no contestaron</strong> (${noAns} de ${rTot}) últimos 7 días.`})
-        }
-      }
-      // Best/worst day (solo en vista general)
-      if (!outcomeFilter) {
-        const dayTotals=[0,0,0,0,0,0,0], dayAns=[0,0,0,0,0,0,0]
-        recent.forEach(m=>{const d=new Date(m.date).getDay(); dayTotals[d]+=(m.total_calls||0); dayAns[d]+=(m.answered||0)})
-        let bestDay=-1,bestRate=0,worstDay=-1,worstRate=100
-        dayTotals.forEach((t,i)=>{if(t>=3){const r=pct(dayAns[i],t); if(r>bestRate){bestRate=r;bestDay=i} if(r<worstRate){worstRate=r;worstDay=i}}})
-        if(bestDay>=0&&worstDay>=0&&bestDay!==worstDay&&bestRate-worstRate>=15)
-          trendInsights.push({icon:'calendar',type:'info', text:`Mejor día: <strong>${dayNames[bestDay]} (${bestRate}%)</strong> · Peor: <strong>${dayNames[worstDay]} (${worstRate}%)</strong>`})
-      }
-    }
   }
 
   const el = usage?.subscription
@@ -610,35 +244,28 @@ export default function Dashboard() {
         <div>
           <h1 style={{ fontSize:17, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Dashboard</h1>
           <p style={{ fontSize:11, color:'var(--text-muted)', marginTop:3 }}>
-            {agent?`${agent.name} — ${agent.client}, ${agent.country}`:'—'}
+            {agent?`${agent.name} — ${agent.client}, ${agent.country}`:'—'} · Hoy {today()}
           </p>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-          <button
-            onClick={() => { const d=new Date(selectedDate); d.setDate(d.getDate()-1); setSelectedDate(d.toISOString().slice(0,10)) }}
-            style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:'var(--text-muted)', padding:'2px 5px' }}
-          >‹</button>
-          <input
-            type="date"
-            value={selectedDate}
-            max={today()}
-            onChange={e => setSelectedDate(e.target.value)}
-            style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:6, fontSize:11, color:'var(--text-primary)', padding:'4px 8px', cursor:'pointer', outline:'none' }}
-          />
-          <button
-            onClick={() => { if(selectedDate<today()){const d=new Date(selectedDate); d.setDate(d.getDate()+1); setSelectedDate(d.toISOString().slice(0,10))} }}
-            disabled={selectedDate>=today()}
-            style={{ background:'none', border:'none', cursor:selectedDate>=today()?'default':'pointer', fontSize:14, color:selectedDate>=today()?'var(--border)':'var(--text-muted)', padding:'2px 5px' }}
-          >›</button>
-          {selectedDate !== today() && (
-            <button
-              onClick={() => setSelectedDate(today())}
-              style={{ background:'var(--surface-1)', border:'0.5px solid var(--border)', borderRadius:5, fontSize:10, color:'var(--text-accent)', padding:'3px 8px', cursor:'pointer', fontWeight:500 }}
-            >Hoy</button>
-          )}
+        <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+          <label style={{ display:'flex', alignItems:'center', gap:6, cursor:'pointer', userSelect:'none' }}
+            title="Muestra solo la última llamada por número de teléfono único">
+            <input
+              type="checkbox"
+              checked={uniqueOnly}
+              onChange={e => setUniqueOnly(e.target.checked)}
+              style={{ width:13, height:13, accentColor:'var(--text-accent)', cursor:'pointer' }}
+            />
+            <span style={{ fontSize:11, color: uniqueOnly ? 'var(--text-accent)' : 'var(--text-muted)', fontWeight: uniqueOnly ? 600 : 400 }}>
+              Números únicos
+            </span>
+            {uniqueOnly && uniqueTotal != null && (
+              <span style={{ fontSize:10, color:'var(--text-muted)' }}>({uniqueTotal} números)</span>
+            )}
+          </label>
           {lastRefresh && (
-            <span style={{ fontSize:10, color:'var(--text-muted)', marginLeft:4 }}>
-              {lastRefresh.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+            <span style={{ fontSize:10, color:'var(--text-muted)' }}>
+              Actualizado {lastRefresh.toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
             </span>
           )}
         </div>
@@ -646,48 +273,42 @@ export default function Dashboard() {
 
       {/* Fila 1 — 4 stat cards operacionales */}
       <div className="dash-row-4" style={gridStyle4}>
-        <StatCard label="Total llamadas" value={total||'—'} tooltip="Cantidad total de llamadas realizadas por el agente hoy." />
+        <StatCard label="Total llamadas" value={total||'—'} />
         <ContestadasCard
           value={total>0?pct(s.answered||0,total)+'%':'—'}
           sub={total>0?(s.answered||0)+' de '+total+' llamadas':undefined}
           color={total>0&&(s.answered||0)>0?'var(--text-accent)':undefined}
-          tooltip="Porcentaje de llamadas donde el cliente contestó el teléfono."
           s={s} total={total} />
-        <StatCard label="FCR con IA"
-          value={total>0&&(s.answered||0)>0?`${pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0), s.answered||0)}%`:'—'}
-          sub={total>0?`${(s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0)} de ${s.answered||0} contestadas`:undefined}
-          tooltip="Porcentaje de llamadas contestadas que el agente resolvió (confirmó, canceló o reagendó) sin escalar a un humano."
-          color={total>0&&(s.answered||0)>0?(pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0)>=50?'var(--text-success)':'var(--text-danger)'):undefined} />
+        <StatCard label="Resueltas por IA"
+          value={total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
+          sub={total>0?`${(s.confirmed||0)+(s.cancelled||0)} acciones`:undefined}
+          color={total>0?(s.resolved_by_ai_pct>=50?'var(--text-success)':'var(--text-danger)'):undefined} />
       </div>
 
       {/* Fila 2 — 4 stat cards de calidad */}
       <div className="dash-row-4" style={gridStyle4}>
         <StatCard label="Duración promedio"
           value={fmtDur(s.avg_duration_secs)}
-          sub="objetivo < 2m"
-          tooltip="Tiempo promedio de cada llamada contestada. Menos de 2 minutos indica un flujo eficiente." />
+          sub="objetivo < 2m" />
         <StatCard label="Ejecución tool"
           value={ex.tool_execution_rate!=null?`${ex.tool_execution_rate}%`:'—'}
           sub={ex.tool_execution_rate!=null?`${ex.tool_executed_count}/${ex.tool_execution_rate_base} calls`:undefined}
-          color={ex.tool_execution_rate>=80?'var(--text-success)':ex.tool_execution_rate!=null?'var(--text-danger)':undefined}
-          tooltip="Porcentaje de llamadas donde el agente ejecutó la herramienta de callback en Helios." />
+          color={ex.tool_execution_rate>=80?'var(--text-success)':ex.tool_execution_rate!=null?'var(--text-danger)':undefined} />
         <StatCard label="Turnos al cierre"
           value={f1(ex.avg_turns_to_resolution)}
-          sub="promedio confirm/cancel"
-          tooltip="Cantidad promedio de turnos de conversación antes de que el cliente confirme o cancele. Objetivo ≤ 8." />
+          sub="promedio confirm/cancel" />
         <StatCard label="N° equivocado"
           value={`${s.wrong_number_rate??0}%`}
           sub="calidad padrón Helios"
-          color={(s.wrong_number_rate||0)>10?'var(--text-danger)':'var(--text-primary)'}
-          tooltip="Porcentaje de llamadas donde el número no correspondía al cliente. Mide la calidad de los datos del padrón." />
+          color={(s.wrong_number_rate||0)>10?'var(--text-danger)':'var(--text-primary)'} />
       </div>
 
-      {/* Fila 3 — análisis: 4fr embudo | 5fr outcomes mes | 3fr insights */}
-      <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 5fr 3fr', gap:9, marginBottom:9 }}>
+      {/* Fila 3 — análisis: 4fr embudo | 3fr distribución | 5fr insights */}
+      <div className="dash-analysis" style={{ display:'grid', gridTemplateColumns:'4fr 3fr 5fr', gap:9, marginBottom:9 }}>
         <Card>
-          <CardTitle>Embudo de outcomes{selectedDate===today()?' — hoy':''}</CardTitle>
+          <CardTitle>Embudo de outcomes — hoy</CardTitle>
           <FRow label="Realizadas"          value={total}                        total={total} color="var(--border-stronger)" />
-          <FRow label="Contestadas"          value={s.answered||0}                total={total} color="#378ADD" />
+          <FRow label="Conectaron"          value={s.answered||0}                total={total} color="#378ADD" />
           <FRow label="↳ Confirmadas"       value={s.confirmed||0}               total={total} color="#16a34a" />
           <FRow label="↳ Canceladas"        value={s.cancelled||0}               total={total} color="#dc2626" />
           <FRow label="↳ Reagendadas"       value={s.rescheduled||0}             total={total} color="#d97706" />
@@ -698,89 +319,95 @@ export default function Dashboard() {
           <FRow label="↳ Fallidas"          value={s.failed||0}                  total={total} color="#ef4444" last />
         </Card>
 
-        <Card tooltip="Haz clic en un estado de la leyenda para aislar su tendencia. Clic de nuevo para volver al stacked.">
-          <OutcomesChart monthDays={monthDays} active={outcomeFilter} onToggle={k => setOutcomeFilter(f => k===null||f===k ? null : k)} />
+        <Card>
+          <CardTitle>Distribución</CardTitle>
+          <ORow label="Confirmadas"      value={s.confirmed||0}    total={total} color="#16a34a" />
+          <ORow label="Canceladas"       value={s.cancelled||0}    total={total} color="#dc2626" />
+          <ORow label="Reagendadas"      value={s.rescheduled||0}  total={total} color="#d97706" />
+          <ORow label="Transferidas"     value={s.transferred||0}  total={total} color="#2563eb" />
+          <ORow label="Buzón de voz"     value={s.voicemail||0}    total={total} color="#9ca3af" />
+          <ORow label="Sin respuesta"    value={s.no_answer||0}    total={total} color="#d1d5db" />
+          <ORow label="Sin interacción"  value={s.no_response||0}  total={total} color="var(--border-stronger)" />
+          <ORow label="N° equivocado"    value={s.wrong_number||0} total={total} color="#7c3aed" />
+          <ORow label="Colgaron"         value={s.hung_up||0}      total={total} color="#f59e0b" />
+          <ORow label="Fallidas"         value={s.failed||0}       total={total} color="#ef4444" last />
+          <div style={{ borderTop:'0.5px solid var(--border)', marginTop:7, paddingTop:7, display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+            <span style={{ fontSize:10, color:'var(--text-muted)' }}>Resueltas IA</span>
+            <span style={{ fontSize:13, fontWeight:500, color:(s.resolved_by_ai_pct||0)>=50?'var(--text-success)':total>0?'var(--text-danger)':'var(--text-muted)' }}>
+              {total>0?`${s.resolved_by_ai_pct??0}%`:'—'}
+            </span>
+          </div>
         </Card>
 
         <Card>
           <CardTitle>Alertas e insights</CardTitle>
           {insights.map((ins,i) => <Insight key={i} {...ins} last={i===insights.length-1} />)}
-          {trendInsights.length > 0 && (
-            <>
-              <div style={{ borderTop:'0.5px solid var(--border)', margin:'6px 0', paddingTop:6 }}>
-                <p style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.04em', marginBottom:4 }}>{outcomeFilter ? `Tendencia · ${outcomeFilter}` : 'Tendencia mes'}</p>
-              </div>
-              {trendInsights.map((ins,i) => <Insight key={'t'+i} {...ins} last={i===trendInsights.length-1} />)}
-            </>
-          )}
         </Card>
       </div>
 
-      {/* Fila 4 — volumen + heatmap */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>
-        <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
-          <Card>
-            <CardTitle>Volumen — últimos 7 días</CardTitle>
-            {days.every(d=>d.calls===0) ? (
-              <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={100}>
-                <BarChart data={days} barSize={20}>
-                  <XAxis dataKey="date" tick={{ fontSize:10, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} />
-                  <YAxis tick={{ fontSize:10, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={18} allowDecimals={false} />
-                  <Tooltip contentStyle={{ fontSize:11, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={false} formatter={v=>[v,'Llamadas']} />
-                  <Bar dataKey="calls" radius={[3,3,0,0]} fill="var(--text-muted)" />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </Card>
-
-          <Card>
-            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-              <CardTitle style={{ margin:0 }}>ElevenLabs · {el?.tier||'—'}</CardTitle>
-              {el && <span style={{ fontSize:10, fontWeight:600, color:elTC }}>{elLabel}</span>}
-            </div>
-            {el ? (
-              <>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:7 }}>
-                  <div>
-                    <span style={{ fontSize:20, fontWeight:500, color:'var(--text-primary)' }}>
-                      {el.character_count>=1000?`${Math.round(el.character_count/1000)}K`:el.character_count}
-                    </span>
-                    <span style={{ fontSize:11, color:'var(--text-muted)', marginLeft:4 }}>
-                      / {el.character_limit>=1000?`${Math.round(el.character_limit/1000)}K`:el.character_limit} créditos
-                    </span>
-                  </div>
-                  <span style={{ fontSize:11, fontWeight:500, color:elTC }}>{elPct}%</span>
-                </div>
-                <div style={{ background:'var(--surface-1)', borderRadius:4, height:5, overflow:'hidden', marginBottom:8 }}>
-                  <div style={{ width:`${Math.min(elPct,100)}%`, height:5, background:elColor, borderRadius:4 }} />
-                </div>
-                <div style={{ display:'flex', justifyContent:'space-between', fontSize:11 }}>
-                  <span style={{ color:'var(--text-muted)' }}>Reset {el.days_until_reset!=null?`en ${el.days_until_reset}d`:''}</span>
-                  {elPct>=80 && <span style={{ color:'var(--text-danger)', fontWeight:500 }}>⚠ Considera upgrade</span>}
-                </div>
-                {usage?.usage_by_product?.breakdown && (
-                  <div style={{ borderTop:'0.5px solid var(--border)', paddingTop:8, marginTop:8 }}>
-                    {Object.entries(usage.usage_by_product.breakdown)
-                      .map(([k,v])=>({ k, t:(v||[]).reduce((a,n)=>a+(n||0),0) }))
-                      .filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,3)
-                      .map(({k,t})=>(
-                        <div key={k} style={{ display:'flex', justifyContent:'space-between', fontSize:10, color:'var(--text-muted)', marginBottom:3 }}>
-                          <span>{{ conversational_ai:'Conversational AI', text_to_speech:'TTS', speech_to_text:'STT'}[k]||k}</span>
-                          <span style={{ fontWeight:500, color:'var(--text-secondary)' }}>{t>=1000?`${Math.round(t/1000)}K`:t}</span>
-                        </div>
-                      ))
-                    }
-                  </div>
-                )}
-              </>
-            ) : <p style={{ fontSize:11, color:'var(--text-muted)' }}>Cargando...</p>}
-          </Card>
-        </div>
+      {/* Fila 4 — volumen + elevenlabs */}
+      <div className="dash-bottom" style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+        gap: 9
+      }}>
+        <Card>
+          <CardTitle>Volumen — últimos 7 días</CardTitle>
+          {days.every(d=>d.calls===0) ? (
+            <p style={{ fontSize:11, color:'var(--text-muted)', textAlign:'center', padding:'1.5rem 0' }}>Sin datos aún</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={100}>
+              <BarChart data={days} barSize={20}>
+                <XAxis dataKey="date" tick={{ fontSize:10, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fontSize:10, fill:'var(--text-muted)' }} tickLine={false} axisLine={false} width={18} allowDecimals={false} />
+                <Tooltip contentStyle={{ fontSize:11, border:'0.5px solid var(--border)', borderRadius:6, background:'var(--surface-2)', boxShadow:'none' }} cursor={{ fill:'var(--surface-1)' }} formatter={v=>[v,'Llamadas']} />
+                <Bar dataKey="calls" radius={[3,3,0,0]} fill="var(--text-muted)" />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </Card>
 
         <Card>
-          <ContactHeatmap agentId={AGENT_ID} />
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+            <CardTitle style={{ margin:0 }}>ElevenLabs · {el?.tier||'—'}</CardTitle>
+            {el && <span style={{ fontSize:10, fontWeight:600, color:elTC }}>{elLabel}</span>}
+          </div>
+          {el ? (
+            <>
+              <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:7 }}>
+                <div>
+                  <span style={{ fontSize:20, fontWeight:500, color:'var(--text-primary)' }}>
+                    {el.character_count>=1000?`${Math.round(el.character_count/1000)}K`:el.character_count}
+                  </span>
+                  <span style={{ fontSize:11, color:'var(--text-muted)', marginLeft:4 }}>
+                    / {el.character_limit>=1000?`${Math.round(el.character_limit/1000)}K`:el.character_limit} créditos
+                  </span>
+                </div>
+                <span style={{ fontSize:11, fontWeight:500, color:elTC }}>{elPct}%</span>
+              </div>
+              <div style={{ background:'var(--surface-1)', borderRadius:4, height:5, overflow:'hidden', marginBottom:8 }}>
+                <div style={{ width:`${Math.min(elPct,100)}%`, height:5, background:elColor, borderRadius:4 }} />
+              </div>
+              <div style={{ display:'flex', justifyContent:'space-between', fontSize:11 }}>
+                <span style={{ color:'var(--text-muted)' }}>Reset {el.days_until_reset!=null?`en ${el.days_until_reset}d`:''}</span>
+                {elPct>=80 && <span style={{ color:'var(--text-danger)', fontWeight:500 }}>⚠ Considera upgrade</span>}
+              </div>
+              {usage?.usage_by_product?.breakdown && (
+                <div style={{ borderTop:'0.5px solid var(--border)', paddingTop:8, marginTop:8 }}>
+                  {Object.entries(usage.usage_by_product.breakdown)
+                    .map(([k,v])=>({ k, t:(v||[]).reduce((a,n)=>a+(n||0),0) }))
+                    .filter(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,3)
+                    .map(({k,t})=>(
+                      <div key={k} style={{ display:'flex', justifyContent:'space-between', fontSize:10, color:'var(--text-muted)', marginBottom:3 }}>
+                        <span>{{ conversational_ai:'Conversational AI', text_to_speech:'TTS', speech_to_text:'STT'}[k]||k}</span>
+                        <span style={{ fontWeight:500, color:'var(--text-secondary)' }}>{t>=1000?`${Math.round(t/1000)}K`:t}</span>
+                      </div>
+                    ))
+                  }
+                </div>
+              )}
+            </>
+          ) : <p style={{ fontSize:11, color:'var(--text-muted)' }}>Cargando...</p>}
         </Card>
       </div>
     </div>
