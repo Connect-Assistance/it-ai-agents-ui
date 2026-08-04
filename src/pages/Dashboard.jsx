@@ -346,8 +346,8 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
     if (!cell || cell.total===0) return 'rgba(0,0,0,0.025)'
     const rate = cell.answered / cell.total
     // Single color (teal) — opacity encodes contactability rate
-    const alpha = 0.12 + rate * 0.7
-    return `rgba(0,59,113,${alpha.toFixed(2)})`
+    const alpha = 0.25 + rate * 0.65
+    return `rgba(55,138,221,${alpha.toFixed(2)})`
   }
 
   // Label for the period shown
@@ -427,8 +427,8 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
           <div style={{ display:'flex', gap:6, marginTop:4, justifyContent:'center', alignItems:'center' }}>
             <span style={{ fontSize:7, color:'var(--text-muted)' }}>Baja</span>
             <div style={{ display:'flex', gap:1 }}>
-              {[0.15,0.30,0.50,0.70,0.85].map((a,i) => (
-                <div key={i} style={{ width:14, height:8, borderRadius:1.5, background:`rgba(0,59,113,${a})` }} />
+              {[0.25,0.40,0.55,0.70,0.90].map((a,i) => (
+                <div key={i} style={{ width:14, height:8, borderRadius:1.5, background:`rgba(55,138,221,${a})` }} />
               ))}
             </div>
             <span style={{ fontSize:7, color:'var(--text-muted)' }}>Alta</span>
