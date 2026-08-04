@@ -332,10 +332,10 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
   const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
 
   function cellColor(cell) {
-    if (!cell || cell.total===0) return 'rgba(0,0,0,0.03)'
+    if (!cell || cell.total===0) return 'rgba(0,0,0,0.025)'
     const rate = cell.answered / cell.total
     const intensity = Math.min(cell.total / maxTotal, 1)
-    const alpha = 0.18 + intensity * 0.55
+    const alpha = 0.25 + intensity * 0.55
     if (rate >= 0.7) return `rgba(22,163,106,${alpha})`
     if (rate >= 0.4) return `rgba(217,119,6,${alpha})`
     return `rgba(220,38,38,${alpha})`
@@ -359,7 +359,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
       {!grid ? (
         <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.3rem 0' }}>Cargando...</p>
       ) : (
-        <div style={{ position:'relative', flex:1, display:'flex', flexDirection:'column' }}>
+        <div style={{ position:'relative', flex:1, display:'flex', flexDirection:'column', justifyContent:'center' }}>
           {/* Horas header */}
           <div style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1 }}>
             <div />
@@ -371,12 +371,13 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
           </div>
 
           {/* Grid */}
-          <div style={{ flex:1, display:'flex', flexDirection:'column', gap:1.5, marginTop:2 }}>
+          <div style={{ display:'flex', flexDirection:'column', gap:2, marginTop:3 }}>
           {DAY_LABELS.map((day, di) => {
             const isSelRow = isSingleDay && di === selDow
+            const hasData = grid[di].some(c => c.total > 0)
             return (
-              <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, flex:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, alignItems:'stretch' }}>
-                <span style={{ fontSize:8, color: isSelRow ? 'var(--text-accent)' : 'var(--text-muted)', fontWeight: isSelRow ? 600 : 400, display:'flex', alignItems:'center' }}>{day}</span>
+              <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, padding:'2px 0' }}>
+                <span style={{ fontSize:8, color: isSelRow ? 'var(--text-accent)' : hasData ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: isSelRow || hasData ? 600 : 400, display:'flex', alignItems:'center' }}>{day}</span>
                 {HOURS.map(h => {
                   const cell = grid[di][h]
                   const isHovered = hoveredCell?.d===di && hoveredCell?.h===h
@@ -386,7 +387,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
                       onMouseEnter={() => setHoveredCell({d:di,h})}
                       onMouseLeave={() => setHoveredCell(null)}
                       style={{
-                        minHeight:14, borderRadius:2,
+                        height:22, borderRadius:2.5,
                       background: cellColor(cell),
                       cursor: cell.total>0 ? 'pointer' : 'default',
                       outline: isHovered && cell.total>0 ? '1.5px solid var(--text-accent)' : 'none',
