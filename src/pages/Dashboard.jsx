@@ -313,20 +313,31 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
   useEffect(() => {
     const from = dateFrom || today()
     const to = dateTo || from
-    getConversations({ agent_id: agentId, from, to, limit: 5000 })
-      .then(res => {
-        const rows = res.conversations || res || []
-        const g = DAY_LABELS.map(() => HOURS.map(() => ({ total:0, answered:0 })))
-        rows.forEach(c => {
-          const d = new Date(c.started_at || c.created_at)
-          if (isNaN(d)) return
-          let dow = d.getDay() - 1; if (dow < 0) dow = 6
-          const h = d.getHours()
-          g[dow][h].total++
-          if (c.outcome && !['no_answer','failed','voicemail'].includes(c.outcome)) g[dow][h].answered++
-        })
-        setGrid(g)
-      }).catch(() => setGrid(null))
+    let cancelled = false
+
+    async function fetchAll() {
+      let all = [], cursor = undefined
+      do {
+        const res = await getConversations({ agent_id: agentId, from, to, limit: 200, cursor })
+        all = [...all, ...(res.conversations || [])]
+        cursor = res.next_cursor
+      } while (cursor && !cancelled)
+
+      if (cancelled) return
+      const g = DAY_LABELS.map(() => HOURS.map(() => ({ total:0, answered:0 })))
+      all.forEach(c => {
+        const d = new Date(c.started_at || c.created_at)
+        if (isNaN(d)) return
+        let dow = d.getDay() - 1; if (dow < 0) dow = 6
+        const h = d.getHours()
+        g[dow][h].total++
+        if (c.outcome && !['no_answer','failed','voicemail'].includes(c.outcome)) g[dow][h].answered++
+      })
+      setGrid(g)
+    }
+
+    fetchAll().catch(() => setGrid(null))
+    return () => { cancelled = true }
   }, [agentId, dateFrom, dateTo])
 
   const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
@@ -334,11 +345,9 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
   function cellColor(cell) {
     if (!cell || cell.total===0) return 'rgba(0,0,0,0.025)'
     const rate = cell.answered / cell.total
-    const intensity = Math.min(cell.total / maxTotal, 1)
-    const alpha = 0.25 + intensity * 0.55
-    if (rate >= 0.7) return `rgba(22,163,106,${alpha})`
-    if (rate >= 0.4) return `rgba(217,119,6,${alpha})`
-    return `rgba(220,38,38,${alpha})`
+    // Single color (teal) — opacity encodes contactability rate
+    const alpha = 0.12 + rate * 0.7
+    return `rgba(22,163,106,${alpha.toFixed(2)})`
   }
 
   // Label for the period shown
@@ -415,13 +424,17 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
           )}
 
           {/* Leyenda */}
-          <div style={{ display:'flex', gap:8, marginTop:4, justifyContent:'center' }}>
-            {[{label:'≥70%',color:'rgba(22,163,106,0.5)'},{label:'40-69%',color:'rgba(217,119,6,0.45)'},{label:'<40%',color:'rgba(220,38,38,0.4)'},{label:'—',color:'rgba(0,0,0,0.03)'}].map(l => (
-              <div key={l.label} style={{ display:'flex', alignItems:'center', gap:2 }}>
-                <div style={{ width:7, height:7, borderRadius:1.5, background:l.color }} />
-                <span style={{ fontSize:7, color:'var(--text-muted)' }}>{l.label}</span>
-              </div>
-            ))}
+          <div style={{ display:'flex', gap:6, marginTop:4, justifyContent:'center', alignItems:'center' }}>
+            <span style={{ fontSize:7, color:'var(--text-muted)' }}>Baja</span>
+            <div style={{ display:'flex', gap:1 }}>
+              {[0.15,0.30,0.50,0.70,0.85].map((a,i) => (
+                <div key={i} style={{ width:14, height:8, borderRadius:1.5, background:`rgba(22,163,106,${a})` }} />
+              ))}
+            </div>
+            <span style={{ fontSize:7, color:'var(--text-muted)' }}>Alta</span>
+            <div style={{ width:1, height:8, background:'var(--border)', margin:'0 2px' }} />
+            <div style={{ width:14, height:8, borderRadius:1.5, background:'rgba(0,0,0,0.025)' }} />
+            <span style={{ fontSize:7, color:'var(--text-muted)' }}>Sin datos</span>
           </div>
         </div>
       )}
