@@ -359,7 +359,7 @@ function ContactHeatmap({ agentId, selectedDate }) {
   }
 
   return (
-    <div>
+    <div style={{ display:'flex', flexDirection:'column', flex:1 }}>
       {/* Header con dropdowns */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
         <p style={{ fontSize:11, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Contactabilidad por horario</p>
@@ -379,7 +379,7 @@ function ContactHeatmap({ agentId, selectedDate }) {
       {!grid ? (
         <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.3rem 0' }}>Cargando...</p>
       ) : (
-        <div style={{ position:'relative' }}>
+        <div style={{ position:'relative', flex:1, display:'flex', flexDirection:'column' }}>
           {/* Horas header */}
           <div style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1 }}>
             <div />
@@ -391,10 +391,11 @@ function ContactHeatmap({ agentId, selectedDate }) {
           </div>
 
           {/* Grid */}
+          <div style={{ flex:1, display:'flex', flexDirection:'column', gap:1.5, marginTop:2 }}>
           {DAY_LABELS.map((day, di) => {
             const isSelRow = selInMonth && di === selDow
             return (
-              <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, marginTop:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, padding: '1px 0' }}>
+              <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, flex:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, alignItems:'stretch' }}>
                 <span style={{ fontSize:8, color: isSelRow ? 'var(--text-accent)' : 'var(--text-muted)', fontWeight: isSelRow ? 600 : 400, display:'flex', alignItems:'center' }}>{day}</span>
                 {HOURS.map(h => {
                   const cell = grid[di][h]
@@ -405,7 +406,7 @@ function ContactHeatmap({ agentId, selectedDate }) {
                       onMouseEnter={() => setHoveredCell({d:di,h})}
                       onMouseLeave={() => setHoveredCell(null)}
                       style={{
-                        height:14, borderRadius:2,
+                        minHeight:14, borderRadius:2,
                       background: cellColor(cell),
                       cursor: cell.total>0 ? 'pointer' : 'default',
                       outline: isHovered && cell.total>0 ? '1.5px solid var(--text-accent)' : 'none',
@@ -417,6 +418,7 @@ function ContactHeatmap({ agentId, selectedDate }) {
             </div>
             )
           })}
+          </div>
 
           {/* Tooltip flotante */}
           {hoveredCell && grid[hoveredCell.d][hoveredCell.h].total > 0 && (
@@ -752,7 +754,7 @@ export default function Dashboard() {
       </div>
 
       {/* Fila 4 — volumen + heatmap */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9, alignItems:'start' }}>
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>
         <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
           <Card>
             <CardTitle>Volumen — últimos 7 días</CardTitle>
@@ -814,7 +816,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <Card style={{ padding:'10px 12px' }}>
+        <Card style={{ padding:'10px 12px', display:'flex', flexDirection:'column' }}>
           <ContactHeatmap agentId={AGENT_ID} selectedDate={selectedDate} />
         </Card>
       </div>
