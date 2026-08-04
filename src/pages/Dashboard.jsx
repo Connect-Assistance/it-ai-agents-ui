@@ -752,7 +752,7 @@ export default function Dashboard() {
       </div>
 
       {/* Fila 4 — volumen + heatmap */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9, alignItems:'start' }}>
         <div style={{ display:'flex', flexDirection:'column', gap:9 }}>
           <Card>
             <CardTitle>Volumen — últimos 7 días</CardTitle>
