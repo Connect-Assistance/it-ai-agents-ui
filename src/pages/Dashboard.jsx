@@ -268,21 +268,21 @@ ${(monthMetrics||[]).slice(-7).map(m => `${m.date}: ${m.total_calls||0} llamadas
     setLoading(true)
 
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
+      const res = await fetch('https://ejttvjupvwtrrdnppdnd.supabase.co/functions/v1/ai-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 300,
-          system: buildContext(),
           messages: newMsgs.map(m => ({ role: m.role, content: m.content })),
+          agent_id: AGENT_ID,
+          date_from: selectedDate,
+          date_to: dateEnd || selectedDate,
         }),
       })
       const data = await res.json()
-      const reply = data.content?.find(b => b.type === 'text')?.text || 'Sin respuesta.'
-      setMessages([...newMsgs, { role: 'assistant', content: reply }])
-    } catch {
-      setMessages([...newMsgs, { role: 'assistant', content: 'Conexión no disponible aún. Próximamente.' }])
+      if (data.error) throw new Error(data.error)
+      setMessages([...newMsgs, { role: 'assistant', content: data.reply || 'Sin respuesta.' }])
+    } catch (err) {
+      setMessages([...newMsgs, { role: 'assistant', content: 'Conexión no disponible. Verificá la configuración del API.' }])
     }
     setLoading(false)
   }
