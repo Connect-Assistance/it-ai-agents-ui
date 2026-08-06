@@ -60,6 +60,9 @@ export default function Login() {
             </svg>
             {loading ? 'Iniciando sesión...' : 'Continuar con Google'}
           </button>
+          <p style={{ fontSize:11, color:'#d1d5db', marginTop:20, textAlign:'center' }}>
+            v{__APP_VERSION__}
+          </p>
         </div>
       </div>
 
