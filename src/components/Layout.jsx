@@ -109,6 +109,12 @@ export default function Layout({ children }) {
               background: 'var(--surface-2)', border: '0.5px solid var(--border)',
               borderRadius: 10, overflow: 'hidden', zIndex: 50,
             }}>
+              {/* Versión */}
+              <div style={{ padding: '8px 12px', borderBottom: '0.5px solid var(--border)' }}>
+                <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: 0 }}>
+                  Connect AI Agents · v{__APP_VERSION__}
+                </p>
+              </div>
               {/* Tema */}
               <button
                 onClick={() => { toggleTheme(); setMenuOpen(false) }}
