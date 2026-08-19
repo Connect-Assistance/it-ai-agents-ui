@@ -52,3 +52,10 @@ export function getElevenLabsUsage() {
 export function getRTA() {
   return fetchAPI('/rta')
 }
+
+export function aiChat(body) {
+  return fetchAPI('/ai-chat', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}

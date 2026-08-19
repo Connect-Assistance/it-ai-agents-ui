@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { getMetrics, getElevenLabsUsage, getConversations } from '../lib/api'
+import { getMetrics, getElevenLabsUsage, getConversations, aiChat } from '../lib/api'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
@@ -227,38 +227,6 @@ function AIChatWidget({ summary, extended, total, monthMetrics, agent, selectedD
 
   const s = summary || {}, ex = extended || {}
 
-  const buildContext = () => {
-    const range = dateEnd && dateEnd !== selectedDate ? `${selectedDate} a ${dateEnd}` : selectedDate
-    return `Eres un analista de datos del dashboard del agente voicebot "${agent?.name||'Antonio'}" de ${agent?.client||'MMM Home Services'}, ${agent?.country||'Puerto Rico'}.
-
-REGLAS ESTRICTAS:
-- SOLO responde preguntas sobre los datos del dashboard que te doy abajo.
-- Si preguntan algo fuera de estos datos (clima, noticias, código, opiniones, etc), responde: "Solo puedo analizar los datos de este dashboard."
-- Responde en español, corto y directo (máximo 3 oraciones).
-- Usa negritas para cifras clave.
-- No inventes datos que no estén en el contexto.
-
-DATOS DEL PERÍODO: ${range}
-Total llamadas: ${total}
-Contestadas: ${s.answered||0} (${total>0?pct(s.answered||0,total):0}%)
-Confirmadas: ${s.confirmed||0}
-Canceladas: ${s.cancelled||0}
-Reagendadas: ${s.rescheduled||0}
-Sin interacción: ${s.no_response||0}
-No contestaron: ${(total||0)-(s.answered||0)}
-Sin respuesta: ${s.no_answer||0}
-Buzón de voz: ${s.voicemail||0}
-Fallidas: ${s.failed||0}
-N° equivocado: ${s.wrong_number||0} (${s.wrong_number_rate||0}%)
-FCR con IA: ${(s.answered||0)>0?pct((s.confirmed||0)+(s.cancelled||0)+(s.rescheduled||0),s.answered||0):0}%
-Duración promedio: ${s.avg_duration_secs||0}s
-Turnos promedio al cierre: ${ex.avg_turns_to_resolution||'N/A'}
-Tool execution rate: ${ex.tool_execution_rate||'N/A'}%
-
-ÚLTIMOS 7 DÍAS (métricas diarias):
-${(monthMetrics||[]).slice(-7).map(m => `${m.date}: ${m.total_calls||0} llamadas, ${m.answered||0} contestadas, ${m.confirmed||0} conf, ${m.cancelled||0} canc`).join('\n')}`
-  }
-
   const send = async (text) => {
     if (!text.trim()) return
     const userMsg = { role: 'user', content: text.trim() }
@@ -268,19 +236,13 @@ ${(monthMetrics||[]).slice(-7).map(m => `${m.date}: ${m.total_calls||0} llamadas
     setLoading(true)
 
     try {
-      const res = await fetch('https://ejttvjupvwtrrdnppdnd.supabase.co/functions/v1/ai-chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: newMsgs.map(m => ({ role: m.role, content: m.content })),
-          agent_id: AGENT_ID,
-          date_from: selectedDate,
-          date_to: dateEnd || selectedDate,
-        }),
+      const data = await aiChat({
+        messages: newMsgs.map(m => ({ role: m.role, content: m.content })),
+        agent_id: AGENT_ID,
+        date_from: selectedDate,
+        date_to: dateEnd || selectedDate,
       })
-      const data = await res.json()
-      if (data.error) throw new Error(data.error)
-      setMessages([...newMsgs, { role: 'assistant', content: data.reply || 'Sin respuesta.' }])
+      setMessages([...newMsgs, { role: 'assistant', content: data.reply || data.message || 'Sin respuesta.' }])
     } catch (err) {
       setMessages([...newMsgs, { role: 'assistant', content: 'Conexión no disponible. Verificá la configuración del API.' }])
     }
