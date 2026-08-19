@@ -445,11 +445,33 @@ export default function Conversations() {
       {/* ── Panel de detalle ─────────────────────────────────────────────────── */}
       {selected && (
         <aside style={{ width:300, borderLeft: B, overflowY:'auto', background:'var(--surface-2)', flexShrink:0 }}>
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', borderBottom: B, position:'sticky', top:0, background:'var(--surface-2)' }}>
+          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', borderBottom: B, position:'sticky', top:0, background:'var(--surface-2)', zIndex:10 }}>
             <p style={{ fontSize:13, fontWeight:600, color:'var(--text-primary)' }}>Detalle</p>
-            <button onClick={() => setSelected(null)} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', padding:2 }}>
-              <X size={14} />
-            </button>
+            <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+              {dv(selected,'serviceNumber') && (
+                <a
+                  href={`https://helios.connectasistencia.com/service/${dv(selected,'serviceNumber')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display:'inline-flex', alignItems:'center', gap:5,
+                    fontSize:11, fontWeight:500, padding:'4px 8px',
+                    background:'var(--surface-1)', border:'0.5px solid var(--border)',
+                    borderRadius:6, color:'var(--text-accent)', textDecoration:'none',
+                  }}
+                >
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                    <polyline points="15 3 21 3 21 9"/>
+                    <line x1="10" y1="14" x2="21" y2="3"/>
+                  </svg>
+                  Servicio Helios
+                </a>
+              )}
+              <button onClick={() => setSelected(null)} style={{ background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', padding:2 }}>
+                <X size={14} />
+              </button>
+            </div>
           </div>
           <div style={{ padding:'12px 14px' }}>
             {[
@@ -475,33 +497,6 @@ export default function Conversations() {
                 <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
               </div>
             ))}
-
-            {/* Botón Servicio Helios */}
-            {dv(selected,'serviceNumber') && (
-              <div style={{ marginTop:4, marginBottom:12 }}>
-                <a
-                  href={`https://helios.connectasistencia.com/service/${dv(selected,'serviceNumber')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display:'inline-flex', alignItems:'center', gap:6,
-                    fontSize:12, fontWeight:500, padding:'6px 12px',
-                    background:'var(--surface-1)', border:'0.5px solid var(--border)',
-                    borderRadius:6, color:'var(--text-accent)', textDecoration:'none',
-                    transition:'background 0.15s',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background='var(--surface-0)'}
-                  onMouseLeave={e => e.currentTarget.style.background='var(--surface-1)'}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                    <polyline points="15 3 21 3 21 9"/>
-                    <line x1="10" y1="14" x2="21" y2="3"/>
-                  </svg>
-                  Servicio Helios
-                </a>
-              </div>
-            )}
 
             {/* Reproductor de audio */}
             {selected.conversation_id && selected.duration_secs > 0 && (
