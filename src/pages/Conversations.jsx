@@ -77,7 +77,8 @@ function getEnded(row) {
 function exportCSV(rows) {
   const headers = ['Inicio','Fin','Cliente','Teléfono','N° Servicio','Tipo Servicio',
     'Técnico','Visita','Hora Visita','Dirección','Título EL',
-    'Outcome','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID']
+    'Outcome','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID',
+    'Resumen','HeliosPO']
   const data = [...rows]
     .sort((a,b) => new Date(getStarted(b)||0) - new Date(getStarted(a)||0))
     .map(r => [
@@ -92,6 +93,8 @@ function exportCSV(rows) {
       r.cancellation_reason||'',
       r.call_successful===true?'Sí':r.call_successful===false?'No':'',
       r.conversation_id||'',
+      r.transcript_summary||'',
+      dv(r,'serviceNumber') ? 'https://helios.connectasistencia.com/service/'+dv(r,'serviceNumber') : '',
     ])
   const esc = v => `"${String(v).replace(/"/g,'""')}"`
   const csv = [headers,...data].map(r=>r.map(esc).join(',')).join('\n')
