@@ -476,6 +476,33 @@ export default function Conversations() {
               </div>
             ))}
 
+            {/* Botón Servicio Helios */}
+            {dv(selected,'serviceNumber') && (
+              <div style={{ marginTop:4, marginBottom:12 }}>
+                <a
+                  href={`https://helios.connectasistencia.com/service/${dv(selected,'serviceNumber')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display:'inline-flex', alignItems:'center', gap:6,
+                    fontSize:12, fontWeight:500, padding:'6px 12px',
+                    background:'var(--surface-1)', border:'0.5px solid var(--border)',
+                    borderRadius:6, color:'var(--text-accent)', textDecoration:'none',
+                    transition:'background 0.15s',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background='var(--surface-0)'}
+                  onMouseLeave={e => e.currentTarget.style.background='var(--surface-1)'}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                    <polyline points="15 3 21 3 21 9"/>
+                    <line x1="10" y1="14" x2="21" y2="3"/>
+                  </svg>
+                  Servicio Helios
+                </a>
+              </div>
+            )}
+
             {/* Reproductor de audio */}
             {selected.conversation_id && selected.duration_secs > 0 && (
               <div style={{ marginTop:8 }}>
