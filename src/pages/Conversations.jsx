@@ -474,25 +474,64 @@ export default function Conversations() {
             </div>
           </div>
           <div style={{ padding:'12px 14px' }}>
+
+            {/* Sección — Llamada */}
             {[
               ['Conversation ID', <span style={{ fontFamily:'var(--font-mono)', fontSize:10, wordBreak:'break-all', color:'var(--text-secondary)' }}>{selected.conversation_id}</span>],
               ['Outcome',         <OutcomeBadge outcome={selected.outcome} />],
               ['Inicio',          fmtDT(getStarted(selected))],
               ['Fin',             fmtDT(getEnded(selected))],
+              ['Duración',        fmtDuration(selected.duration_secs)],
+              ['Mensajes',        selected.message_count??'—'],
+            ].map(([label, val]) => (
+              <div key={label} style={{ marginBottom:10 }}>
+                <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>{label}</p>
+                <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
+              </div>
+            ))}
+
+            {/* Separador */}
+            <div style={{ borderTop:'0.5px solid var(--border)', margin:'12px 0' }} />
+
+            {/* Sección — Cliente */}
+            {[
               ['Cliente',         dv(selected,'customerName')||'—'],
               ['Teléfono',        <span style={{ fontFamily:'var(--font-mono)', fontSize:11 }}>{selected.caller_id||dv(selected,'phone')||'—'}</span>],
+            ].map(([label, val]) => (
+              <div key={label} style={{ marginBottom:10 }}>
+                <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>{label}</p>
+                <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
+              </div>
+            ))}
+
+            {/* Separador */}
+            <div style={{ borderTop:'0.5px solid var(--border)', margin:'12px 0' }} />
+
+            {/* Sección — Visita */}
+            {[
               ['N° de servicio',  dv(selected,'serviceNumber')||'—'],
               ['Tipo de servicio',dv(selected,'serviceType')||'—'],
               ['Técnico',         dv(selected,'technicianName')||'—'],
               ['Visita',          [dv(selected,'visitDateText'), dv(selected,'visitTime')].filter(Boolean).join(' ') || '—'],
               ['Dirección',       dv(selected,'address')||'—'],
-              ['Duración',        fmtDuration(selected.duration_secs)],
-              ['Mensajes',        selected.message_count??'—'],
+            ].map(([label, val]) => (
+              <div key={label} style={{ marginBottom:10 }}>
+                <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>{label}</p>
+                <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
+              </div>
+            ))}
+
+            {/* Separador */}
+            <div style={{ borderTop:'0.5px solid var(--border)', margin:'12px 0' }} />
+
+            {/* Sección — Resultado */}
+            {[
               ...(selected.call_summary_title ? [['Clasificación EL', selected.call_summary_title]] : []),
               ...(selected.cancellation_reason ? [['Razón cancelación', selected.cancellation_reason]] : []),
               ...(selected.call_successful !== null && selected.call_successful !== undefined ? [['Llamada exitosa', <span style={{ color: selected.call_successful?'var(--text-success)':'var(--text-danger)', fontWeight:500 }}>{selected.call_successful?'Sí':'No'}</span>]] : []),
               ...(selected.transcript_summary ? [['Resumen', <span style={{ fontSize:11, lineHeight:1.6, color:'var(--text-secondary)', display:'block' }}>{selected.transcript_summary}</span>]] : []),
-            ].map(([label, val]) => (              <div key={label} style={{ marginBottom:10 }}>
+            ].map(([label, val]) => (
+              <div key={label} style={{ marginBottom:10 }}>
                 <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>{label}</p>
                 <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
               </div>
