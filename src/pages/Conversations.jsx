@@ -321,9 +321,14 @@ export default function Conversations() {
             {loading ? 'Cargando...' : `${sorted.length} resultado${sorted.length!==1?'s':''} · Página ${page} de ${totalPages}`}
           </div>
 
-          {/* Distribución de outcomes */}
+        </div>
+
+        {/* ── Tabla ────────────────────────────────────────────────────────── */}
+        <div className="flex-1 overflow-auto" style={{ overflowX: 'auto' }}>
+
+          {/* Distribución de outcomes — sticky dentro del scroll container */}
           {!loading && allRows.length > 0 && (
-            <div style={{ marginTop:10, display:'flex', gap:8, flexWrap:'wrap' }}>
+            <div style={{ position:'sticky', top:0, zIndex:15, background:'var(--surface-2)', borderBottom: B, padding:'8px 20px', display:'flex', gap:8, flexWrap:'wrap' }}>
               {OUTCOME_GROUPS.map(group => {
                 const groupTotal = group.outcomes.reduce((acc, o) => acc + allRows.filter(r => r.outcome === o).length, 0)
                 const groupPct = allRows.length ? Math.round((groupTotal / allRows.length) * 100) : 0
@@ -359,12 +364,9 @@ export default function Conversations() {
               })}
             </div>
           )}
-        </div>
 
-        {/* ── Tabla ────────────────────────────────────────────────────────── */}
-        <div className="flex-1 overflow-auto" style={{ overflowX: 'auto' }}>
           <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
-            <thead style={{ position:'sticky', top:0, background:'var(--surface-2)', zIndex:20, boxShadow:'0 1px 0 var(--border)' }}>
+            <thead style={{ position:'sticky', top:0, background:'var(--surface-2)', zIndex:14, boxShadow:'0 1px 0 var(--border)' }}>
               <tr style={{ borderBottom: B }}>
                 <SortTh label="Inicio"    field="started_at" sort={sort} onSort={handleSort} className="pl-5" />
                 <SortTh label="Fin"       field="ended_at"   sort={sort} onSort={handleSort} />
