@@ -362,9 +362,9 @@ export default function Conversations() {
         </div>
 
         {/* ── Tabla ────────────────────────────────────────────────────────── */}
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto" style={{ overflowX: 'auto' }}>
           <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
-            <thead style={{ position:'sticky', top:0, background:'var(--surface-2)', zIndex:10 }}>
+            <thead style={{ position:'sticky', top:0, background:'var(--surface-2)', zIndex:20, boxShadow:'0 1px 0 var(--border)' }}>
               <tr style={{ borderBottom: B }}>
                 <SortTh label="Inicio"    field="started_at" sort={sort} onSort={handleSort} className="pl-5" />
                 <SortTh label="Fin"       field="ended_at"   sort={sort} onSort={handleSort} />
