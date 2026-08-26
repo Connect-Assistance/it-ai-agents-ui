@@ -138,7 +138,9 @@ function FilterInput({ icon: Icon, value, onChange, placeholder, type='text', cl
 export default function Conversations() {
   const [allRows,  setAllRows]  = useState([])
   const [loading,  setLoading]  = useState(true)
-  const [selected, setSelected] = useState(null)
+  const [selected,     setSelected]     = useState(null)
+  const [heliosStatus, setHeliosStatus] = useState(null)
+  const [heliosLoading,setHeliosLoading]= useState(false)
   const [sort,     setSort]     = useState({ field: 'started_at', asc: false })
   const [page,     setPage]     = useState(1)
 
@@ -149,6 +151,21 @@ export default function Conversations() {
   const [dateTo,    setDateTo]    = useState(today())
 
   const searchRef = useRef(null)
+
+  // Fetch Helios status when a conversation is selected
+  useEffect(() => {
+    if (!selected) { setHeliosStatus(null); return }
+    const svcNum = dv(selected, 'serviceNumber')
+    if (!svcNum) { setHeliosStatus(null); return }
+    setHeliosStatus(null)
+    setHeliosLoading(true)
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
+    fetch(`${BASE_URL}/helios-service-status?service_number=${svcNum}`)
+      .then(r => r.json())
+      .then(d => setHeliosStatus(d.helios_status || null))
+      .catch(() => setHeliosStatus(null))
+      .finally(() => setHeliosLoading(false))
+  }, [selected])
 
   // Cargar todos los datos del rango de fechas
   const load = useCallback(async () => {
@@ -538,6 +555,26 @@ export default function Conversations() {
                 <div style={{ fontSize:12, color:'var(--text-primary)' }}>{val}</div>
               </div>
             ))}
+
+            {/* Status Helios */}
+            <div style={{ marginBottom:10 }}>
+              <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:2, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>Status Helios</p>
+              <div style={{ fontSize:12, color:'var(--text-primary)' }}>
+                {heliosLoading ? (
+                  <span style={{ color:'var(--text-muted)', fontStyle:'italic' }}>Consultando...</span>
+                ) : heliosStatus ? (
+                  <span style={{
+                    display:'inline-block', padding:'2px 8px', borderRadius:4, fontSize:11, fontWeight:500,
+                    background: heliosStatus === 'Active' ? '#dcfce7' : heliosStatus === 'Closed' ? '#f3f4f6' : '#fef9c3',
+                    color:      heliosStatus === 'Active' ? '#15803d' : heliosStatus === 'Closed' ? '#6b7280' : '#92400e',
+                  }}>
+                    {heliosStatus}
+                  </span>
+                ) : (
+                  <span style={{ color:'var(--text-muted)' }}>—</span>
+                )}
+              </div>
+            </div>
 
             {/* Reproductor de audio */}
             {selected.conversation_id && selected.duration_secs > 0 && (
