@@ -63,7 +63,7 @@ export default function Layout({ children }) {
         </div>
 
         {/* Agent selector */}
-        <div style={{ padding: '10px 8px', borderBottom: '0.5px solid var(--border)', position: 'relative' }} ref={agentRef}>
+        <div style={{ padding: '10px 8px', borderBottom: '0.5px solid var(--border)' }} ref={agentRef}>
           <button
             onClick={() => setAgentOpen(o => !o)}
             style={{
@@ -83,7 +83,7 @@ export default function Layout({ children }) {
 
           {agentOpen && (
             <div style={{
-              position: 'absolute', top: '100%', left: 8, right: 8, marginTop: 4,
+              marginTop: 4,
               background: 'var(--surface-2)', border: '0.5px solid var(--border)',
               borderRadius: 8, overflow: 'hidden', zIndex: 50,
               boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
