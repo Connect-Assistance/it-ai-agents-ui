@@ -1,9 +1,9 @@
+import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { getConversations, getConversationAudioUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
 import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 
-const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 const PAGE_SIZE = 25
 
 const PRESETS = [
@@ -136,6 +136,8 @@ function FilterInput({ icon: Icon, value, onChange, placeholder, type='text', cl
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function Conversations() {
+  const { selectedAgent } = useAgent()
+  const AGENT_ID = selectedAgent.id
   const [allRows,  setAllRows]  = useState([])
   const [loading,  setLoading]  = useState(true)
   const [selected,     setSelected]     = useState(null)
@@ -190,7 +192,7 @@ export default function Conversations() {
       setAllRows(all)
     } catch(e) { console.error(e) }
     finally { setLoading(false) }
-  }, [outcome, dateFrom, dateTo])
+  }, [outcome, dateFrom, dateTo, AGENT_ID])
 
   useEffect(() => { load() }, [load])
 

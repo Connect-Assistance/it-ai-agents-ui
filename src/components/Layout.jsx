@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme.jsx'
+import { useAgent } from '../hooks/useAgent'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import {
@@ -25,19 +26,22 @@ const NAV = [
 export default function Layout({ children }) {
   const { user }                  = useAuth()
   const { theme, toggleTheme, lang, toggleLang } = useTheme()
+  const { selectedAgent, setSelectedAgent, agents } = useAgent()
   const navigate                  = useNavigate()
   const [menuOpen, setMenuOpen]   = useState(false)
+  const [agentOpen, setAgentOpen] = useState(false)
   const menuRef                   = useRef(null)
+  const agentRef                  = useRef(null)
 
   async function handleSignOut() {
     await signOut(auth)
     navigate('/login')
   }
 
-  // Cerrar el menú si se hace click fuera
   useEffect(() => {
     function handleClick(e) {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
+      if (agentRef.current && !agentRef.current.contains(e.target)) setAgentOpen(false)
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
@@ -56,6 +60,57 @@ export default function Layout({ children }) {
         {/* Logo */}
         <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: '0.5px solid var(--border)' }}>
           <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>Connect AI Agents</span>
+        </div>
+
+        {/* Agent selector */}
+        <div style={{ padding: '10px 8px', borderBottom: '0.5px solid var(--border)', position: 'relative' }} ref={agentRef}>
+          <button
+            onClick={() => setAgentOpen(o => !o)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+              padding: '6px 10px', borderRadius: 6, cursor: 'pointer',
+              background: agentOpen ? 'var(--surface-1)' : 'var(--surface-0)',
+              border: '0.5px solid var(--border)', textAlign: 'left',
+            }}
+          >
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <p style={{ fontSize: 10, color: 'var(--text-muted)', margin: 0, lineHeight: 1.3 }}>{selectedAgent.client}</p>
+              <p style={{ fontSize: 12, color: 'var(--text-primary)', margin: 0, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{selectedAgent.name} — {selectedAgent.country}</p>
+            </div>
+            <ChevronDown size={11} style={{ color: 'var(--text-muted)', flexShrink: 0, transform: agentOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+          </button>
+
+          {agentOpen && (
+            <div style={{
+              position: 'absolute', top: '100%', left: 8, right: 8, marginTop: 4,
+              background: 'var(--surface-2)', border: '0.5px solid var(--border)',
+              borderRadius: 8, overflow: 'hidden', zIndex: 50,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+            }}>
+              {agents.map(agent => (
+                <button
+                  key={agent.elevenlabs_agent_id || agent.id}
+                  onClick={() => { setSelectedAgent(agent); setAgentOpen(false) }}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 8, width: '100%',
+                    padding: '9px 12px', fontSize: 12, textAlign: 'left',
+                    background: selectedAgent.name === agent.name ? 'var(--surface-1)' : 'none',
+                    border: 'none', cursor: 'pointer', borderBottom: '0.5px solid var(--border)',
+                    color: 'var(--text-secondary)',
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-1)'}
+                  onMouseLeave={e => e.currentTarget.style.background = selectedAgent.name === agent.name ? 'var(--surface-1)' : 'none'}
+                >
+                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#16a34a', flexShrink: 0 }} />
+                  <div>
+                    <p style={{ margin: 0, fontWeight: 500, color: 'var(--text-primary)', fontSize: 12 }}>{agent.name}</p>
+                    <p style={{ margin: 0, fontSize: 10, color: 'var(--text-muted)' }}>{agent.label}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Nav */}

@@ -1,8 +1,8 @@
+import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState } from 'react'
 import { getMetrics } from '../lib/api'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, Legend } from 'recharts'
 
-const AGENT_ID = 'cf3a5fbe-dce8-41d4-92d8-3137ec08cff1'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -93,6 +93,8 @@ function DateInput({ label, value, onChange, type = 'date' }) {
 
 export default function Metrics() {
   const [rows,          setRows]          = useState([])
+  const { selectedAgent } = useAgent()
+  const AGENT_ID = selectedAgent.id
   const [summary,       setSummary]       = useState(null)
   const [uniqueSummary, setUniqueSummary] = useState(null)
   const [uniqueTotal,   setUniqueTotal]   = useState(null)
