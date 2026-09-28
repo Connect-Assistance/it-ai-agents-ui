@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { ThemeProvider } from './hooks/useTheme'
+import { AgentProvider } from './hooks/useAgent'
 import Layout from './components/Layout'
 import Login        from './pages/Login'
 import Dashboard    from './pages/Dashboard'
@@ -41,7 +42,9 @@ export default function App() {
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
-          <AppRoutes />
+          <AgentProvider>
+            <AppRoutes />
+          </AgentProvider>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
