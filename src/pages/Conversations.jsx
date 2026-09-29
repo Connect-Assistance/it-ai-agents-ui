@@ -437,7 +437,7 @@ export default function Conversations() {
             </div>
           </div>
 
-          <div className="conv-filters" style={{ display:'grid', gridTemplateColumns: isAna ? '1fr auto auto auto auto auto' : '1fr auto auto auto auto', gap:8, alignItems:'center' }}>
+          <div className="conv-filters" style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto auto auto', gap:8, alignItems:'center' }}>
             {/* Búsqueda texto */}
             <div style={{ position:'relative' }}>
               <Search size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'var(--text-muted)' }} />
