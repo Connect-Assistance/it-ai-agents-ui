@@ -59,3 +59,61 @@ export function aiChat(body) {
     body: JSON.stringify(body),
   })
 }
+
+// ── Métricas/funnels estilo CPA (agentbox), portado para Ana ────────────────
+
+export function getMetricsV2(params = {}) {
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString()
+  return fetchAPI(`/metrics/v2${qs ? '?' + qs : ''}`)
+}
+
+export function listFunnels(agentId) {
+  return fetchAPI(`/metrics/funnels?agent_id=${agentId}`)
+}
+
+export function saveFunnel(body) {
+  return fetchAPI('/metrics/funnels', { method: 'POST', body: JSON.stringify(body) })
+}
+
+export function deleteFunnel(id) {
+  return fetchAPI(`/metrics/funnels/${id}`, { method: 'DELETE' })
+}
+
+export function reorderFunnels(agentId, orderedIds) {
+  return fetchAPI('/metrics/funnels-reorder', {
+    method: 'PATCH',
+    body: JSON.stringify({ agent_id: agentId, ordered_ids: orderedIds }),
+  })
+}
+
+export function suggestFunnels(agentId) {
+  return fetchAPI('/metrics/funnel/suggest', { method: 'POST', body: JSON.stringify({ agent_id: agentId }) })
+}
+
+export function buildFunnel(body) {
+  return fetchAPI('/metrics/funnel/build', { method: 'POST', body: JSON.stringify(body) })
+}
+
+export function buildFixedFunnel(body) {
+  return fetchAPI('/metrics/funnel/fixed', { method: 'POST', body: JSON.stringify(body) })
+}
+
+export function computeFunnel(id, params = {}) {
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString()
+  return fetchAPI(`/metrics/funnels/${id}/compute${qs ? '?' + qs : ''}`)
+}
+
+export function funnelDetail(id, params = {}) {
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString()
+  return fetchAPI(`/metrics/funnels/${id}/detail${qs ? '?' + qs : ''}`)
+}
+
+export function updateFunnelPrefs(body) {
+  return fetchAPI('/metrics/funnel-prefs', { method: 'PATCH', body: JSON.stringify(body) })
+}
