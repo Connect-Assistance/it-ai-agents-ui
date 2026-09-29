@@ -105,3 +105,11 @@
   /* Inputs a 16px en móvil: evita que iOS haga zoom al enfocarlos */
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* El panel del menú en móvil siempre con fondo sólido, aunque alguna
+   variable no cargue */
+@media (max-width: 768px) {
+  .app-sidebar { background: var(--surface-2, #ffffff) !important; }
+  .app-topbar  { background: var(--surface-2, #ffffff); }
+  [data-mode="dark"] .app-sidebar { background: var(--surface-2, #1e1e1e) !important; }
+}
