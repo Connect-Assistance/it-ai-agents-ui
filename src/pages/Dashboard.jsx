@@ -473,7 +473,7 @@ function OutcomesChart({ monthDays, active, onToggle }) {
 const HOURS = Array.from({length:24},(_,i)=>i)
 const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
 
-function ContactHeatmap({ agentId, dateFrom, dateTo }) {
+function ContactHeatmap({ agentId, dateFrom, dateTo, offsetPaging }) {
   const [grid, setGrid] = useState(null)
   const [hoveredCell, setHoveredCell] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -490,12 +490,13 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
 
     async function fetchAll() {
       setLoading(true)
-      let all = [], cursor = undefined
+      let all = [], cursor = undefined, pages = 0
       do {
-        const res = await getConversations({ agent_id: agentId, from, to, limit: 200, cursor })
+        const res = await getConversations({ agent_id: agentId, from, to, limit: 100, paginate: offsetPaging ? 'offset' : undefined, cursor })
         all = [...all, ...(res.conversations || [])]
         cursor = res.next_cursor
-      } while (cursor && !cancelled)
+      } while (cursor && !cancelled && ++pages < 100)
+      if (offsetPaging) all = [...new Map(all.map(r => [r.id, r])).values()]
 
       if (cancelled) return
       const g = DAY_LABELS.map(() => HOURS.map(() => ({ total:0, answered:0 })))
@@ -513,7 +514,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
 
     fetchAll().catch(() => { setGrid(null); setLoading(false) })
     return () => { cancelled = true }
-  }, [agentId, dateFrom, dateTo])
+  }, [agentId, dateFrom, dateTo, offsetPaging])
 
   const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
 
@@ -958,7 +959,7 @@ export default function Dashboard() {
         </Card>
 
         <Card style={{ padding:'10px 12px', display:'flex', flexDirection:'column' }}>
-          <ContactHeatmap agentId={AGENT_ID} dateFrom={selectedDate} dateTo={dateEnd || selectedDate} />
+          <ContactHeatmap agentId={AGENT_ID} dateFrom={selectedDate} dateTo={dateEnd || selectedDate} offsetPaging={selectedAgent.name === 'Ana'} />
         </Card>
       </div>
     </div>

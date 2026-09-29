@@ -252,19 +252,26 @@ export default function Conversations() {
     setPage(1)
     setSelected(null)
     try {
-      let all = [], cursor = undefined
+      let all = [], cursor = undefined, pages = 0
       do {
         const res = await getConversations({
           agent_id: AGENT_ID,
           outcome:  isAna ? undefined : (outcome || undefined),
           from:     dateFrom,
           to:       dateTo,
-          limit:    200,
+          limit:    100,
+          // Ana: paginación por desplazamiento (el cursor por created_at
+          // saltaba/duplicaba filas). Antonio conserva la anterior.
+          paginate: isAna ? 'offset' : undefined,
           cursor,
         })
         all = [...all, ...(res.conversations || [])]
         cursor = res.next_cursor
-      } while (cursor)
+      } while (cursor && ++pages < 100)
+
+      // Si entra una llamada nueva mientras se pagina, el desplazamiento puede
+      // repetir una fila en el borde: se deduplica por id.
+      if (isAna) all = [...new Map(all.map(r => [r.id, r])).values()]
 
       setAllRows(all)
     } catch(e) { console.error(e) }
