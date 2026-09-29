@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, PhoneIncoming, ChevronDown, ChevronUp } from 'lucide-react'
+import { PhoneIncoming, ChevronDown, ChevronUp } from 'lucide-react'
 import { useAgent } from '../hooks/useAgent'
 import { getInboundRTA } from '../lib/api'
 
@@ -150,7 +150,6 @@ export default function AnaRTA() {
   const recent = data?.recent || []
   const today = data?.today
   const selected = selectedId ? active.find(c => c.conversation_id === selectedId) : null   // se actualiza en vivo
-  const missing = data?.missing_in_panel || 0
 
   const kpis = [
     { label: 'En curso ahora', value: active.length, color: active.length > 0 ? 'var(--text-success)' : 'var(--text-primary)' },
@@ -193,15 +192,6 @@ export default function AnaRTA() {
           </div>
         ))}
       </div>
-
-      {missing > 0 && (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', background: 'rgba(217,119,6,0.10)', border: '0.5px solid rgba(217,119,6,0.45)', borderRadius: 8, padding: '10px 14px', marginBottom: '1rem' }}>
-          <AlertTriangle size={15} style={{ color: '#b45309', flexShrink: 0, marginTop: 1 }} />
-          <p style={{ fontSize: 12, color: 'var(--text-primary)', lineHeight: 1.5 }}>
-            <strong>{missing} {missing === 1 ? 'llamada terminó' : 'llamadas terminaron'} en ElevenLabs y no {missing === 1 ? 'llegó' : 'llegaron'} al panel</strong> en las últimas 2 h. Suele indicar que el webhook está fallando: revisa las entregas en ElevenLabs.
-          </p>
-        </div>
-      )}
 
       {error && !data && (
         <div style={{ background: 'var(--bg-danger)', border: '0.5px solid var(--border-danger)', borderRadius: 8, padding: '9px 14px', fontSize: 12, color: 'var(--text-danger)', marginBottom: '1rem' }}>
