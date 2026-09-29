@@ -2,7 +2,7 @@ import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { getConversations, getConversationAudioUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
-import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 
 const PAGE_SIZE = 25
 
@@ -50,6 +50,50 @@ const OUTCOMES = [
 ]
 const OUTCOME_LABELS = Object.fromEntries(OUTCOMES.map(o => [o.value, o.label]))
 
+// ── Ana: el resultado real vive en outcome_type (agent_outcome_types), no en
+// conversations.outcome (taxonomía de Antonio; para Ana casi siempre cae en
+// 'no_response' aunque la llamada dure minutos). Todo esto aplica SOLO a Ana.
+const ANA_COLORS = { green:'#16a34a', amber:'#d97706', red:'#dc2626', muted:'#9ca3af', blue:'#2563eb' }
+function anaColor(c) { return ANA_COLORS[c] || c || '#9ca3af' }
+function anaOutcome(row) {
+  const t = row.outcome_type
+  if (t) return { key: t.key, label: t.label, color: anaColor(t.color), success: !!t.is_success }
+  return { key: 'sin_clasificar', label: 'Sin clasificar', color: '#9ca3af', success: false }
+}
+function anaShortLabel(label) {           // "Pidió hablar con persona (E-01)" → "E-01 · Pidió hablar con persona"
+  const m = /^(.*?)\s*\((E-\d+)\)$/.exec(label || '')
+  return m ? `${m[2]} · ${m[1]}` : label
+}
+function anaGroup(o) {
+  if (o.success) return 'Exitosas'
+  if (/^e\d+_/.test(o.key)) return 'Escaladas'
+  return 'Incompletas / sin clasificar'
+}
+const ANA_GROUPS = [
+  { label: 'Exitosas',                    color: '#16a34a' },
+  { label: 'Escaladas',                   color: '#d97706' },
+  { label: 'Incompletas / sin clasificar', color: '#9ca3af' },
+]
+function AnaBadge({ row, short }) {
+  const o = anaOutcome(row)
+  return (
+    <span style={{ display:'inline-flex', alignItems:'center', gap:5, maxWidth:'100%', padding:'2px 8px', borderRadius:6, fontSize:11, fontWeight:500, color:'var(--text-secondary)', border:`0.5px solid ${o.color}`, background:`${o.color}14` }}>
+      <span style={{ width:6, height:6, borderRadius:'50%', background:o.color, flexShrink:0 }} />
+      <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{short ? anaShortLabel(o.label) : o.label}</span>
+    </span>
+  )
+}
+function useIsMobile() {
+  const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return m
+}
+
 function today() { return new Date().toISOString().slice(0, 10) }
 
 function fmtDT(iso) {
@@ -74,7 +118,7 @@ function getEnded(row) {
 }
 
 // ── CSV export ────────────────────────────────────────────────────────────────
-function exportCSV(rows) {
+function exportCSV(rows, isAna) {
   const headers = ['Inicio','Fin','Cliente','Teléfono','N° Servicio','Tipo Servicio',
     'Técnico','Visita','Hora Visita','Dirección','Título EL',
     'Outcome','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID',
@@ -88,10 +132,10 @@ function exportCSV(rows) {
       dv(r,'technicianName')||'', dv(r,'visitDateText')||'',
       dv(r,'visitTime')||'', dv(r,'address')||'',
       r.call_summary_title||'',
-      OUTCOME_LABELS[r.outcome]||r.outcome||'',
+      isAna ? anaOutcome(r).label : (OUTCOME_LABELS[r.outcome]||r.outcome||''),
       fmtDuration(r.duration_secs), r.message_count??'',
       r.cancellation_reason||'',
-      r.call_successful===true?'Sí':r.call_successful===false?'No':'',
+      isAna ? (r.outcome_type ? (r.outcome_type.is_success?'Sí':'No') : '') : (r.call_successful===true?'Sí':r.call_successful===false?'No':''),
       r.conversation_id||'',
       r.transcript_summary||'',
       dv(r,'serviceNumber') ? 'https://helios.connectasistencia.com/service/'+dv(r,'serviceNumber') : '',
@@ -167,6 +211,10 @@ function AudioPlayer({ conversationId }) {
 export default function Conversations() {
   const { selectedAgent } = useAgent()
   const AGENT_ID = selectedAgent.id
+  const isAna = selectedAgent.name === 'Ana'
+  const isMobile = useIsMobile()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [anaType, setAnaType] = useState('')   // filtro por resultado (solo Ana, local)
   const [allRows,  setAllRows]  = useState([])
   const [loading,  setLoading]  = useState(true)
   const [selected,     setSelected]     = useState(null)
@@ -208,7 +256,7 @@ export default function Conversations() {
       do {
         const res = await getConversations({
           agent_id: AGENT_ID,
-          outcome:  outcome || undefined,
+          outcome:  isAna ? undefined : (outcome || undefined),
           from:     dateFrom,
           to:       dateTo,
           limit:    200,
@@ -221,15 +269,16 @@ export default function Conversations() {
       setAllRows(all)
     } catch(e) { console.error(e) }
     finally { setLoading(false) }
-  }, [outcome, dateFrom, dateTo, AGENT_ID])
+  }, [outcome, dateFrom, dateTo, AGENT_ID, isAna])
 
   useEffect(() => { load() }, [load])
 
   // Filtro de búsqueda local
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return allRows
-    return allRows.filter(r => {
+    const base = isAna && anaType ? allRows.filter(r => anaOutcome(r).key === anaType) : allRows
+    if (!q) return base
+    return base.filter(r => {
       const name    = (dv(r,'customerName') || '').toLowerCase()
       const phone   = (r.caller_id || dv(r,'phone') || '').toLowerCase()
       const service = (dv(r,'serviceType') || '').toLowerCase()
@@ -239,7 +288,14 @@ export default function Conversations() {
       return name.includes(q) || phone.includes(q) || service.includes(q) ||
              svcNum.includes(q) || title.includes(q) || convId.includes(q)
     })
-  }, [allRows, search])
+  }, [allRows, search, isAna, anaType])
+
+  const anaTypeOptions = useMemo(() => {
+    if (!isAna) return []
+    const m = new Map()
+    for (const r of allRows) { const o = anaOutcome(r); m.set(o.key, o.label) }
+    return [...m].map(([value, label]) => ({ value, label }))
+  }, [allRows, isAna])
 
   // Sort local
   const sorted = useMemo(() => {
@@ -271,10 +327,10 @@ export default function Conversations() {
   function handleSearchChange(v) { setSearch(v); setPage(1) }
 
   function resetFilters() {
-    setSearch(''); setOutcome(''); setDateFrom(today()); setDateTo(today()); setPage(1)
+    setSearch(''); setOutcome(''); setAnaType(''); setDateFrom(today()); setDateTo(today()); setPage(1)
   }
 
-  const hasFilters = search || outcome || dateFrom !== today() || dateTo !== today()
+  const hasFilters = search || outcome || anaType || dateFrom !== today() || dateTo !== today()
 
   const B = '0.5px solid var(--border)'
 
@@ -282,7 +338,69 @@ export default function Conversations() {
     <div className="flex h-full" style={{ background:'#f5f5f3' }}>
       <div className="flex-1 flex flex-col overflow-hidden">
 
+        {/* ── Barra compacta (solo Ana, móvil): título + búsqueda + filtros plegables ── */}
+        {isAna && isMobile && (
+          <div style={{ background:'var(--surface-2)', borderBottom: B, padding:'8px 12px', flexShrink:0 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <div style={{ position:'relative', flex:1, minWidth:0 }}>
+                <Search size={14} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'var(--text-muted)' }} />
+                <input value={search} onChange={e => handleSearchChange(e.target.value)} placeholder="Buscar…"
+                  style={{ width:'100%', paddingLeft:30, paddingRight:search?30:10, height:38, border: B, borderRadius:8, background:'var(--surface-2)', color:'var(--text-primary)', outline:'none' }} />
+                {search && (
+                  <button onClick={() => handleSearchChange('')} style={{ position:'absolute', right:8, top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-muted)', padding:0 }}><X size={14} /></button>
+                )}
+              </div>
+              <button onClick={() => setFiltersOpen(o => !o)} aria-label="Filtros"
+                style={{ position:'relative', width:38, height:38, display:'flex', alignItems:'center', justifyContent:'center', border: B, borderRadius:8, background: filtersOpen?'var(--text-primary)':'var(--surface-2)', color: filtersOpen?'var(--surface-2)':'var(--text-secondary)' }}>
+                <SlidersHorizontal size={16} />
+                {hasFilters && !filtersOpen && <span style={{ position:'absolute', top:6, right:6, width:7, height:7, borderRadius:'50%', background:'#dc2626' }} />}
+              </button>
+              <button onClick={() => exportCSV(sorted, isAna)} disabled={sorted.length===0} aria-label="Exportar CSV"
+                style={{ width:38, height:38, display:'flex', alignItems:'center', justifyContent:'center', border: B, borderRadius:8, background:'var(--surface-2)', color:'var(--text-secondary)', opacity:sorted.length===0?0.4:1 }}>
+                <Download size={16} />
+              </button>
+            </div>
+
+            {filtersOpen && (
+              <div style={{ display:'flex', flexDirection:'column', gap:8, marginTop:8 }}>
+                <select value={anaType} onChange={e => { setAnaType(e.target.value); setPage(1) }}
+                  style={{ height:38, padding:'0 10px', border: B, borderRadius:8, background:'var(--surface-2)', color:'var(--text-secondary)' }}>
+                  <option value="">Todos los resultados</option>
+                  {anaTypeOptions.map(o => <option key={o.value} value={o.value}>{anaShortLabel(o.label)}</option>)}
+                </select>
+                <div style={{ display:'flex', gap:6 }}>
+                  {PRESETS.map(p => {
+                    const d = new Date(); d.setDate(d.getDate() - p.days)
+                    const pFrom = d.toISOString().slice(0,10), pTo = today()
+                    const active = dateFrom === pFrom && dateTo === pTo
+                    return (
+                      <button key={p.label} onClick={() => { setDateFrom(pFrom); setDateTo(pTo); setPage(1) }}
+                        style={{ flex:1, height:36, borderRadius:8, border: B, fontSize:13, fontWeight: active?600:400, background: active?'var(--text-primary)':'var(--surface-2)', color: active?'var(--surface-2)':'var(--text-secondary)' }}>
+                        {p.label}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                  <input type="date" value={dateFrom} aria-label="Desde" onChange={e => { setDateFrom(e.target.value); setPage(1) }}
+                    style={{ height:38, padding:'0 8px', border: B, borderRadius:8, background:'var(--surface-2)', color:'var(--text-secondary)', minWidth:0 }} />
+                  <input type="date" value={dateTo} aria-label="Hasta" onChange={e => { setDateTo(e.target.value); setPage(1) }}
+                    style={{ height:38, padding:'0 8px', border: B, borderRadius:8, background:'var(--surface-2)', color:'var(--text-secondary)', minWidth:0 }} />
+                </div>
+                {hasFilters && (
+                  <button onClick={resetFilters} style={{ alignSelf:'flex-start', fontSize:12, color:'var(--text-muted)', background:'none', border:'none', textDecoration:'underline', padding:0 }}>Limpiar filtros</button>
+                )}
+              </div>
+            )}
+
+            <div style={{ marginTop:6, fontSize:11, color:'var(--text-muted)' }}>
+              {loading ? 'Cargando...' : `${sorted.length} resultado${sorted.length!==1?'s':''}${totalPages>1?` · Pág. ${page}/${totalPages}`:''}`}
+            </div>
+          </div>
+        )}
+
         {/* ── Barra de filtros ─────────────────────────────────────────────── */}
+        {!(isAna && isMobile) && (
         <div className="conv-filterbar" style={{ background:'var(--surface-2)', borderBottom: B, padding:'12px 20px', flexShrink:0 }}>
           <div className="page-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
             <h1 style={{ fontSize:15, fontWeight:600, color:'var(--text-primary)' }}>Conversaciones</h1>
@@ -293,7 +411,7 @@ export default function Conversations() {
                   Limpiar filtros
                 </button>
               )}
-              <button onClick={() => exportCSV(sorted)} disabled={sorted.length===0}
+              <button onClick={() => exportCSV(sorted, isAna)} disabled={sorted.length===0}
                 style={{ display:'flex', alignItems:'center', gap:5, fontSize:12, fontWeight:500, padding:'5px 12px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', cursor:'pointer', opacity:sorted.length===0?0.4:1 }}>
                 <Download size={13} /> CSV
               </button>
@@ -320,10 +438,11 @@ export default function Conversations() {
             </div>
 
             {/* Outcome */}
-            <select value={outcome} onChange={e => { setOutcome(e.target.value); setPage(1) }}
+            <select value={isAna ? anaType : outcome}
+              onChange={e => { isAna ? setAnaType(e.target.value) : setOutcome(e.target.value); setPage(1) }}
               style={{ fontSize:12, padding:'6px 10px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', outline:'none', cursor:'pointer' }}>
-              <option value="">Todos los outcomes</option>
-              {OUTCOMES.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              <option value="">{isAna ? 'Todos los resultados' : 'Todos los outcomes'}</option>
+              {(isAna ? anaTypeOptions : OUTCOMES).map(o => <option key={o.value} value={o.value}>{isAna ? anaShortLabel(o.label) : o.label}</option>)}
             </select>
 
           {/* Presets rápidos */}
@@ -370,12 +489,28 @@ export default function Conversations() {
           </div>
 
         </div>
+        )}
 
         {/* ── Tabla ────────────────────────────────────────────────────────── */}
         <div className="flex-1 overflow-auto" style={{ overflowX: 'auto' }}>
 
           {/* Distribución de outcomes — sticky dentro del scroll container */}
-          {!loading && allRows.length > 0 && (
+          {!loading && allRows.length > 0 && isAna && (
+            <div style={{ position: isMobile ? 'static' : 'sticky', top:0, zIndex:15, background:'var(--surface-2)', borderBottom: B, padding: isMobile ? '6px 12px' : '8px 20px', display:'flex', gap:6, overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
+              {ANA_GROUPS.map(g => {
+                const n = allRows.filter(r => anaGroup(anaOutcome(r)) === g.label).length
+                const pct = Math.round((n / allRows.length) * 100)
+                return (
+                  <span key={g.label} style={{ flexShrink:0, display:'inline-flex', alignItems:'center', gap:6, padding:'4px 10px', border: B, borderRadius:999, background:'var(--surface-1)', fontSize:12, color:'var(--text-secondary)', whiteSpace:'nowrap' }}>
+                    <span style={{ width:7, height:7, borderRadius:'50%', background:g.color }} />
+                    {g.label} <strong style={{ color:'var(--text-primary)' }}>{n}</strong>
+                    <span style={{ color:'var(--text-muted)' }}>({pct}%)</span>
+                  </span>
+                )
+              })}
+            </div>
+          )}
+          {!loading && allRows.length > 0 && !isAna && (
             <div style={{ position:'sticky', top:0, zIndex:15, background:'var(--surface-2)', borderBottom: B, padding:'8px 20px', display:'flex', gap:8, flexWrap:'wrap' }}>
               {OUTCOME_GROUPS.map(group => {
                 const groupTotal = group.outcomes.reduce((acc, o) => acc + allRows.filter(r => r.outcome === o).length, 0)
@@ -442,11 +577,11 @@ export default function Conversations() {
                   onMouseLeave={e => { if(selected?.id!==row.id) e.currentTarget.style.background='transparent' }}>
                   <td style={{ padding:'8px 12px 8px 20px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getStarted(row))}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getEnded(row))}</td>
-                  <td style={{ padding:'8px 12px', color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap' }}>{dv(row,'customerName')||'—'}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap' }}>{dv(row,'customerName')||(isAna ? row.call_summary_title : null)||'—'}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-muted)', maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }} title={row.call_summary_title||''}>{row.call_summary_title||'—'}</td>
                   <td style={{ padding:'8px 12px', fontFamily:'var(--font-mono)', color:'var(--text-muted)' }}>{row.caller_id||dv(row,'phone')||'—'}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{dv(row,'serviceType')?`${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}`:'—'}</td>
-                  <td style={{ padding:'8px 12px' }}><OutcomeBadge outcome={row.outcome} /></td>
+                  <td style={{ padding:'8px 12px' }}>{isAna ? <AnaBadge row={row} short /> : <OutcomeBadge outcome={row.outcome} />}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{fmtDuration(row.duration_secs)}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{row.message_count??'—'}</td>
                 </tr>
@@ -528,7 +663,7 @@ export default function Conversations() {
             {/* Sección — Llamada */}
             {[
               ['Conversation ID', <span style={{ fontFamily:'var(--font-mono)', fontSize:10, wordBreak:'break-all', color:'var(--text-secondary)' }}>{selected.conversation_id}</span>],
-              ['Outcome',         <OutcomeBadge outcome={selected.outcome} />],
+              ['Outcome',         isAna ? <AnaBadge row={selected} /> : <OutcomeBadge outcome={selected.outcome} />],
               ['Inicio',          fmtDT(getStarted(selected))],
               ['Fin',             fmtDT(getEnded(selected))],
               ['Duración',        fmtDuration(selected.duration_secs)],
@@ -578,7 +713,9 @@ export default function Conversations() {
             {[
               ...(selected.call_summary_title ? [['Clasificación EL', selected.call_summary_title]] : []),
               ...(selected.cancellation_reason ? [['Razón cancelación', selected.cancellation_reason]] : []),
-              ...(selected.call_successful !== null && selected.call_successful !== undefined ? [['Llamada exitosa', <span style={{ color: selected.call_successful?'var(--text-success)':'var(--text-danger)', fontWeight:500 }}>{selected.call_successful?'Sí':'No'}</span>]] : []),
+              ...(isAna && selected.outcome_type ? [['Resultado exitoso', <span style={{ color: selected.outcome_type.is_success?'var(--text-success)':'var(--text-muted)', fontWeight:500 }}>{selected.outcome_type.is_success?'Sí':'No'}</span>]] : []),
+              ...(isAna && selected.termination_reason ? [['Motivo de fin', selected.termination_reason]] : []),
+              ...(!isAna && selected.call_successful !== null && selected.call_successful !== undefined ? [['Llamada exitosa', <span style={{ color: selected.call_successful?'var(--text-success)':'var(--text-danger)', fontWeight:500 }}>{selected.call_successful?'Sí':'No'}</span>]] : []),
               ...(selected.transcript_summary ? [['Resumen', <span style={{ fontSize:11, lineHeight:1.6, color:'var(--text-secondary)', display:'block' }}>{selected.transcript_summary}</span>]] : []),
             ].map(([label, val]) => (
               <div key={label} style={{ marginBottom:10 }}>
