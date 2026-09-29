@@ -283,6 +283,25 @@ function DistributionViz({ stages, chartType, color }) {
         </div>)}
     </div>);
 }
+// Tooltip del embudo: además del conteo, lista qué incluye la etapa cuando
+// es una agregación (ej. "Resto"). Sin esto, "Resto — 13" no dice nada.
+function FunnelStageTooltip({ active, payload }) {
+    if (!active || !payload?.length) return null;
+    const p = payload[0]?.payload;
+    if (!p) return null;
+    return (<div className="metrics-tooltip">
+      <div className="metrics-tooltip-title">{p.name}</div>
+      <div className="metrics-tooltip-value">{p.value} conversaciones ({p.pct ?? 0}%)</div>
+      {Array.isArray(p.breakdown) && p.breakdown.length > 0 && (<div className="metrics-tooltip-breakdown">
+          <div className="metrics-tooltip-breakdown-title">Incluye:</div>
+          {p.breakdown.slice(0, 8).map((b, i) => (<div key={i} className="metrics-tooltip-breakdown-row">
+              <span>{b.label}</span><span>{b.count}</span>
+            </div>))}
+          {p.breakdown.length > 8 && <div className="metrics-tooltip-breakdown-more">+{p.breakdown.length - 8} más</div>}
+        </div>)}
+    </div>);
+}
+
 function FunnelViz({ stages, color }) {
     const computable = stages.filter(s => s.type !== 'unavailable');
     const unavailable = stages.filter(s => s.type === 'unavailable');
@@ -291,13 +310,18 @@ function FunnelViz({ stages, color }) {
         name: s.label, value: s.count ?? 0,
         fill: palette[Math.min(i, palette.length - 1)],
         pct: s.percentage,
+        // El desglose viaja al gráfico para que el tooltip pueda explicar qué
+        // incluye una etapa agregada como "Resto" — antes solo se veía el
+        // número, sin forma de saber a qué correspondía.
+        breakdown: s.breakdown,
+        key: s.key,
     }));
     const allZero = chartData.every(d => d.value === 0);
     return (<div>
       {chartData.length > 0 && (<div style={{ position: 'relative' }}>
           <ResponsiveContainer width="100%" height={Math.max(180, chartData.length * 56)}>
             <FunnelChart margin={{ top: 4, right: 130, bottom: 4, left: 4 }}>
-              <Tooltip formatter={(value, _name, item) => [`${value} (${item?.payload?.pct ?? 0}%)`, item?.payload?.name]}/>
+              <Tooltip content={<FunnelStageTooltip />}/>
               <Funnel dataKey="value" data={chartData} isAnimationActive nameKey="name">
                 <LabelList position="right" dataKey="name" stroke="none" fill="var(--text-primary)" fontSize={11}/>
                 <LabelList position="center" dataKey="value" stroke="none" fill="#fff" fontSize={13} fontWeight={600}/>
