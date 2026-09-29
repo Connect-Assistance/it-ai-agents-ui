@@ -658,7 +658,10 @@ function SavedFunnelFullCard({ funnel, from, to, onDelete }) {
     const ownRange = computeOwnRange(dateRangeDef);
     const effectiveFrom = ownRange?.from || from;
     const effectiveTo = ownRange?.to || to;
-    const cardColor = funnel.color || null;
+    const [colorOverride, setColorOverride] = useState(undefined);
+    // El color se aplica de inmediato a este gráfico; si el guardado falla se
+    // revierte, para no mostrar un estado que no quedó persistido.
+    const cardColor = colorOverride !== undefined ? colorOverride : (funnel.color || null);
     // El tipo de gráfico decide la matemática (embudo=acumulativo vs
     // barras/pastel=independiente) — se manda explícito en cada cálculo para
     // que cambiar el toggle recalcule de inmediato con la matemática correcta,
@@ -698,7 +701,11 @@ function SavedFunnelFullCard({ funnel, from, to, onDelete }) {
         setSavingSettings(true);
         setSettingsError(null);
         try {
-            await updateFunnelPrefs(funnel.id, payload);
+            // updateFunnelPrefs recibe UN solo objeto: el funnel_id va dentro.
+            // Antes se llamaba con dos argumentos y el payload (color, rango,
+            // visualización) se descartaba en silencio — por eso el color nunca
+            // se aplicaba.
+            await updateFunnelPrefs({ funnel_id: funnel.id, ...payload });
             queryClient.invalidateQueries({ queryKey: ['metrics-funnels'] });
             queryClient.invalidateQueries({ queryKey: ['metrics-funnel-compute', funnel.id] });
         }
@@ -738,7 +745,7 @@ function SavedFunnelFullCard({ funnel, from, to, onDelete }) {
           <button className="aws-file-remove" onClick={onDelete} title="Eliminar bloque" aria-label="Eliminar bloque">
             <X size={13}/>
           </button>
-          {menuOpen && (<FunnelOptionsMenu color={cardColor} dateRange={dateRangeDef} saving={savingSettings} error={settingsError} onChangeColor={(c) => saveSettings({ color: c }).catch(() => { })} onChangeDateRange={(dr) => saveSettings({ date_range: dr }).catch(() => { })} onClose={() => setMenuOpen(false)}/>)}
+          {menuOpen && (<FunnelOptionsMenu color={cardColor} dateRange={dateRangeDef} saving={savingSettings} error={settingsError} onChangeColor={(c) => { setColorOverride(c); saveSettings({ color: c }).catch(() => setColorOverride(undefined)); }} onChangeDateRange={(dr) => saveSettings({ date_range: dr }).catch(() => { })} onClose={() => setMenuOpen(false)}/>)}
         </div>
       </div>
       {isLoading ? <div className="loading">Calculando...</div> : (<>

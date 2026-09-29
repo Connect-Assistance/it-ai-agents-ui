@@ -25,13 +25,13 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  padding: 28px 32px 40px;
+  padding: 32px 44px 48px;
   overflow-x: hidden;
 }
 .metrics-page *, .metrics-page *::before, .metrics-page *::after { box-sizing: border-box; }
 
 @media (max-width: 720px) {
-  .metrics-page { padding: 18px 16px 28px; }
+  .metrics-page { padding: 20px 18px 32px; }
 }
 
 .metrics-page .section {
@@ -279,7 +279,9 @@
 .metrics-outcomes-toggle:hover { text-decoration: underline; }
 .metrics-chart-with-legend {
   display: flex; align-items: flex-start; gap: 28px;
-  max-width: 940px; margin: 0 auto;   /* no estirar a todo el ancho del monitor */
+  /* Sin esto el gráfico se estira a todo el monitor y las barras quedan
+     larguísimas con mucho aire muerto. Más angosto y centrado se lee mejor. */
+  max-width: 760px; margin: 0 auto;
 }
 .metrics-chart-with-legend > :first-child { flex: 1 1 auto; min-width: 0; }
 .metrics-code-legend {
@@ -411,7 +413,8 @@
   position: absolute; top: 100%; right: 0; z-index: 20;
   background: var(--m-surface); border: 1px solid var(--m-hairline);
   border-radius: 12px; box-shadow: 0 12px 32px rgba(22, 32, 43, 0.12);
-  padding: 14px; width: 250px; box-sizing: border-box; overflow-x: hidden;
+  padding: 14px; width: 260px; max-width: calc(100vw - 32px);
+  box-sizing: border-box; overflow-x: hidden;
   margin-top: 6px; animation: metricsMenuIn 0.12s ease-out;
 }
 @keyframes metricsMenuIn {
@@ -420,6 +423,10 @@
 }
 @media (prefers-reduced-motion: reduce) { .metrics-options-menu { animation: none; } }
 .metrics-options-error { background: rgba(178, 58, 58, 0.10); color: #8f2c2c; font-size: 11px; padding: 6px 8px; border-radius: 6px; margin-bottom: 10px; }
+.metrics-options-menu input[type="date"] {
+  width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0;
+  font-size: 12px; padding: 4px 6px;
+}
 .metrics-options-section-title { font-size: 12px; font-weight: 600; color: var(--m-muted); margin-bottom: 8px; }
 .metrics-options-section + .metrics-options-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--m-hairline); }
 .metrics-color-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
