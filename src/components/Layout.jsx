@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme.jsx'
 import { useAgent } from '../hooks/useAgent'
 import BrandMark from './BrandMark'
+import { ROUTE_PAGE, canAccess } from '../lib/rbac'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import {
@@ -25,7 +26,7 @@ const NAV = [
 ]
 
 export default function Layout({ children }) {
-  const { user }                  = useAuth()
+  const { user, access }          = useAuth()
   const { theme, toggleTheme, lang, toggleLang } = useTheme()
   const { selectedAgent, setSelectedAgent, agents } = useAgent()
   const navigate                  = useNavigate()
@@ -57,6 +58,8 @@ export default function Layout({ children }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [navOpen])
+
+  const nav = NAV.filter(n => canAccess(access, ROUTE_PAGE[n.to]))
 
   const isDark = theme === 'dark'
   const currentLabel = NAV.find(n => n.to === location.pathname)?.label[lang]
@@ -153,7 +156,7 @@ export default function Layout({ children }) {
 
         {/* Nav */}
         <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {NAV.map(({ to, icon: Icon, label }) => (
+          {nav.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}

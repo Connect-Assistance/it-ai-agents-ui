@@ -1,4 +1,6 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo } from 'react'
+import { useAuth } from './useAuth'
+import { RBAC_ENFORCE } from '../lib/rbac'
 
 const AGENTS = [
   {
@@ -36,17 +38,24 @@ const AGENTS = [
 const AgentContext = createContext(null)
 
 export function AgentProvider({ children }) {
-  const [selectedAgent, setSelectedAgent] = useState(() => {
-    const saved = localStorage.getItem('selected_agent_id')
-    return AGENTS.find(a => a.id === saved) || AGENTS[0]
-  })
+  const { access } = useAuth()
+
+  // Con RBAC activo, cada usuario ve solo sus agentes asignados (admin: todos).
+  const agents = useMemo(() => {
+    if (!RBAC_ENFORCE || !access || access.agentIds === null) return AGENTS
+    return AGENTS.filter(a => access.agentIds.includes(a.id))
+  }, [access])
+
+  const [selectedId, setSelectedId] = useState(() => localStorage.getItem('selected_agent_id'))
+  const selectedAgent = agents.find(a => a.id === selectedId) || agents[0] || null
+  const setSelectedAgent = (agent) => setSelectedId(agent?.id || null)
 
   useEffect(() => {
     if (selectedAgent?.id) localStorage.setItem('selected_agent_id', selectedAgent.id)
   }, [selectedAgent])
 
   return (
-    <AgentContext.Provider value={{ selectedAgent, setSelectedAgent, agents: AGENTS }}>
+    <AgentContext.Provider value={{ selectedAgent, setSelectedAgent, agents }}>
       {children}
     </AgentContext.Provider>
   )
