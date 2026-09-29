@@ -473,7 +473,7 @@ function OutcomesChart({ monthDays, active, onToggle }) {
 const HOURS = Array.from({length:24},(_,i)=>i)
 const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']
 
-function ContactHeatmap({ agentId, dateFrom, dateTo, offsetPaging }) {
+function ContactHeatmap({ agentId, dateFrom, dateTo }) {
   const [grid, setGrid] = useState(null)
   const [hoveredCell, setHoveredCell] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -492,11 +492,11 @@ function ContactHeatmap({ agentId, dateFrom, dateTo, offsetPaging }) {
       setLoading(true)
       let all = [], cursor = undefined, pages = 0
       do {
-        const res = await getConversations({ agent_id: agentId, from, to, limit: 100, paginate: offsetPaging ? 'offset' : undefined, cursor })
+        const res = await getConversations({ agent_id: agentId, from, to, limit: 100, paginate: 'offset', cursor })
         all = [...all, ...(res.conversations || [])]
         cursor = res.next_cursor
       } while (cursor && !cancelled && ++pages < 100)
-      if (offsetPaging) all = [...new Map(all.map(r => [r.id, r])).values()]
+      all = [...new Map(all.map(r => [r.id, r])).values()]
 
       if (cancelled) return
       const g = DAY_LABELS.map(() => HOURS.map(() => ({ total:0, answered:0 })))
@@ -514,7 +514,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo, offsetPaging }) {
 
     fetchAll().catch(() => { setGrid(null); setLoading(false) })
     return () => { cancelled = true }
-  }, [agentId, dateFrom, dateTo, offsetPaging])
+  }, [agentId, dateFrom, dateTo])
 
   const maxTotal = grid ? Math.max(1, ...grid.flat().map(c=>c.total)) : 1
 
@@ -959,7 +959,7 @@ export default function Dashboard() {
         </Card>
 
         <Card style={{ padding:'10px 12px', display:'flex', flexDirection:'column' }}>
-          <ContactHeatmap agentId={AGENT_ID} dateFrom={selectedDate} dateTo={dateEnd || selectedDate} offsetPaging={selectedAgent.name === 'Ana'} />
+          <ContactHeatmap agentId={AGENT_ID} dateFrom={selectedDate} dateTo={dateEnd || selectedDate} />
         </Card>
       </div>
     </div>

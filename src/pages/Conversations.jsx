@@ -260,9 +260,9 @@ export default function Conversations() {
           from:     dateFrom,
           to:       dateTo,
           limit:    100,
-          // Ana: paginación por desplazamiento (el cursor por created_at
-          // saltaba/duplicaba filas). Antonio conserva la anterior.
-          paginate: isAna ? 'offset' : undefined,
+          // Paginación por desplazamiento (el cursor por created_at
+          // saltaba/duplicaba filas).
+          paginate: 'offset',
           cursor,
         })
         all = [...all, ...(res.conversations || [])]
@@ -271,7 +271,7 @@ export default function Conversations() {
 
       // Si entra una llamada nueva mientras se pagina, el desplazamiento puede
       // repetir una fila en el borde: se deduplica por id.
-      if (isAna) all = [...new Map(all.map(r => [r.id, r])).values()]
+      all = [...new Map(all.map(r => [r.id, r])).values()]
 
       setAllRows(all)
     } catch(e) { console.error(e) }
