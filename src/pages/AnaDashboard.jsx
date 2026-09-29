@@ -31,6 +31,15 @@ const TOOL_LABELS = {
   create_service_request: 'Crear solicitud (Helios)',
   GMapsPRD_search_places: 'Ubicar dirección',
   transfer_to_number: 'Transferir a humano',
+  // Karla (SODA · JumpStart)
+  buscar_cliente_por_tablilla: 'Buscar cliente por tablilla',
+  consultar_servicios_en_curso: 'Consultar servicios en curso',
+  consultar_cobertura: 'Consultar cobertura',
+  resolve_location: 'Resolver ubicación',
+  crear_caso: 'Crear caso',
+  enviar_estado: 'Enviar estado (WhatsApp)',
+  documentar_llamada: 'Documentar llamada',
+  transferir_llamada: 'Transferir a cabina',
 }
 const OUTCOME_COLORS = { green: C.success, amber: C.escalated, red: '#dc2626', muted: C.incomplete, blue: C.blue }
 
