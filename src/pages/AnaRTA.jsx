@@ -104,7 +104,7 @@ function CallTile({ conv, onClick }) {
       <p style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', marginBottom: 8 }}>{conv.caller || '—'}</p>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
         <span style={{ fontSize: 10, fontWeight: 500, padding: '2px 8px', borderRadius: 10, background: 'rgba(37,99,235,0.10)', color: 'var(--text-accent)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {conv.step || (starting ? 'Conectando…' : 'Saludo inicial')}
+          {conv.step || (starting ? 'Conectando…' : 'En llamada')}
         </span>
         <span style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{conv.turns > 0 ? `${conv.turns} msg` : ''}</span>
       </div>
