@@ -119,9 +119,9 @@ function ResultPill({ conv }) {
   else if (conv.state === 'saved') { label = 'Sin clasificar'; color = '#9ca3af'; bg = 'rgba(156,163,175,0.15)' }
   else if (conv.state === 'processing') { label = 'Procesando'; color = '#2563eb'; bg = 'rgba(37,99,235,0.10)' }
   else if (conv.state === 'failed') { label = 'Fallida'; color = '#dc2626'; bg = 'rgba(220,38,38,0.10)' }
-  else { label = 'No llegó al panel'; color = '#b45309'; bg = 'rgba(217,119,6,0.14)' }
+  else return <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>—</span>      // aún sin resultado en el panel: neutro, sin alarma
   return (
-    <span title={conv.state === 'missing' ? 'ElevenLabs registró la llamada pero el panel no la recibió (posible falla del webhook)' : undefined}
+    <span
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, maxWidth: 260, fontSize: 11, fontWeight: 500, padding: '2px 8px', borderRadius: 20, background: bg, color: 'var(--text-primary)' }}>
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: color, flexShrink: 0 }} />
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
