@@ -135,6 +135,35 @@ function FilterInput({ icon: Icon, value, onChange, placeholder, type='text', cl
 }
 
 // ── Main page ─────────────────────────────────────────────────────────────────
+// Reproductor de grabación. key={conversation_id} fuerza un <audio> nuevo al
+// cambiar de conversación; onError muestra el fallo en vez de dejar el
+// reproductor muerto (antes un 404/500 del endpoint no se veía).
+function AudioPlayer({ conversationId }) {
+  const [failed, setFailed] = useState(false)
+  const src = getConversationAudioUrl(conversationId)
+  return (
+    <div>
+      <audio
+        controls
+        preload="metadata"
+        style={{ width:'100%', height:36, borderRadius:6 }}
+        src={src}
+        onError={() => setFailed(true)}
+        onPlay={() => setFailed(false)}
+      >
+        Tu navegador no soporta audio.
+      </audio>
+      {failed && (
+        <p style={{ fontSize:11, color:'var(--danger, #dc2626)', marginTop:6 }}>
+          No se pudo cargar la grabación.{' '}
+          <a href={src} target="_blank" rel="noreferrer" style={{ textDecoration:'underline' }}>Abrir directo</a>
+        </p>
+      )}
+    </div>
+  )
+}
+
+
 export default function Conversations() {
   const { selectedAgent } = useAgent()
   const AGENT_ID = selectedAgent.id
@@ -582,14 +611,7 @@ export default function Conversations() {
             {selected.conversation_id && selected.duration_secs > 0 && (
               <div style={{ marginTop:8 }}>
                 <p style={{ fontSize:10, color:'var(--text-muted)', marginBottom:6, textTransform:'uppercase', letterSpacing:'0.05em', fontWeight:500 }}>Grabación</p>
-                <audio
-                  controls
-                  preload="none"
-                  style={{ width:'100%', height:36, borderRadius:6 }}
-                  src={getConversationAudioUrl(selected.conversation_id)}
-                >
-                  Tu navegador no soporta audio.
-                </audio>
+                <AudioPlayer key={selected.conversation_id} conversationId={selected.conversation_id} />
               </div>
             )}
           </div>
