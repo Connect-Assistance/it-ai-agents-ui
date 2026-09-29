@@ -72,6 +72,21 @@ function shadesOf(hex, count) {
 }
 // "Fallos de comprensión o audio (E-06)" → "E-06"; "PO creada" → "PO creada"
 // (se recorta si no trae código, para que el eje no crezca).
+// Las etiquetas de las etapas repiten las mismas palabras en cada fila
+// ("Llega a member_lookup", "member_lookup: intentos"), y ese texto común se
+// come el ancho del eje dejando cortada justo la parte que distingue a cada
+// barra. Se quitan los prefijos/sufijos repetidos y los prefijos técnicos
+// largos; el nombre completo sigue disponible en el tooltip.
+function cleanStageLabel(label) {
+    let t = String(label || '').trim();
+    t = t.replace(/^llega\s+a\s+/i, '');            // "Llega a member_lookup"
+    t = t.replace(/\s*:\s*intentos?\s*$/i, '');     // "member_lookup: intentos"
+    t = t.replace(/\s*:\s*i\.{2,}\s*$/i, '');       // restos de "…: i..."
+    t = t.replace(/^GoogleMapsMCP_/i, 'GMaps_');    // prefijo técnico largo
+    t = t.replace(/^GMapsPRD_/i, 'GMaps_');
+    return t.trim() || String(label || '');
+}
+
 function shortOutcomeLabel(label) {
     const code = label?.match(/\(([A-Z]-\d+)\)/)?.[1];
     if (code)
@@ -79,8 +94,12 @@ function shortOutcomeLabel(label) {
     // Los resultados de Ana no traen códigos (E-06): son nombres como
     // "Sin interacción" o "member_lookup: ...". Se recorta más largo que en
     // CPA y el eje se ensancha, para que no queden cortados por la izquierda.
-    const clean = (label || '').replace(/\s*\([^)]*\)\s*$/, '');
-    return clean.length > 26 ? clean.slice(0, 25) + '…' : clean;
+    let clean = cleanStageLabel((label || '').replace(/\s*\([^)]*\)\s*$/, ''));
+    if (clean.length <= 24) return clean;
+    // Cortar en el último separador antes del límite, para no partir palabras.
+    const cut = clean.slice(0, 23);
+    const sep = Math.max(cut.lastIndexOf(' '), cut.lastIndexOf('_'));
+    return (sep > 12 ? cut.slice(0, sep) : cut) + '…';
 }
 // Leyenda sutil al lado del gráfico: traduce los códigos del eje sin
 // obligar a pasar el mouse por cada barra.
@@ -115,7 +134,7 @@ function OutcomesBarChart({ outcomes }) {
       <ResponsiveContainer width="100%" height={sorted.length * rowHeight}>
         <BarChart data={sorted} layout="vertical" margin={{ left: 0, right: 30, top: 2, bottom: 2 }}>
           <XAxis type="number" hide allowDecimals={false}/>
-          <YAxis type="category" dataKey="shortLabel" width={150} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
+          <YAxis type="category" dataKey="shortLabel" width={132} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
           <Tooltip content={({ active, payload }) => {
             if (!active || !payload?.length)
                 return null;
@@ -245,7 +264,7 @@ function DistributionViz({ stages, chartType, color }) {
           <ResponsiveContainer width="100%" height={categories.length * 26}>
             <BarChart data={[...categories].reverse().map(c => ({ ...c, shortLabel: shortOutcomeLabel(c.label) }))} layout="vertical" margin={{ left: 0, right: 30, top: 2, bottom: 2 }}>
               <XAxis type="number" hide allowDecimals={false}/>
-              <YAxis type="category" dataKey="shortLabel" width={150} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
+              <YAxis type="category" dataKey="shortLabel" width={132} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
               <Tooltip content={<DistributionTooltip />}/>
               <Bar dataKey="count" radius={[0, 3, 3, 0]} maxBarSize={11}>
                 {[...categories].reverse().map((c, i) => <Cell key={i} fill={c.key === '_resto' ? RESTO_GRAY : barColor}/>)}
