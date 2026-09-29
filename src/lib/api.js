@@ -62,7 +62,11 @@ export function aiChat(body) {
 
 // ── Métricas/funnels estilo CPA (agentbox), portado para Ana ────────────────
 
+// Métricas/funnels v2 son exclusivos de Ana: siempre se piden en su zona horaria.
+const ANA_TZ = 'America/Puerto_Rico'
+
 export function getMetricsV2(params = {}) {
+  params = { tz: ANA_TZ, ...params }
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
   ).toString()
@@ -93,14 +97,15 @@ export function suggestFunnels(agentId) {
 }
 
 export function buildFunnel(body) {
-  return fetchAPI('/metrics/funnel/build', { method: 'POST', body: JSON.stringify(body) })
+  return fetchAPI('/metrics/funnel/build', { method: 'POST', body: JSON.stringify({ tz: ANA_TZ, ...body }) })
 }
 
 export function buildFixedFunnel(body) {
-  return fetchAPI('/metrics/funnel/fixed', { method: 'POST', body: JSON.stringify(body) })
+  return fetchAPI('/metrics/funnel/fixed', { method: 'POST', body: JSON.stringify({ tz: ANA_TZ, ...body }) })
 }
 
 export function computeFunnel(id, params = {}) {
+  params = { tz: ANA_TZ, ...params }
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
   ).toString()
@@ -108,6 +113,7 @@ export function computeFunnel(id, params = {}) {
 }
 
 export function funnelDetail(id, params = {}) {
+  params = { tz: ANA_TZ, ...params }
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
   ).toString()

@@ -2,6 +2,7 @@ import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { getConversations, getConversationAudioUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
+import { todayIn, addDays } from '../lib/tz'
 import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 
 const PAGE_SIZE = 25
@@ -96,13 +97,13 @@ function useIsMobile() {
 
 function today() { return new Date().toISOString().slice(0, 10) }
 
-function fmtDT(iso) {
+function fmtDT(iso, tz) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('es-CR', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' })
+  return new Date(iso).toLocaleString('es-CR', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit', ...(tz ? { timeZone: tz } : {}) })
 }
-function fmtDTcsv(iso) {
+function fmtDTcsv(iso, tz) {
   if (!iso) return ''
-  return new Date(iso).toLocaleString('es-CR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' })
+  return new Date(iso).toLocaleString('es-CR', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', ...(tz ? { timeZone: tz } : {}) })
 }
 function fmtDuration(secs) {
   if (!secs) return '—'
@@ -118,7 +119,7 @@ function getEnded(row) {
 }
 
 // ── CSV export ────────────────────────────────────────────────────────────────
-function exportCSV(rows, isAna) {
+function exportCSV(rows, isAna, tz) {
   const headers = ['Inicio','Fin','Cliente','Teléfono','N° Servicio','Tipo Servicio',
     'Técnico','Visita','Hora Visita','Dirección','Título EL',
     'Outcome','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID',
@@ -126,7 +127,7 @@ function exportCSV(rows, isAna) {
   const data = [...rows]
     .sort((a,b) => new Date(getStarted(b)||0) - new Date(getStarted(a)||0))
     .map(r => [
-      fmtDTcsv(getStarted(r)), fmtDTcsv(getEnded(r)),
+      fmtDTcsv(getStarted(r), tz), fmtDTcsv(getEnded(r), tz),
       dv(r,'customerName')||'', r.caller_id||dv(r,'phone')||'',
       dv(r,'serviceNumber')||'', dv(r,'serviceType')||'',
       dv(r,'technicianName')||'', dv(r,'visitDateText')||'',
@@ -144,7 +145,7 @@ function exportCSV(rows, isAna) {
   const csv = [headers,...data].map(r=>r.map(esc).join(',')).join('\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}))
-  a.download = `conversaciones_${new Date().toISOString().slice(0,10)}.csv`
+  a.download = `conversaciones_${tz ? todayIn(tz) : new Date().toISOString().slice(0,10)}.csv`
   a.click()
 }
 
@@ -212,6 +213,9 @@ export default function Conversations() {
   const { selectedAgent } = useAgent()
   const AGENT_ID = selectedAgent.id
   const isAna = selectedAgent.name === 'Ana'
+  const tz = isAna ? (selectedAgent.tz || null) : null   // Ana: días en hora de Puerto Rico; Antonio: sin cambios
+  const nowDay = () => tz ? todayIn(tz) : today()
+  const presetFrom = (days) => { if (tz) return addDays(nowDay(), -days); const d = new Date(); d.setDate(d.getDate() - days); return d.toISOString().slice(0,10) }
   const isMobile = useIsMobile()
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [anaType, setAnaType] = useState('')   // filtro por resultado (solo Ana, local)
@@ -226,10 +230,18 @@ export default function Conversations() {
   // Filtros
   const [search,    setSearch]    = useState('')
   const [outcome,   setOutcome]   = useState('')
-  const [dateFrom,  setDateFrom]  = useState(today())
-  const [dateTo,    setDateTo]    = useState(today())
+  const [dateFrom,  setDateFrom]  = useState(nowDay())
+  const [dateTo,    setDateTo]    = useState(nowDay())
 
   const searchRef = useRef(null)
+
+  // Si se cambia de agente (Ana ↔ Antonio) el "hoy" cambia de zona: se reinicia el rango.
+  const firstTz = useRef(true)
+  useEffect(() => {
+    if (firstTz.current) { firstTz.current = false; return }
+    setDateFrom(nowDay()); setDateTo(nowDay())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tz])
 
   // Fetch Helios status when a conversation is selected
   useEffect(() => {
@@ -263,6 +275,7 @@ export default function Conversations() {
           // Paginación por desplazamiento (el cursor por created_at
           // saltaba/duplicaba filas).
           paginate: 'offset',
+          tz:       tz || undefined,
           cursor,
         })
         all = [...all, ...(res.conversations || [])]
@@ -276,7 +289,7 @@ export default function Conversations() {
       setAllRows(all)
     } catch(e) { console.error(e) }
     finally { setLoading(false) }
-  }, [outcome, dateFrom, dateTo, AGENT_ID, isAna])
+  }, [outcome, dateFrom, dateTo, AGENT_ID, isAna, tz])
 
   useEffect(() => { load() }, [load])
 
@@ -334,10 +347,10 @@ export default function Conversations() {
   function handleSearchChange(v) { setSearch(v); setPage(1) }
 
   function resetFilters() {
-    setSearch(''); setOutcome(''); setAnaType(''); setDateFrom(today()); setDateTo(today()); setPage(1)
+    setSearch(''); setOutcome(''); setAnaType(''); setDateFrom(nowDay()); setDateTo(nowDay()); setPage(1)
   }
 
-  const hasFilters = search || outcome || anaType || dateFrom !== today() || dateTo !== today()
+  const hasFilters = search || outcome || anaType || dateFrom !== nowDay() || dateTo !== nowDay()
 
   const B = '0.5px solid var(--border)'
 
@@ -362,7 +375,7 @@ export default function Conversations() {
                 <SlidersHorizontal size={16} />
                 {hasFilters && !filtersOpen && <span style={{ position:'absolute', top:6, right:6, width:7, height:7, borderRadius:'50%', background:'#dc2626' }} />}
               </button>
-              <button onClick={() => exportCSV(sorted, isAna)} disabled={sorted.length===0} aria-label="Exportar CSV"
+              <button onClick={() => exportCSV(sorted, isAna, tz)} disabled={sorted.length===0} aria-label="Exportar CSV"
                 style={{ width:38, height:38, display:'flex', alignItems:'center', justifyContent:'center', border: B, borderRadius:8, background:'var(--surface-2)', color:'var(--text-secondary)', opacity:sorted.length===0?0.4:1 }}>
                 <Download size={16} />
               </button>
@@ -377,8 +390,7 @@ export default function Conversations() {
                 </select>
                 <div style={{ display:'flex', gap:6 }}>
                   {PRESETS.map(p => {
-                    const d = new Date(); d.setDate(d.getDate() - p.days)
-                    const pFrom = d.toISOString().slice(0,10), pTo = today()
+                    const pFrom = presetFrom(p.days), pTo = nowDay()
                     const active = dateFrom === pFrom && dateTo === pTo
                     return (
                       <button key={p.label} onClick={() => { setDateFrom(pFrom); setDateTo(pTo); setPage(1) }}
@@ -418,7 +430,7 @@ export default function Conversations() {
                   Limpiar filtros
                 </button>
               )}
-              <button onClick={() => exportCSV(sorted, isAna)} disabled={sorted.length===0}
+              <button onClick={() => exportCSV(sorted, isAna, tz)} disabled={sorted.length===0}
                 style={{ display:'flex', alignItems:'center', gap:5, fontSize:12, fontWeight:500, padding:'5px 12px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', cursor:'pointer', opacity:sorted.length===0?0.4:1 }}>
                 <Download size={13} /> CSV
               </button>
@@ -455,9 +467,8 @@ export default function Conversations() {
           {/* Presets rápidos */}
             <div style={{ display:'flex', alignItems:'center', gap:4 }}>
               {PRESETS.map(p => {
-                const d = new Date(); d.setDate(d.getDate() - p.days)
-                const pFrom = d.toISOString().slice(0,10)
-                const pTo   = today()
+                const pFrom = presetFrom(p.days)
+                const pTo   = nowDay()
                 const active = dateFrom === pFrom && dateTo === pTo
                 return (
                   <button key={p.label}
@@ -582,8 +593,8 @@ export default function Conversations() {
                   style={{ borderBottom: B, cursor:'pointer', background: selected?.id===row.id?'var(--surface-1)':'transparent' }}
                   onMouseEnter={e => { if(selected?.id!==row.id) e.currentTarget.style.background='var(--surface-1)' }}
                   onMouseLeave={e => { if(selected?.id!==row.id) e.currentTarget.style.background='transparent' }}>
-                  <td style={{ padding:'8px 12px 8px 20px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getStarted(row))}</td>
-                  <td style={{ padding:'8px 12px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getEnded(row))}</td>
+                  <td style={{ padding:'8px 12px 8px 20px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getStarted(row), tz)}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getEnded(row), tz)}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap' }}>{dv(row,'customerName')||(isAna ? row.call_summary_title : null)||'—'}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-muted)', maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }} title={row.call_summary_title||''}>{row.call_summary_title||'—'}</td>
                   <td style={{ padding:'8px 12px', fontFamily:'var(--font-mono)', color:'var(--text-muted)' }}>{row.caller_id||dv(row,'phone')||'—'}</td>
@@ -671,8 +682,8 @@ export default function Conversations() {
             {[
               ['Conversation ID', <span style={{ fontFamily:'var(--font-mono)', fontSize:10, wordBreak:'break-all', color:'var(--text-secondary)' }}>{selected.conversation_id}</span>],
               ['Outcome',         isAna ? <AnaBadge row={selected} /> : <OutcomeBadge outcome={selected.outcome} />],
-              ['Inicio',          fmtDT(getStarted(selected))],
-              ['Fin',             fmtDT(getEnded(selected))],
+              ['Inicio',          fmtDT(getStarted(selected), tz)],
+              ['Fin',             fmtDT(getEnded(selected), tz)],
               ['Duración',        fmtDuration(selected.duration_secs)],
               ['Mensajes',        selected.message_count??'—'],
             ].map(([label, val]) => (

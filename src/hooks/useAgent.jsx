@@ -16,6 +16,7 @@ const AGENTS = [
     label:   'MMM Solicitudes de asistencia',
     client:  'MMM Home Services',
     country: 'Puerto Rico',
+    tz:      'America/Puerto_Rico',   // los días/filtros de Ana se calculan en hora de Puerto Rico
   },
 ]
 

@@ -11,7 +11,11 @@ import {
   getMetricsV2, listFunnels, suggestFunnels, reorderFunnels, buildFunnel,
   buildFixedFunnel, saveFunnel, deleteFunnel, computeFunnel, funnelDetail, updateFunnelPrefs,
 } from '../lib/api';
+import { todayIn, addDays } from '../lib/tz';
 import './Metrics.css';
+
+// Ana llama desde Puerto Rico: sus días se cuentan en esa zona, no en UTC.
+const ANA_TZ = 'America/Puerto_Rico';
 
 // ============================================================================
 // Punto de entrada — cada agente ve un sistema de métricas distinto:
@@ -345,8 +349,8 @@ function AnaMetrics() {
     const selectedAgent = AGENTS.find(a => a.name === 'Ana');
     const selectedAgentId = selectedAgent?.id || null;
     const [preset, setPreset] = useState('month');
-    const [customFrom, setCustomFrom] = useState(fmtDate(new Date(Date.now() - 30 * 86400000)));
-    const [customTo, setCustomTo] = useState(fmtDate(new Date()));
+    const [customFrom, setCustomFrom] = useState(addDays(todayIn(ANA_TZ), -30));
+    const [customTo, setCustomTo] = useState(todayIn(ANA_TZ));
     const [queryText, setQueryText] = useState('');
     const [builtFunnel, setBuiltFunnel] = useState(null);
     const [building, setBuilding] = useState(false);
@@ -358,7 +362,8 @@ function AnaMetrics() {
         if (preset === 'custom')
             return { from: customFrom, to: customTo };
         const days = PRESETS.find(p => p.value === preset)?.days || 30;
-        return { from: fmtDate(new Date(Date.now() - days * 86400000)), to: fmtDate(new Date()) };
+        const t = todayIn(ANA_TZ);
+        return { from: addDays(t, -days), to: t };
     }, [preset, customFrom, customTo]);
     const { data: metrics, isLoading: loadingMetrics, error: metricsError, dataUpdatedAt: metricsUpdatedAt } = useQuery({
         queryKey: ['metrics', selectedAgentId, from, to],
@@ -655,7 +660,7 @@ function buildFunnelCsv(stages, detail) {
             for (const c of (s.conversations || [])) {
                 rows.push([
                     s.label,
-                    c.started_at ? new Date(c.started_at).toLocaleString('es') : '',
+                    c.started_at ? new Date(c.started_at).toLocaleString('es', { timeZone: ANA_TZ }) : '',
                     fmtDuration(c.duration_secs),
                     c.outcome || '',
                     c.status || '',
@@ -688,9 +693,8 @@ function computeOwnRange(dateRange) {
         return dateRange.from && dateRange.to ? { from: dateRange.from, to: dateRange.to } : null;
     }
     const days = PRESETS.find(p => p.value === dateRange.preset)?.days || 30;
-    const to = new Date();
-    const from = new Date(to.getTime() - days * 86400000);
-    return { from: fmtDate(from), to: fmtDate(to) };
+    const t = todayIn(ANA_TZ);
+    return { from: addDays(t, -days), to: t };
 }
 function SavedFunnelFullCard({ funnel, from, to, onDelete }) {
     const queryClient = useQueryClient();
