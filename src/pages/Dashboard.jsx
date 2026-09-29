@@ -2,6 +2,7 @@ import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useRef } from 'react'
 import { getMetrics, getElevenLabsUsage, getConversations, aiChat } from '../lib/api'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import AnaDashboard from './AnaDashboard'
 
 
 function today() { return new Date().toISOString().slice(0, 10) }
@@ -628,7 +629,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
   )
 }
 
-export default function Dashboard() {
+function LegacyDashboard() {
   const { selectedAgent } = useAgent()
   const AGENT_ID = selectedAgent.id
   const [summary,     setSummary]     = useState(null)
@@ -964,4 +965,11 @@ export default function Dashboard() {
       </div>
     </div>
   )
+}
+
+// Ana atiende llamadas ENTRANTES (solicitudes de fumigación): tiene su propio dashboard.
+// El resto de agentes (Antonio, llamadas salientes) conserva el original sin cambios.
+export default function Dashboard() {
+  const { selectedAgent } = useAgent()
+  return selectedAgent?.name === 'Ana' ? <AnaDashboard /> : <LegacyDashboard />
 }

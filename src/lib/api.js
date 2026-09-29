@@ -73,6 +73,15 @@ export function getMetricsV2(params = {}) {
   return fetchAPI(`/metrics/v2${qs ? '?' + qs : ''}`)
 }
 
+// Dashboard de llamadas entrantes (Ana) — todo calculado en vivo, en hora de Puerto Rico.
+export function getInboundDashboard(params = {}) {
+  params = { tz: ANA_TZ, ...params }
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString()
+  return fetchAPI(`/metrics/inbound${qs ? '?' + qs : ''}`)
+}
+
 export function listFunnels(agentId) {
   return fetchAPI(`/metrics/funnels?agent_id=${agentId}`)
 }
