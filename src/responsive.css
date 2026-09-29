@@ -79,6 +79,97 @@
   .conv-filters { grid-template-columns: 1fr 1fr !important; }
   .conv-filters > :first-child { grid-column: 1 / -1; }
   .conv-filters input, .conv-filters select { width: 100% !important; min-height: 38px; }
+  /* Tabla → tarjetas: cada fila se muestra como una tarjeta de 2 líneas
+     (Cliente + Outcome arriba, Inicio + Duración abajo). Fin, Título,
+     Teléfono, Servicio y Msgs se ocultan — están en el detalle al tocar. */
+  .conv-table, .conv-table tbody { display: block; width: 100%; }
+  .conv-table thead { display: none; }
+  .conv-table tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "cliente outcome" "inicio duracion";
+    column-gap: 10px; row-gap: 4px; align-items: center;
+    padding: 12px 14px; border-bottom: 0.5px solid var(--border);
+  }
+  .conv-table td { padding: 0 !important; border: none !important; max-width: none !important; }
+  .conv-table td:nth-child(2), .conv-table td:nth-child(4), .conv-table td:nth-child(5),
+  .conv-table td:nth-child(6), .conv-table td:nth-child(9) { display: none; }
+  .conv-table td:nth-child(3) {
+    grid-area: cliente; font-size: 14px; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .conv-table td:nth-child(7) { grid-area: outcome; justify-self: end; }
+  .conv-table td:nth-child(1) { grid-area: inicio; font-size: 12px; }
+  .conv-table td:nth-child(8) { grid-area: duracion; justify-self: end; font-size: 12px; }
+  /* Filas de "cargando" / "sin resultados" (una sola celda con colspan) */
+  .conv-table td[colspan] { grid-area: auto; grid-column: 1 / -1; padding: 2rem 0 !important; white-space: normal; }
+  .conv-detail { width: 280px !important; }
+}
+
+/* ── Móvil (≤ 768px) ────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* Layout: barra superior + menú como panel deslizable */
+  .app-shell { flex-direction: column; height: 100vh !important; height: 100dvh !important; }
+
+  .app-topbar {
+    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+    height: 52px; padding: 0 8px 0 4px;
+    padding-top: env(safe-area-inset-top, 0px);
+    background: var(--surface-2); border-bottom: 0.5px solid var(--border);
+  }
+  .app-topbar-btn {
+    width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+    background: none; border: none; border-radius: 10px; cursor: pointer; color: var(--text-primary);
+  }
+  .app-topbar-btn:active { background: var(--surface-1); }
+  .app-topbar-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .app-topbar-page { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .app-topbar-agent {
+    display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .app-topbar-dot { width: 6px; height: 6px; border-radius: 50%; background: #16a34a; flex-shrink: 0; }
+
+  .app-sidebar {
+    position: fixed !important; top: 0; bottom: 0; left: 0; z-index: 60;
+    width: min(300px, 86vw) !important;
+    padding-top: env(safe-area-inset-top, 0px);
+    transform: translateX(-100%); transition: transform 220ms ease;
+    box-shadow: none;
+  }
+  .app-sidebar--open { transform: translateX(0); box-shadow: 0 0 40px rgba(0,0,0,0.25); }
+  .app-sidebar-close {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; margin-right: -6px;
+    background: none; border: none; border-radius: 8px; cursor: pointer; color: var(--text-muted);
+  }
+  .app-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 55;
+    background: rgba(0,0,0,0.4); animation: app-fade 180ms ease;
+  }
+  @keyframes app-fade { from { opacity: 0; } to { opacity: 1; } }
+  /* Áreas táctiles de al menos 44px en el menú */
+  .app-nav-link { min-height: 44px; font-size: 14px !important; }
+
+  .app-main { flex: 1; min-height: 0; -webkit-overflow-scrolling: touch; }
+
+  /* Páginas: menos margen, encabezados que se acomodan en varias líneas */
+  .page-pad { padding: 14px !important; max-width: 100% !important; }
+  .page-header { flex-wrap: wrap; gap: 10px; align-items: flex-start !important; }
+  .page-header-actions { flex-wrap: wrap; }
+
+  /* Dashboard */
+  .dash-analysis, .dash-2col { grid-template-columns: 1fr !important; }
+  .dash-analysis > :last-child { grid-column: auto; }
+  .dash-heatmap-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .dash-heatmap-grid { min-width: 520px; }
+
+  /* Conversaciones: filtros apilados, tabla con columnas esenciales,
+     detalle a pantalla completa */
+  .conv-filterbar { padding: 10px 12px !important; }
+  .conv-filters { grid-template-columns: 1fr 1fr !important; }
+  .conv-filters > :first-child { grid-column: 1 / -1; }
+  .conv-filters input, .conv-filters select { width: 100% !important; min-height: 38px; }
   /* Se ocultan Fin, Título, Teléfono, Servicio y Msgs — quedan Inicio,
      Cliente, Outcome y Duración; el resto está en el detalle */
   .conv-table th:nth-child(2), .conv-table td:nth-child(2),
