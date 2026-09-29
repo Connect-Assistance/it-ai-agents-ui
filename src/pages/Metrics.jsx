@@ -28,7 +28,7 @@ const ANA_TZ = 'America/Puerto_Rico';
 // ============================================================================
 export default function Metrics() {
   const { selectedAgent } = useAgent();
-  if (selectedAgent?.name === 'Ana') return <AnaMetrics />;
+  if (selectedAgent?.inbound) return <AnaMetrics />;
   return <LegacyMetrics />;
 }
 
@@ -344,9 +344,9 @@ function FunnelViz({ stages, color }) {
     </div>);
 }
 function AnaMetrics() {
-    // Fijo a Ana siempre — no sigue el selector global de agente (que también
-    // puede tener a Antonio elegido). Esta página es exclusivamente para Ana.
-    const selectedAgent = AGENTS.find(a => a.name === 'Ana');
+    // Solo se monta para agentes de llamadas entrantes (Ana, Karla), así que el
+    // agente seleccionado en el selector global es siempre uno de ellos.
+    const { selectedAgent } = useAgent();
     const selectedAgentId = selectedAgent?.id || null;
     const [preset, setPreset] = useState('month');
     const [customFrom, setCustomFrom] = useState(addDays(todayIn(ANA_TZ), -30));

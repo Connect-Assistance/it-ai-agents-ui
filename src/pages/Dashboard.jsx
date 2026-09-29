@@ -967,9 +967,9 @@ function LegacyDashboard() {
   )
 }
 
-// Ana atiende llamadas ENTRANTES (solicitudes de fumigación): tiene su propio dashboard.
-// El resto de agentes (Antonio, llamadas salientes) conserva el original sin cambios.
+// Los agentes de llamadas ENTRANTES (Ana, Karla — flag `inbound` en useAgent) usan el dashboard inbound.
+// Antonio (llamadas salientes) conserva el original sin cambios.
 export default function Dashboard() {
   const { selectedAgent } = useAgent()
-  return selectedAgent?.name === 'Ana' ? <AnaDashboard /> : <LegacyDashboard />
+  return selectedAgent?.inbound ? <AnaDashboard /> : <LegacyDashboard />
 }

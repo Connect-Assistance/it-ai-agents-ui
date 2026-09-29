@@ -17,6 +17,19 @@ const AGENTS = [
     client:  'MMM Home Services',
     country: 'Puerto Rico',
     tz:      'America/Puerto_Rico',   // los días/filtros de Ana se calculan en hora de Puerto Rico
+    inbound: true,                    // llamadas ENTRANTES con resultados de negocio → dashboard/RTA/métricas/conversaciones "inbound"
+    description: 'Solicitudes de fumigación',
+  },
+  {
+    id:      '7b6ca6a8-4618-4f85-a3c5-58c85e4b73f7',
+    elevenlabs_agent_id: 'agent_0501m3qaxtmsfds98vh90gkf1t3w',
+    name:    'Karla',
+    label:   'SODA Asistencia en carretera',
+    client:  'SODA',
+    country: 'Puerto Rico',
+    tz:      'America/Puerto_Rico',
+    inbound: true,
+    description: 'Solicitudes de asistencia en carretera',
   },
 ]
 

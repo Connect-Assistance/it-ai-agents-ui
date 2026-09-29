@@ -139,7 +139,7 @@ export default function AnaRTA() {
 
   const { data, error, isLoading, dataUpdatedAt } = useQuery({
     queryKey: ['ana-rta', selectedAgent.id],
-    queryFn: () => getInboundRTA({ agent_id: selectedAgent.id }),
+    queryFn: () => getInboundRTA({ agent_id: selectedAgent.id, tz }),
     refetchInterval: POLL_MS,
     placeholderData: (prev) => prev,
   })

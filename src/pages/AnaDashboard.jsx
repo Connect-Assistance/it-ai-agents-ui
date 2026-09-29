@@ -364,7 +364,7 @@ export default function AnaDashboard() {
 
   const { data, error, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
     queryKey: ['ana-inbound', selectedAgent.id, range.from, range.to],
-    queryFn: () => getInboundDashboard({ agent_id: selectedAgent.id, from: range.from, to: range.to }),
+    queryFn: () => getInboundDashboard({ agent_id: selectedAgent.id, from: range.from, to: range.to, tz }),
     refetchInterval: 30000,                                     // se mantiene al día sin recargar
     placeholderData: (prev) => prev,
   })
@@ -386,7 +386,7 @@ export default function AnaDashboard() {
         <div>
           <h1 style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>Dashboard</h1>
           <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>
-            {selectedAgent.name} — {selectedAgent.client}, {selectedAgent.country} · Solicitudes de fumigación · Llamadas entrantes
+            {selectedAgent.name} — {selectedAgent.client}, {selectedAgent.country} · {selectedAgent.description || 'Solicitudes de servicio'} · Llamadas entrantes
           </p>
         </div>
         <div className="page-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>

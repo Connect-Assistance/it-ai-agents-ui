@@ -361,9 +361,9 @@ function LegacyRTA() {
   )
 }
 
-// Antonio conserva el monitor original (llamadas salientes). Ana, que recibe llamadas,
-// tiene el suyo: su propio agente y workspace de ElevenLabs, sin "marcando".
+// Antonio conserva el monitor original (llamadas salientes). Los agentes de llamadas entrantes
+// (Ana, Karla — flag `inbound`) usan el suyo: su propio agente y workspace de ElevenLabs, sin "marcando".
 export default function RTA() {
   const { selectedAgent } = useAgent()
-  return selectedAgent?.name === 'Ana' ? <AnaRTA /> : <LegacyRTA />
+  return selectedAgent?.inbound ? <AnaRTA /> : <LegacyRTA />
 }
