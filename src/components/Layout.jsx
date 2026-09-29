@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme.jsx'
 import { useAgent } from '../hooks/useAgent'
+import BrandMark from './BrandMark'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import {
@@ -88,7 +89,12 @@ export default function Layout({ children }) {
       }}>
         {/* Logo */}
         <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: '0.5px solid var(--border)' }}>
-          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', flex: 1 }}>Connect AI Agents</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+            <BrandMark size={28} adaptive />
+            <span style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text-primary)', whiteSpace: 'nowrap', lineHeight: 1.1 }}>
+              Connect <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>AI Agents</span>
+            </span>
+          </div>
           <button className="app-sidebar-close" onClick={() => setNavOpen(false)} aria-label={lang === 'es' ? 'Cerrar menú' : 'Close menu'}>
             <X size={18} />
           </button>

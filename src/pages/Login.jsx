@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { signInWithGoogle } from '../lib/firebase'
+import BrandMark from '../components/BrandMark'
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&display=swap');
@@ -8,7 +9,14 @@ const css = `
 .login-left { flex:0 0 40%; background:#ffffff; display:flex; align-items:center; justify-content:center; }
 .login-form { width:100%; max-width:320px; padding:0 32px; }
 .login-right { flex:0 0 60%; background:#13131f; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; padding:52px 64px; }
-.login-eyebrow { font-size:11px; font-weight:500; color:#a1a1aa; letter-spacing:0.1em; text-transform:uppercase; margin:0 0 28px; }
+.login-brand { position:relative; display:flex; align-items:center; gap:14px; margin:0 0 36px; animation: fadeup 0.9s cubic-bezier(.16,1,.3,1) both; }
+.login-brand::before { content:''; position:absolute; left:-36px; top:50%; width:132px; height:132px; transform:translateY(-50%); background:radial-gradient(closest-side, rgba(49,104,209,0.13), rgba(49,104,209,0) 72%); pointer-events:none; }
+.login-brand .brand-mark { position:relative; }
+.login-wordmark { position:relative; font-size:15px; font-weight:600; color:#09090b; letter-spacing:-0.01em; line-height:1.15; }
+.login-wordmark span { display:block; font-size:11px; font-weight:500; color:#a1a1aa; letter-spacing:0.1em; text-transform:uppercase; margin-top:3px; }
+.login-form > *:not(.login-brand) { animation: fadeup 0.9s cubic-bezier(.16,1,.3,1) both; }
+.login-form > .login-title { animation-delay:0.08s; } .login-form > .login-sub { animation-delay:0.14s; } .login-form > .login-btn, .login-form > .login-error { animation-delay:0.2s; }
+@media (prefers-reduced-motion: reduce) { .login-brand, .login-form > * { animation:none !important; } }
 .login-title { font-size:26px; font-weight:500; color:#09090b; letter-spacing:-0.02em; margin:0 0 8px; line-height:1.2; }
 .login-sub { font-size:14px; color:#71717a; margin:0 0 40px; line-height:1.5; }
 .login-btn { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:11px 16px; border:1px solid #e4e4e7; border-radius:10px; background:#fff; font-size:14px; color:#09090b; font-weight:500; cursor:pointer; transition:background 0.15s; }
@@ -47,7 +55,10 @@ export default function Login() {
 
       <div className="login-left">
         <div className="login-form">
-          <p className="login-eyebrow">Connect</p>
+          <div className="login-brand">
+            <BrandMark size={52} />
+            <div className="login-wordmark">Connect<span>AI Agents</span></div>
+          </div>
           <h1 className="login-title">AI Agents Portal</h1>
           <p className="login-sub">Observabilidad de AI Agents</p>
           {error && <div className="login-error">{error}</div>}

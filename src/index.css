@@ -136,3 +136,12 @@
   .dash-analysis { grid-template-columns: 1fr !important; }
   .dash-bottom { grid-template-columns: 1fr !important; }
 }
+
+/* ── Marca (isotipo) ─────────────────────────────────────────────────────── */
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; }
+.brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+/* Modo oscuro: base blanca suave para que el azul marino no se pierda */
+[data-mode="dark"] .brand-mark--adaptive {
+  background: #ffffff; border-radius: 24%; padding: 13%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
