@@ -1,3 +1,77 @@
+/* ═════════════════════════════════════════════════════════════════════════
+   Base portada de CPA (agentbox) — tokens y clases globales que la página
+   de Métricas usa y que este portal no tiene (usa Tailwind). TODO acotado a
+   .metrics-page para no afectar ninguna otra pantalla del portal.
+   ═════════════════════════════════════════════════════════════════════════ */
+.metrics-page {
+  --bg: #F8F9FA; --surface: #FFFFFF; --surface2: #F8F9FA; --surface3: #F1F3F4;
+  --border: #E8EAED; --border2: #DADCE0;
+  --shadow-xs: 0 1px 2px rgba(60,64,67,0.06);
+  --shadow-sm: 0 1px 3px rgba(60,64,67,0.08), 0 1px 2px rgba(60,64,67,0.06);
+  --shadow-md: 0 2px 6px rgba(60,64,67,0.10), 0 1px 3px rgba(60,64,67,0.07);
+  --text: #202124; --text-primary: #202124; --text-muted: #5F6368; --text-dim: #9AA0A6;
+  --primary: #1A73E8; --primary-dim: rgba(26,115,232,0.08); --primary-hover: rgba(26,115,232,0.04);
+  --green: #1E8E3E; --green-dim: rgba(30,142,62,0.10);
+  --amber: #F9AB00; --amber-dim: rgba(249,171,0,0.10);
+  --red: #D93025; --red-dim: rgba(217,48,37,0.10);
+  --radius-pill: 24px; --radius: 12px; --radius-sm: 8px; --radius-xs: 4px;
+  --font-display: 'IBM Plex Sans', 'Inter', -apple-system, sans-serif;
+  --font-ui: 'IBM Plex Sans', 'Inter', -apple-system, sans-serif;
+}
+
+.metrics-page .section {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  margin-bottom: 20px; box-shadow: var(--shadow-xs); overflow: hidden;
+}
+.metrics-page .loading { padding: 40px 20px; color: var(--text-muted); font-size: 14px; text-align: center; }
+.metrics-page .empty   { padding: 56px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+
+.metrics-page .btn-primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--primary); border: none; color: #fff;
+  font-size: 13.5px; font-weight: 500; font-family: var(--font-ui);
+  padding: 0 20px; height: 36px; border-radius: var(--radius-pill);
+  cursor: pointer; transition: box-shadow 120ms, opacity 120ms, transform 120ms;
+  white-space: nowrap; letter-spacing: 0.01em;
+}
+.metrics-page .btn-primary:hover:not(:disabled) { box-shadow: 0 2px 8px rgba(26,115,232,0.35); opacity: 0.92; }
+.metrics-page .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+.metrics-page .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.metrics-page .aws-input {
+  background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  color: var(--text); font-family: var(--font-ui); font-size: 13.5px;
+  padding: 8px 12px; height: 36px; outline: none;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+.metrics-page .aws-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-dim); }
+.metrics-page .aws-input::placeholder { color: var(--text-dim); }
+
+.metrics-page .aws-file-remove { background: none; border: none; color: var(--red); cursor: pointer; font-size: 14px; padding: 4px; }
+.metrics-page .aws-gen-error {
+  background: var(--red-dim); color: var(--red); font-size: 13px;
+  padding: 10px 14px; border-radius: var(--radius-sm); margin-top: 8px;
+}
+.metrics-page .aws-regen-btn {
+  background: none; border: none; color: var(--primary); font-size: 11px; cursor: pointer;
+  padding: 0; margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400;
+}
+.metrics-page .aws-regen-btn:hover { text-decoration: underline; }
+
+.metrics-page .filter-tab {
+  background: transparent; border: 1px solid var(--border2); border-radius: var(--radius-pill);
+  color: var(--text-muted); font-size: 13px; font-weight: 400;
+  padding: 0 16px; height: 36px; cursor: pointer; transition: all 120ms;
+}
+.metrics-page .filter-tab:hover { background: var(--surface3); color: var(--text); }
+.metrics-page .filter-tab--active { background: var(--primary-dim); border-color: transparent; color: var(--primary); }
+
+.metrics-page .spin { animation: metrics-spin 1s linear infinite; }
+@keyframes metrics-spin { to { transform: rotate(360deg); } }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Estilos originales de CPA (Metrics.css)
+   ═════════════════════════════════════════════════════════════════════════ */
 /* ─────────────────────────────────────────────────────────────────────────
    Métricas — rediseño "opción B": franja de KPIs sin cajas + vistas guardadas
    en tarjetas ligeras. Tokens propios de la página, acotados a .metrics-page
@@ -395,3 +469,81 @@
 /* Legacy (ya no se usa el selector por tarjetas, pero por si queda alguna
    referencia en otra vista) */
 .metrics-agent-grid { display: none; }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Modo oscuro — este portal usa data-mode="dark" (CPA usa data-theme). Se
+   usa la misma paleta neutra del resto del portal para que la página no se
+   vea como una pieza ajena, conservando el azul de acento de CPA.
+   ═════════════════════════════════════════════════════════════════════════ */
+[data-mode="dark"] .metrics-page {
+  --bg: #161616; --surface: #1e1e1e; --surface2: #232323; --surface3: #2a2a2a;
+  --border: #2e2e2e; --border2: #3a3a3a;
+  --shadow-xs: none; --shadow-sm: none; --shadow-md: none;
+  --text: #f0f0f0; --text-primary: #f0f0f0; --text-muted: #a0a0a0; --text-dim: #6a6a6a;
+  --primary: #58A6FF; --primary-dim: rgba(88,166,255,0.12); --primary-hover: rgba(88,166,255,0.06);
+  --green: #2EA043; --green-dim: rgba(46,160,67,0.15);
+  --amber: #D29922; --amber-dim: rgba(210,153,34,0.15);
+  --red: #F85149; --red-dim: rgba(248,81,73,0.15);
+  --m-bg: #161616; --m-surface: #1e1e1e; --m-ink: #f0f0f0; --m-muted: #a0a0a0;
+  --m-faint: #7a7a7a; --m-hairline: #333333; --m-attention: #D29922; --m-resto: #3a3a3a;
+}
+[data-mode="dark"] .metrics-page .aws-input { background: var(--surface2) !important; color: var(--text) !important; border-color: var(--border2) !important; }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Mejoras visuales (sobre la base de CPA)
+   ═════════════════════════════════════════════════════════════════════════ */
+/* Nombre del agente en la barra superior, en vez del selector (fijo a Ana) */
+.metrics-page .metrics-agent-name {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 18px; font-weight: 600; color: var(--m-ink); letter-spacing: -0.01em;
+}
+.metrics-page .metrics-agent-name::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 0 3px var(--green-dim);
+}
+
+/* Tarjetas: leve elevación al pasar el mouse, para que se sientan interactivas */
+.metrics-page .metrics-saved-card,
+.metrics-page .metrics-funnel-tile,
+.metrics-page .metrics-outcome-tile {
+  transition: box-shadow 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+.metrics-page .metrics-saved-card:hover,
+.metrics-page .metrics-funnel-tile:hover {
+  box-shadow: var(--shadow-md); border-color: var(--border2);
+}
+.metrics-page .metrics-funnel-tile:hover { transform: translateY(-1px); }
+
+/* Chips de sugerencias y pestañas de rango: feedback más claro */
+.metrics-page .metrics-suggest-chip { transition: background 120ms, border-color 120ms, color 120ms, transform 120ms; }
+.metrics-page .metrics-suggest-chip:hover { transform: translateY(-1px); }
+.metrics-page .metrics-tab { transition: background 120ms, color 120ms; }
+
+/* Foco visible con teclado en todos los controles de la página */
+.metrics-page button:focus-visible,
+.metrics-page input:focus-visible,
+.metrics-page [role="button"]:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+
+/* Estados de carga/vacío con más presencia que un texto suelto */
+.metrics-page .loading::before {
+  content: ''; display: block; width: 22px; height: 22px; margin: 0 auto 12px;
+  border: 2px solid var(--border2); border-top-color: var(--primary); border-radius: 50%;
+  animation: metrics-spin 0.9s linear infinite;
+}
+.metrics-page .empty {
+  border: 1px dashed var(--border2); border-radius: var(--radius); background: var(--surface);
+}
+
+/* Números de KPI: entrada suave al cargar datos nuevos */
+.metrics-page .metrics-stat-value { animation: metrics-fade-in 280ms ease both; }
+@keyframes metrics-fade-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+/* Barra de arrastre visible solo al pasar el mouse sobre la tarjeta */
+.metrics-page .metrics-saved-card .metrics-drag-handle { opacity: 0.35; transition: opacity 120ms, background 120ms; }
+.metrics-page .metrics-saved-card:hover .metrics-drag-handle { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .metrics-page * { animation: none !important; transition: none !important; }
+}
