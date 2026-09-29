@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { getRTA } from '../lib/api'
+import { useAgent } from '../hooks/useAgent'
+import AnaRTA from './AnaRTA'
 
 const POLL_INTERVAL = 5000
 
@@ -212,7 +214,7 @@ function RecentRow({ conv }) {
 }
 
 // ── RTA Page ──────────────────────────────────────────────────────────────────
-export default function RTA() {
+function LegacyRTA() {
   const [data,        setData]        = useState(null)
   const [active,      setActive]      = useState([])
   const [recent,      setRecent]      = useState([])
@@ -357,4 +359,11 @@ export default function RTA() {
       )}
     </div>
   )
+}
+
+// Antonio conserva el monitor original (llamadas salientes). Ana, que recibe llamadas,
+// tiene el suyo: su propio agente y workspace de ElevenLabs, sin "marcando".
+export default function RTA() {
+  const { selectedAgent } = useAgent()
+  return selectedAgent?.name === 'Ana' ? <AnaRTA /> : <LegacyRTA />
 }

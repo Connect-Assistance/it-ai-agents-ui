@@ -82,6 +82,15 @@ export function getInboundDashboard(params = {}) {
   return fetchAPI(`/metrics/inbound${qs ? '?' + qs : ''}`)
 }
 
+// Monitor en tiempo real de llamadas entrantes (Ana): su propio agente y workspace de ElevenLabs.
+export function getInboundRTA(params = {}) {
+  params = { tz: ANA_TZ, ...params }
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString()
+  return fetchAPI(`/rta/inbound${qs ? '?' + qs : ''}`)
+}
+
 export function listFunnels(agentId) {
   return fetchAPI(`/metrics/funnels?agent_id=${agentId}`)
 }
