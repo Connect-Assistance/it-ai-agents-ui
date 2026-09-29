@@ -165,17 +165,17 @@ export default function Outbound() {
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="bg-white border border-gray-100 rounded-lg p-5 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field name="serviceNumber" label="Número de servicio" value={form.serviceNumber} onChange={handleChange} placeholder="99999" />
           <Field name="phone"         label="Teléfono"           value={form.phone}         onChange={handleChange} placeholder="+17871234567" />
         </div>
         <Field name="customerName"  label="Nombre del cliente" value={form.customerName}  onChange={handleChange} placeholder="María Alvarado" />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field name="visitDate"     label="Fecha (YYYY-MM-DD)" value={form.visitDate}     onChange={handleChange} placeholder="2026-08-08" />
           <Field name="visitDateText" label="Fecha en texto"     value={form.visitDateText} onChange={handleChange} placeholder="lunes 8 de agosto" />
         </div>
         <Field name="visitTime"      label="Hora"               value={form.visitTime}     onChange={handleChange} placeholder="10:00 AM" />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field name="technicianName" label="Técnico"          value={form.technicianName} onChange={handleChange} placeholder="Pedro Ruiz" />
           <Field name="serviceType"    label="Tipo de servicio" value={form.serviceType}    onChange={handleChange} placeholder="Plomería" />
         </div>

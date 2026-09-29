@@ -51,7 +51,7 @@ function CallModal({ conv, onClose, tick }) {
         onClick={e => e.stopPropagation()}
         style={{
           background: 'var(--surface-2)', border: '0.5px solid var(--border)',
-          borderRadius: 14, width: 380, maxHeight: '80vh', overflow: 'hidden',
+          borderRadius: 14, width: 380, maxWidth: 'calc(100vw - 24px)', maxHeight: '80vh', overflow: 'hidden',
           display: 'flex', flexDirection: 'column',
         }}
       >
@@ -251,7 +251,7 @@ export default function RTA() {
   const inCall  = active.filter(c => c.category === 'active').length
 
   return (
-    <div style={{ padding: '1.5rem', maxWidth: 960 }}>
+    <div className="page-pad" style={{ padding: '1.5rem', maxWidth: 960 }}>
       <style>{`@keyframes rtapulse{0%,100%{opacity:1}50%{opacity:.35}}`}</style>
 
       {/* Header */}
@@ -276,7 +276,7 @@ export default function RTA() {
       </div>
 
       {/* KPIs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: '1.25rem' }}>
+      <div className="rta-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, marginBottom: '1.25rem' }}>
         {[
           { label: 'En curso', value: inCall, color: inCall > 0 ? 'var(--text-success)' : 'var(--text-primary)' },
           { label: 'Iniciando', value: ringing, color: ringing > 0 ? 'var(--text-warning)' : 'var(--text-primary)' },
@@ -329,8 +329,8 @@ export default function RTA() {
           </button>
 
           {showRecent && (
-            <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="table-scroll" style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
+              <table className="rta-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '0.5px solid var(--border)' }}>
                     {['Hora','Cliente','Servicio','Estado','Duración','ID'].map(h => (

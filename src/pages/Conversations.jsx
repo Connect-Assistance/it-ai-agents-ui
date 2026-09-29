@@ -254,8 +254,8 @@ export default function Conversations() {
       <div className="flex-1 flex flex-col overflow-hidden">
 
         {/* ── Barra de filtros ─────────────────────────────────────────────── */}
-        <div style={{ background:'var(--surface-2)', borderBottom: B, padding:'12px 20px', flexShrink:0 }}>
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
+        <div className="conv-filterbar" style={{ background:'var(--surface-2)', borderBottom: B, padding:'12px 20px', flexShrink:0 }}>
+          <div className="page-header" style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
             <h1 style={{ fontSize:15, fontWeight:600, color:'var(--text-primary)' }}>Conversaciones</h1>
             <div style={{ display:'flex', alignItems:'center', gap:8 }}>
               {hasFilters && (
@@ -271,7 +271,7 @@ export default function Conversations() {
             </div>
           </div>
 
-          <div style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto auto', gap:8, alignItems:'center' }}>
+          <div className="conv-filters" style={{ display:'grid', gridTemplateColumns:'1fr auto auto auto auto', gap:8, alignItems:'center' }}>
             {/* Búsqueda texto */}
             <div style={{ position:'relative' }}>
               <Search size={13} style={{ position:'absolute', left:10, top:'50%', transform:'translateY(-50%)', color:'var(--text-muted)' }} />
@@ -384,7 +384,7 @@ export default function Conversations() {
             </div>
           )}
 
-          <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
+          <table className="conv-table" style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
             <thead style={{ position:'sticky', top:0, background:'var(--surface-2)', zIndex:14, boxShadow:'0 1px 0 var(--border)' }}>
               <tr style={{ borderBottom: B }}>
                 <SortTh label="Inicio"    field="started_at" sort={sort} onSort={handleSort} className="pl-5" />
@@ -465,7 +465,7 @@ export default function Conversations() {
 
       {/* ── Panel de detalle ─────────────────────────────────────────────────── */}
       {selected && (
-        <aside style={{ width:300, borderLeft: B, overflowY:'auto', background:'var(--surface-2)', flexShrink:0 }}>
+        <aside className="conv-detail" style={{ width:300, borderLeft: B, overflowY:'auto', background:'var(--surface-2)', flexShrink:0 }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', borderBottom: B, position:'sticky', top:0, background:'var(--surface-2)', zIndex:10 }}>
             <p style={{ fontSize:13, fontWeight:600, color:'var(--text-primary)' }}>Detalle</p>
             <div style={{ display:'flex', alignItems:'center', gap:6 }}>

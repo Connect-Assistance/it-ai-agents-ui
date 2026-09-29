@@ -543,7 +543,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
       {!grid && !loading ? (
         <p style={{ fontSize:10, color:'var(--text-muted)', textAlign:'center', padding:'0.3rem 0' }}>Sin datos</p>
       ) : (
-        <div style={{ position:'relative', flex:1, display:'flex', flexDirection:'column', justifyContent:'center', opacity: loading ? 0.4 : 1, transition:'opacity 0.2s' }}>
+        <div className="dash-heatmap-scroll" style={{ position:'relative', flex:1, display:'flex', flexDirection:'column', justifyContent:'center', opacity: loading ? 0.4 : 1, transition:'opacity 0.2s' }}>
           {loading && (
             <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', zIndex:10 }}>
               <div style={{
@@ -555,7 +555,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
             </div>
           )}
           {/* Horas header */}
-          <div style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1 }}>
+          <div className="dash-heatmap-grid" style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1 }}>
             <div />
             {HOURS.map(h => (
               <div key={h} style={{ fontSize:7, color:'var(--text-muted)', textAlign:'center', lineHeight:1 }}>
@@ -570,7 +570,7 @@ function ContactHeatmap({ agentId, dateFrom, dateTo }) {
             const isSelRow = isSingleDay && di === selDow
             const hasData = grid ? grid[di].some(c => c.total > 0) : false
             return (
-              <div key={day} style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, padding:'2px 0' }}>
+              <div key={day} className="dash-heatmap-grid" style={{ display:'grid', gridTemplateColumns:'24px repeat(24,1fr)', gap:1, background: isSelRow ? 'rgba(55,138,221,0.06)' : 'transparent', borderRadius:3, padding:'2px 0' }}>
                 <span style={{ fontSize:8, color: isSelRow ? 'var(--text-accent)' : hasData ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: isSelRow || hasData ? 600 : 400, display:'flex', alignItems:'center' }}>{day}</span>
                 {HOURS.map(h => {
                   const cell = grid ? grid[di][h] : {total:0,answered:0}
@@ -807,17 +807,17 @@ export default function Dashboard() {
   }
 
   return (
-    <div style={{ padding:'1.5rem 1.75rem' }}>
+    <div className="page-pad" style={{ padding:'1.5rem 1.75rem' }}>
 
       {/* Header */}
-      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
+      <div className="page-header" style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
         <div>
           <h1 style={{ fontSize:17, fontWeight:600, color:'var(--text-primary)', letterSpacing:'-0.01em' }}>Dashboard</h1>
           <p style={{ fontSize:11, color:'var(--text-muted)', marginTop:3 }}>
             {agent?`${agent.name} — ${agent.client}, ${agent.country}`:'—'}
           </p>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        <div className="page-header-actions" style={{ display:'flex', alignItems:'center', gap:8 }}>
           <label style={{ display:'flex', alignItems:'center', gap:5, cursor:'pointer', userSelect:'none' }}
             title="Muestra solo la última llamada por número de teléfono único">
             <input
@@ -952,7 +952,7 @@ export default function Dashboard() {
       </div>
 
       {/* Fila 4 — AI chat + heatmap */}
-      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>
+      <div className="dash-2col" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>
         <Card style={{ padding:0, overflow:'hidden', display:'flex', flexDirection:'column', minHeight:280 }}>
           <AIChatWidget summary={summary} extended={extended} total={total} monthMetrics={monthMetrics} agent={agent} selectedDate={selectedDate} dateEnd={dateEnd} />
         </Card>

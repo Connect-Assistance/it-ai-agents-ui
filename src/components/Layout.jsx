@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme.jsx'
@@ -8,7 +8,7 @@ import { auth } from '../lib/firebase'
 import {
   LayoutDashboard, MessageSquare, BarChart2,
   FileText, Bot, Phone, Settings, LogOut, Radio,
-  Moon, Sun, Globe, ChevronDown
+  Moon, Sun, Globe, ChevronDown, Menu, X
 } from 'lucide-react'
 
 const NAV = [
@@ -28,8 +28,11 @@ export default function Layout({ children }) {
   const { theme, toggleTheme, lang, toggleLang } = useTheme()
   const { selectedAgent, setSelectedAgent, agents } = useAgent()
   const navigate                  = useNavigate()
+  const location                  = useLocation()
   const [menuOpen, setMenuOpen]   = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
+  // Móvil: el menú lateral se convierte en un panel deslizable
+  const [navOpen, setNavOpen]     = useState(false)
   const menuRef                   = useRef(null)
   const agentRef                  = useRef(null)
 
@@ -47,19 +50,48 @@ export default function Layout({ children }) {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
+  useEffect(() => {
+    if (!navOpen) return
+    const onKey = (e) => { if (e.key === 'Escape') setNavOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [navOpen])
+
   const isDark = theme === 'dark'
+  const currentLabel = NAV.find(n => n.to === location.pathname)?.label[lang]
+    || NAV.find(n => n.to !== '/' && location.pathname.startsWith(n.to))?.label[lang]
+    || 'Connect AI Agents'
 
   return (
-    <div style={{ display: 'flex', height: '100vh', background: 'var(--surface-0)', overflow: 'hidden' }}>
+    <div className="app-shell" style={{ display: 'flex', height: '100vh', background: 'var(--surface-0)', overflow: 'hidden' }}>
+
+      {/* Barra superior — solo visible en móvil (ver responsive.css) */}
+      <header className="app-topbar">
+        <button className="app-topbar-btn" onClick={() => setNavOpen(true)} aria-label={lang === 'es' ? 'Abrir menú' : 'Open menu'} aria-expanded={navOpen}>
+          <Menu size={20} />
+        </button>
+        <div className="app-topbar-title">
+          <span className="app-topbar-page">{currentLabel}</span>
+          <span className="app-topbar-agent">
+            <span className="app-topbar-dot" />{selectedAgent.name} — {selectedAgent.country}
+          </span>
+        </div>
+      </header>
+
+      {/* Fondo oscuro detrás del panel en móvil */}
+      {navOpen && <div className="app-backdrop" onClick={() => setNavOpen(false)} />}
 
       {/* Sidebar */}
-      <aside style={{
+      <aside className={`app-sidebar ${navOpen ? 'app-sidebar--open' : ''}`} style={{
         width: 224, flexShrink: 0, display: 'flex', flexDirection: 'column',
         background: 'var(--surface-2)', borderRight: '0.5px solid var(--border)',
       }}>
         {/* Logo */}
         <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: '0.5px solid var(--border)' }}>
-          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>Connect AI Agents</span>
+          <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', flex: 1 }}>Connect AI Agents</span>
+          <button className="app-sidebar-close" onClick={() => setNavOpen(false)} aria-label={lang === 'es' ? 'Cerrar menú' : 'Close menu'}>
+            <X size={18} />
+          </button>
         </div>
 
         {/* Agent selector */}
@@ -91,7 +123,7 @@ export default function Layout({ children }) {
               {agents.map(agent => (
                 <button
                   key={agent.elevenlabs_agent_id || agent.id}
-                  onClick={() => { setSelectedAgent(agent); setAgentOpen(false) }}
+                  onClick={() => { setSelectedAgent(agent); setAgentOpen(false); setNavOpen(false) }}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 8, width: '100%',
                     padding: '9px 12px', fontSize: 12, textAlign: 'left',
@@ -120,6 +152,8 @@ export default function Layout({ children }) {
               key={to}
               to={to}
               end={to === '/'}
+              onClick={() => setNavOpen(false)}
+              className="app-nav-link"
               style={({ isActive }) => ({
                 display: 'flex', alignItems: 'center', gap: 8,
                 padding: '6px 10px', borderRadius: 6, fontSize: 13,
@@ -211,7 +245,7 @@ export default function Layout({ children }) {
       </aside>
 
       {/* Main */}
-      <main style={{ flex: 1, overflowY: 'auto', background: '#f5f5f3' }}>
+      <main className="app-main" style={{ flex: 1, overflowY: 'auto', background: '#f5f5f3' }}>
         {children}
       </main>
     </div>
