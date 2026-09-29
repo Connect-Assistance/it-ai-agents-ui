@@ -17,6 +17,21 @@
   --radius-pill: 24px; --radius: 12px; --radius-sm: 8px; --radius-xs: 4px;
   --font-display: 'IBM Plex Sans', 'Inter', -apple-system, sans-serif;
   --font-ui: 'IBM Plex Sans', 'Inter', -apple-system, sans-serif;
+
+  /* El <main> del portal no aplica padding a sus hijos, así que el contenido
+     quedaba pegado al borde izquierdo y se cortaba por la derecha (el filtro
+     "Personalizado" desaparecía). Esta clase solo la usa la vista de Ana,
+     así que el espaciado no afecta a ninguna otra pantalla. */
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: 28px 32px 40px;
+  overflow-x: hidden;
+}
+.metrics-page *, .metrics-page *::before, .metrics-page *::after { box-sizing: border-box; }
+
+@media (max-width: 720px) {
+  .metrics-page { padding: 18px 16px 28px; }
 }
 
 .metrics-page .section {

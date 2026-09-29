@@ -76,8 +76,11 @@ function shortOutcomeLabel(label) {
     const code = label?.match(/\(([A-Z]-\d+)\)/)?.[1];
     if (code)
         return code;
+    // Los resultados de Ana no traen códigos (E-06): son nombres como
+    // "Sin interacción" o "member_lookup: ...". Se recorta más largo que en
+    // CPA y el eje se ensancha, para que no queden cortados por la izquierda.
     const clean = (label || '').replace(/\s*\([^)]*\)\s*$/, '');
-    return clean.length > 16 ? clean.slice(0, 15) + '…' : clean;
+    return clean.length > 26 ? clean.slice(0, 25) + '…' : clean;
 }
 // Leyenda sutil al lado del gráfico: traduce los códigos del eje sin
 // obligar a pasar el mouse por cada barra.
@@ -112,7 +115,7 @@ function OutcomesBarChart({ outcomes }) {
       <ResponsiveContainer width="100%" height={sorted.length * rowHeight}>
         <BarChart data={sorted} layout="vertical" margin={{ left: 0, right: 30, top: 2, bottom: 2 }}>
           <XAxis type="number" hide allowDecimals={false}/>
-          <YAxis type="category" dataKey="shortLabel" width={62} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
+          <YAxis type="category" dataKey="shortLabel" width={150} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
           <Tooltip content={({ active, payload }) => {
             if (!active || !payload?.length)
                 return null;
@@ -242,7 +245,7 @@ function DistributionViz({ stages, chartType, color }) {
           <ResponsiveContainer width="100%" height={categories.length * 26}>
             <BarChart data={[...categories].reverse().map(c => ({ ...c, shortLabel: shortOutcomeLabel(c.label) }))} layout="vertical" margin={{ left: 0, right: 30, top: 2, bottom: 2 }}>
               <XAxis type="number" hide allowDecimals={false}/>
-              <YAxis type="category" dataKey="shortLabel" width={62} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
+              <YAxis type="category" dataKey="shortLabel" width={150} tick={{ fontSize: 11, fill: 'var(--m-muted, #5c6b7a)' }} axisLine={false} tickLine={false} interval={0}/>
               <Tooltip content={<DistributionTooltip />}/>
               <Bar dataKey="count" radius={[0, 3, 3, 0]} maxBarSize={11}>
                 {[...categories].reverse().map((c, i) => <Cell key={i} fill={c.key === '_resto' ? RESTO_GRAY : barColor}/>)}
