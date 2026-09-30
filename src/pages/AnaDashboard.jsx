@@ -4,10 +4,11 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import {
   PhoneIncoming, FileCheck2, UserRoundCog, PhoneOff, TrendingUp, TrendingDown,
-  AlertTriangle, Info, Clock, Repeat2, ExternalLink, RefreshCw,
+  AlertTriangle, Info, Clock, Repeat2, ExternalLink,
 } from 'lucide-react'
 import { useAgent } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
+import SyncButton from '../components/SyncButton'
 import { todayIn, addDays } from '../lib/tz'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -415,12 +416,8 @@ export default function AnaDashboard() {
             <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>→</span>
             {dateInput(range.to, v => { setCustom({ from: v < range.from ? v : range.from, to: v }); setMode('custom') }, range.from, 'Hasta')}
           </div>
-          <button onClick={() => refetch()} aria-label="Actualizar" title="Actualizar"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 9, padding: '2px 4px' }}>
-            <RefreshCw size={11} style={{ animation: isFetching ? 'ana-spin .8s linear infinite' : 'none' }} />
-            {dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', timeZone: tz }) : ''}
-          </button>
-          <style>{`@keyframes ana-spin{to{transform:rotate(360deg)}}`}</style>
+          <SyncButton agentId={selectedAgent.id} onDone={() => refetch()}
+            trailing={dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', timeZone: tz }) : 'Actualizar'} />
         </div>
       </div>
 

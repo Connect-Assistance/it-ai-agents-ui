@@ -11,7 +11,9 @@ async function fetchAPI(path, options = {}) {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw new Error(err.error || `HTTP ${res.status}`)
+    const e = new Error(err.error || `HTTP ${res.status}`)
+    e.status = res.status
+    throw e
   }
   return res.json()
 }
@@ -89,6 +91,12 @@ export function getInboundRTA(params = {}) {
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
   ).toString()
   return fetchAPI(`/rta/inbound${qs ? '?' + qs : ''}`)
+}
+
+// Actualiza el panel desde ElevenLabs: trae las llamadas que ElevenLabs tiene y el panel no (solo Ana/Karla).
+// Devuelve { loaded, failed, remaining }; repetir mientras remaining > 0.
+export function syncConversations(agentId) {
+  return fetchAPI(`/agents/${agentId}/sync-conversations`, { method: 'POST' })
 }
 
 export function listFunnels(agentId) {

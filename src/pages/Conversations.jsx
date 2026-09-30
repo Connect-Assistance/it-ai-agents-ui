@@ -2,6 +2,7 @@ import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { getConversations, getConversationAudioUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
+import SyncButton from '../components/SyncButton'
 import { todayIn, addDays } from '../lib/tz'
 import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 
@@ -375,6 +376,7 @@ export default function Conversations() {
                 <SlidersHorizontal size={16} />
                 {hasFilters && !filtersOpen && <span style={{ position:'absolute', top:6, right:6, width:7, height:7, borderRadius:'50%', background:'#dc2626' }} />}
               </button>
+              <SyncButton agentId={AGENT_ID} onDone={load} compact />
               <button onClick={() => exportCSV(sorted, isInbound, tz)} disabled={sorted.length===0} aria-label="Exportar CSV"
                 style={{ width:38, height:38, display:'flex', alignItems:'center', justifyContent:'center', border: B, borderRadius:8, background:'var(--surface-2)', color:'var(--text-secondary)', opacity:sorted.length===0?0.4:1 }}>
                 <Download size={16} />
@@ -430,6 +432,7 @@ export default function Conversations() {
                   Limpiar filtros
                 </button>
               )}
+              {isInbound && <SyncButton agentId={AGENT_ID} onDone={load} />}
               <button onClick={() => exportCSV(sorted, isInbound, tz)} disabled={sorted.length===0}
                 style={{ display:'flex', alignItems:'center', gap:5, fontSize:12, fontWeight:500, padding:'5px 12px', border: B, borderRadius:6, background:'var(--surface-2)', color:'var(--text-secondary)', cursor:'pointer', opacity:sorted.length===0?0.4:1 }}>
                 <Download size={13} /> CSV
