@@ -12,6 +12,7 @@ import {
   buildFixedFunnel, saveFunnel, deleteFunnel, computeFunnel, funnelDetail, updateFunnelPrefs,
 } from '../lib/api';
 import { todayIn, addDays } from '../lib/tz';
+import { PageLoader } from '../components/Spinner';
 import './Metrics.css';
 
 // Ana llama desde Puerto Rico: sus días se cuentan en esa zona, no en UTC.
@@ -485,7 +486,7 @@ function AnaMetrics() {
         </div>)}
 
       {selectedAgentId && (<>
-          {loadingMetrics ? (<div className="loading">Cargando métricas de {selectedAgent?.name}...</div>) : metricsError ? (<div className="empty">No se pudieron cargar las métricas. Intenta de nuevo.</div>) : (<>
+          {loadingMetrics ? (<PageLoader label={`Cargando métricas de ${selectedAgent?.name || ''}…`} />) : metricsError ? (<div className="empty">No se pudieron cargar las métricas. Intenta de nuevo.</div>) : (<>
               <div className="metrics-strip">
                 <StatCard value={metrics?.totals?.total_conversations ?? 0} label="Conversaciones" tooltip="Total de llamadas registradas en el rango de fechas y ambiente seleccionados."/>
                 <StatCard value={metrics?.totals?.answered ?? 0} label="Contestadas" tooltip="Llamadas que fueron contestadas y se desarrollaron (no quedaron sin responder ni fallaron antes de empezar)."/>
@@ -1095,7 +1096,7 @@ function LegacyMetrics() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-400">Cargando métricas...</p>
+        <PageLoader label="Cargando métricas…" />
       ) : !summary ? (
         <p className="text-sm text-gray-400">Sin datos para el período seleccionado.</p>
       ) : (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { syncConversations } from '../lib/api'
+import { trackActivity } from '../lib/activity'
 
 /**
  * Botón "actualizar": trae desde ElevenLabs las llamadas que el panel no tenga y luego
@@ -47,7 +48,7 @@ export default function SyncButton({ agentId, onDone, compact = false, trailing 
   async function run() {
     if (running) return
     setRunning(true); setMsg('')
-    const text = await runSync(agentId, { onProgress: (n) => setMsg(`Recuperando… ${n}`) })
+    const text = await trackActivity(runSync(agentId, { onProgress: (n) => setMsg(`Recuperando… ${n}`) }))
     flash(text.message)
     setRunning(false)
     onDone?.({ loaded: text.loaded })                                     // siempre refresca lo que se ve

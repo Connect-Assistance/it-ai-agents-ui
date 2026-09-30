@@ -145,3 +145,33 @@
   background: #ffffff; border-radius: 24%; padding: 13%;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.4);
 }
+
+/* ── Carga: spinner de marca y barra de progreso superior ─────────────────── */
+.spinner { display: inline-block; color: var(--text-primary); flex-shrink: 0; }
+.spinner__outer, .spinner__inner { transform-origin: 25px 25px; }
+.spinner__outer { animation: sp-rot 1.1s linear infinite; }
+.spinner__inner { animation: sp-rot-rev 1.7s linear infinite; }
+@keyframes sp-rot     { to { transform: rotate(360deg); } }
+@keyframes sp-rot-rev { to { transform: rotate(-360deg); } }
+
+.page-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-muted); }
+.page-loader p { font-size: 12px; letter-spacing: 0.01em; animation: sp-fade 1.6s ease-in-out infinite; }
+@keyframes sp-fade { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+.top-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 9999;
+  pointer-events: none; opacity: 0; transition: opacity .25s ease;
+}
+.top-progress--on { opacity: 1; }
+.top-progress__bar { position: absolute; inset: 0; overflow: hidden; background: rgba(49, 104, 209, 0.14); }
+.top-progress__bar::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 38%;
+  background: linear-gradient(90deg, rgba(49,104,209,0), #3168d1 45%, #60a5fa 70%, rgba(96,165,250,0));
+  animation: tp-slide 1.15s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+@keyframes tp-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner__outer, .spinner__inner { animation-duration: 3s; }
+  .top-progress__bar::after { width: 100%; animation: sp-fade 1.6s ease-in-out infinite; transform: none; }
+}

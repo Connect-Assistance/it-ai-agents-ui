@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useTheme } from '../hooks/useTheme.jsx'
 import { useAgent } from '../hooks/useAgent'
 import BrandMark from './BrandMark'
+import TopProgress from './TopProgress'
 import { ROUTE_PAGE, canAccess } from '../lib/rbac'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
@@ -68,6 +69,7 @@ export default function Layout({ children }) {
 
   return (
     <div className="app-shell" style={{ display: 'flex', height: '100vh', background: 'var(--surface-0)', overflow: 'hidden' }}>
+      <TopProgress />
 
       {/* Barra superior — solo visible en móvil (ver responsive.css) */}
       <header className="app-topbar">

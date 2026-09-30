@@ -3,6 +3,8 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { getConversations, getConversationAudioUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
 import SyncButton from '../components/SyncButton'
+import Spinner from '../components/Spinner'
+import { beginActivity, endActivity } from '../lib/activity'
 import { todayIn, addDays } from '../lib/tz'
 import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
 
@@ -262,6 +264,7 @@ export default function Conversations() {
   // Cargar todos los datos del rango de fechas
   const load = useCallback(async () => {
     setLoading(true)
+    beginActivity()
     setPage(1)
     setSelected(null)
     try {
@@ -289,7 +292,7 @@ export default function Conversations() {
 
       setAllRows(all)
     } catch(e) { console.error(e) }
-    finally { setLoading(false) }
+    finally { setLoading(false); endActivity() }
   }, [outcome, dateFrom, dateTo, AGENT_ID, isInbound, tz])
 
   useEffect(() => { load() }, [load])
@@ -585,7 +588,9 @@ export default function Conversations() {
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={9} style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)', fontSize:13 }}>Cargando...</td></tr>
+                <tr><td colSpan={9} style={{ textAlign:'center', padding:'3.5rem 1rem', color:'var(--text-muted)', fontSize:12 }}>
+                  <span style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', gap:12 }}><Spinner size={34} label="Cargando conversaciones" />Cargando conversaciones…</span>
+                </td></tr>
               )}
               {!loading && pageRows.length === 0 && (
                 <tr><td colSpan={9} style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)', fontSize:13 }}>Sin resultados para los filtros seleccionados</td></tr>

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { PhoneIncoming, ChevronDown, ChevronUp } from 'lucide-react'
 import { useAgent } from '../hooks/useAgent'
 import { getInboundRTA } from '../lib/api'
+import { PageLoader } from '../components/Spinner'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Monitor en tiempo real de Ana — llamadas ENTRANTES (solicitudes de fumigación).
@@ -198,6 +199,8 @@ export default function AnaRTA() {
           No se pudo consultar el monitor: {error.message}
         </div>
       )}
+
+      {isLoading && !data && <PageLoader label="Conectando con el monitor…" padding="2.5rem 1rem" />}
 
       {!isLoading && active.length === 0 ? (
         <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '3rem 1rem', textAlign: 'center', marginBottom: '1rem' }}>

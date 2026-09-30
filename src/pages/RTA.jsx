@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { getRTA } from '../lib/api'
 import { useAgent } from '../hooks/useAgent'
 import AnaRTA from './AnaRTA'
+import { PageLoader } from '../components/Spinner'
 
 const POLL_INTERVAL = 5000
 
@@ -299,6 +300,8 @@ function LegacyRTA() {
       )}
 
       {/* Grid activas */}
+      {loading && <PageLoader label="Conectando con el monitor…" padding="2.5rem 1rem" />}
+
       {!loading && active.length === 0 ? (
         <div style={{ background: 'var(--surface-2)', border: '0.5px solid var(--border)', borderRadius: 12, padding: '3rem', textAlign: 'center', marginBottom: '1rem' }}>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--border-strong)', margin: '0 auto 10px' }} />

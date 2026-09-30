@@ -9,6 +9,7 @@ import {
 import { useAgent } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
 import SyncButton from '../components/SyncButton'
+import { PageLoader } from '../components/Spinner'
 import { todayIn, addDays } from '../lib/tz'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -427,7 +428,7 @@ export default function AnaDashboard() {
           <button onClick={() => refetch()} style={{ fontSize: 11, padding: '5px 12px', borderRadius: 6, border: '0.5px solid var(--border)', background: 'var(--surface-1)', cursor: 'pointer', color: 'var(--text-primary)' }}>Reintentar</button>
         </Card>
       )}
-      {isLoading && !data && <p style={{ padding: '2rem', fontSize: 13, color: 'var(--text-muted)' }}>Cargando...</p>}
+      {isLoading && !data && <PageLoader label="Cargando dashboard…" />}
 
       {data && (
         <div style={{ opacity: isFetching && !dataUpdatedAt ? 0.6 : 1, transition: 'opacity .2s' }}>

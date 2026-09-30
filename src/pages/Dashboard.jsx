@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from 'react'
 import { getMetrics, getElevenLabsUsage, getConversations, aiChat } from '../lib/api'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import AnaDashboard from './AnaDashboard'
+import { PageLoader } from '../components/Spinner'
 
 
 function today() { return new Date().toISOString().slice(0, 10) }
@@ -798,7 +799,7 @@ function LegacyDashboard() {
   const elTC    = elPct>=90?'var(--text-danger)':elPct>=70?'#b45309':'var(--text-success)'
   const elLabel = elPct>=90?'Crítico':elPct>=70?'Moderado':'Normal'
 
-  if (loading) return <div style={{ padding:'2rem', fontSize:13, color:'var(--text-muted)' }}>Cargando...</div>
+  if (loading) return <PageLoader label="Cargando dashboard…" />
 
   // ── Grid responsive via CSS custom property approach ──────────────────────
   const gridStyle4 = {
