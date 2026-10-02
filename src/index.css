@@ -175,3 +175,6 @@
   .spinner__outer, .spinner__inner { animation-duration: 3s; }
   .top-progress__bar::after { width: 100%; animation: sp-fade 1.6s ease-in-out infinite; transform: none; }
 }
+
+/* Teléfono bajo el nombre en Conversaciones: oculto en escritorio (ahí hay una columna Teléfono); lo muestra responsive.css en móvil */
+.conv-cell-phone { display: none; }

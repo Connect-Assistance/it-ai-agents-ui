@@ -113,6 +113,14 @@ function fmtDuration(secs) {
   return `${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`
 }
 function dv(row, key) { return row?.dynamic_variables?.[key] || null }
+// Nombre del cliente. Antonio lo trae como customerName; Ana (afiliado encontrado) como customer_full_name
+// o nombre + apellido. Si no hay nombre devuelve null — NUNCA se rellena con el título ni el resultado.
+function clientName(row) {
+  return dv(row, 'customerName')
+    || dv(row, 'customer_full_name')
+    || [dv(row, 'customer_first_name'), dv(row, 'customer_last_name')].filter(Boolean).join(' ')
+    || null
+}
 function getStarted(row) { return row.started_at || row.created_at || null }
 function getEnded(row) {
   if (row.ended_at) return row.ended_at
@@ -131,7 +139,7 @@ function exportCSV(rows, isInbound, tz) {
     .sort((a,b) => new Date(getStarted(b)||0) - new Date(getStarted(a)||0))
     .map(r => [
       fmtDTcsv(getStarted(r), tz), fmtDTcsv(getEnded(r), tz),
-      dv(r,'customerName')||'', r.caller_id||dv(r,'phone')||'',
+      clientName(r)||'', r.caller_id||dv(r,'phone')||'',
       dv(r,'serviceNumber')||'', dv(r,'serviceType')||'',
       dv(r,'technicianName')||'', dv(r,'visitDateText')||'',
       dv(r,'visitTime')||'', dv(r,'address')||'',
@@ -303,7 +311,7 @@ export default function Conversations() {
     const base = isInbound && anaType ? allRows.filter(r => anaOutcome(r).key === anaType) : allRows
     if (!q) return base
     return base.filter(r => {
-      const name    = (dv(r,'customerName') || '').toLowerCase()
+      const name    = (clientName(r) || '').toLowerCase()
       const phone   = (r.caller_id || dv(r,'phone') || '').toLowerCase()
       const service = (dv(r,'serviceType') || '').toLowerCase()
       const svcNum  = String(dv(r,'serviceNumber') || '').toLowerCase()
@@ -603,7 +611,10 @@ export default function Conversations() {
                   onMouseLeave={e => { if(selected?.id!==row.id) e.currentTarget.style.background='transparent' }}>
                   <td style={{ padding:'8px 12px 8px 20px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getStarted(row), tz)}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getEnded(row), tz)}</td>
-                  <td style={{ padding:'8px 12px', color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap' }}>{dv(row,'customerName')||(isInbound ? row.call_summary_title : null)||'—'}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap' }}>
+                    {clientName(row)||'—'}
+                    {isInbound && <span className="conv-cell-phone">{row.caller_id||dv(row,'phone')||''}</span>}
+                  </td>
                   <td style={{ padding:'8px 12px', color:'var(--text-muted)', maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }} title={row.call_summary_title||''}>{row.call_summary_title||'—'}</td>
                   <td style={{ padding:'8px 12px', fontFamily:'var(--font-mono)', color:'var(--text-muted)' }}>{row.caller_id||dv(row,'phone')||'—'}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{dv(row,'serviceType')?`${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}`:'—'}</td>
@@ -706,7 +717,7 @@ export default function Conversations() {
 
             {/* Sección — Cliente */}
             {[
-              ['Cliente',         dv(selected,'customerName')||'—'],
+              ['Cliente',         clientName(selected)||'—'],
               ['Teléfono',        <span style={{ fontFamily:'var(--font-mono)', fontSize:11 }}>{selected.caller_id||dv(selected,'phone')||'—'}</span>],
             ].map(([label, val]) => (
               <div key={label} style={{ marginBottom:10 }}>
