@@ -178,3 +178,7 @@
 
 /* Teléfono bajo el nombre en Conversaciones: oculto en escritorio (ahí hay una columna Teléfono); lo muestra responsive.css en móvil */
 .conv-cell-phone { display: none; }
+
+/* Conversaciones: columna "Fin" oculta. Se conserva en el DOM (no se borra) para no desordenar las reglas por posición
+   de responsive.css; el dato sigue en el detalle de la llamada y en el CSV. */
+.conv-col-fin { display: none !important; }

@@ -598,7 +598,7 @@ export default function Conversations() {
             <thead style={{ position:'sticky', top:0, background:'var(--surface-2)', zIndex:14, boxShadow:'0 1px 0 var(--border)' }}>
               <tr style={{ borderBottom: B }}>
                 <SortTh label="Inicio"    field="started_at" sort={sort} onSort={handleSort} className="pl-5" />
-                <SortTh label="Fin"       field="ended_at"   sort={sort} onSort={handleSort} />
+                <SortTh label="Fin"       field="ended_at"   sort={sort} onSort={handleSort} className="conv-col-fin" />
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Cliente</th>
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Título</th>
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Teléfono</th>
@@ -624,7 +624,7 @@ export default function Conversations() {
                   onMouseEnter={e => { if(selected?.id!==row.id) e.currentTarget.style.background='var(--surface-1)' }}
                   onMouseLeave={e => { if(selected?.id!==row.id) e.currentTarget.style.background='transparent' }}>
                   <td style={{ padding:'8px 12px 8px 20px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getStarted(row), tz)}</td>
-                  <td style={{ padding:'8px 12px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getEnded(row), tz)}</td>
+                  <td className="conv-col-fin" style={{ padding:'8px 12px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getEnded(row), tz)}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-primary)', fontWeight:500, whiteSpace:'nowrap' }}>
                     {clientName(row)||'—'}
                     {isInbound && <span className="conv-cell-phone">{row.caller_id||dv(row,'phone')||''}</span>}
