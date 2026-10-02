@@ -113,6 +113,20 @@ function fmtDuration(secs) {
   return `${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`
 }
 function dv(row, key) { return row?.dynamic_variables?.[key] || null }
+// N° de servicio de Helios. Antonio lo trae como serviceNumber; Ana/Karla lo guardan en la variable service_number
+// (asignación del tool create_service_request ← eventId). Las llamadas anteriores a esa variable lo tienen dentro
+// del historial de la conversación, en el resultado de create_service_request: se recupera de ahí.
+function serviceNumber(row) {
+  const direct = dv(row, 'serviceNumber') || dv(row, 'service_number')
+  if (direct) return String(direct)
+  const hist = dv(row, 'system__conversation_history')
+  if (typeof hist === 'string' && hist.includes('create_service_request')) {
+    const m = /create_service_request[\s\S]{0,6000}?eventId\\*"\s*:\s*(\d+)/.exec(hist)
+    if (m) return m[1]
+  }
+  return null
+}
+const HELIOS_URL = 'https://helios.connectasistencia.com/service/'
 // Nombre del cliente. Antonio lo trae como customerName; Ana (afiliado encontrado) como customer_full_name
 // o nombre + apellido. Si no hay nombre devuelve null — NUNCA se rellena con el título ni el resultado.
 function clientName(row) {
@@ -140,7 +154,7 @@ function exportCSV(rows, isInbound, tz) {
     .map(r => [
       fmtDTcsv(getStarted(r), tz), fmtDTcsv(getEnded(r), tz),
       clientName(r)||'', r.caller_id||dv(r,'phone')||'',
-      dv(r,'serviceNumber')||'', dv(r,'serviceType')||'',
+      serviceNumber(r)||'', dv(r,'serviceType')||'',
       dv(r,'technicianName')||'', dv(r,'visitDateText')||'',
       dv(r,'visitTime')||'', dv(r,'address')||'',
       r.call_summary_title||'',
@@ -150,7 +164,7 @@ function exportCSV(rows, isInbound, tz) {
       isInbound ? (r.outcome_type ? (r.outcome_type.is_success?'Sí':'No') : '') : (r.call_successful===true?'Sí':r.call_successful===false?'No':''),
       r.conversation_id||'',
       r.transcript_summary||'',
-      dv(r,'serviceNumber') ? 'https://helios.connectasistencia.com/service/'+dv(r,'serviceNumber') : '',
+      serviceNumber(r) ? HELIOS_URL+serviceNumber(r) : '',
     ])
   const esc = v => `"${String(v).replace(/"/g,'""')}"`
   const csv = [headers,...data].map(r=>r.map(esc).join(',')).join('\n')
@@ -314,7 +328,7 @@ export default function Conversations() {
       const name    = (clientName(r) || '').toLowerCase()
       const phone   = (r.caller_id || dv(r,'phone') || '').toLowerCase()
       const service = (dv(r,'serviceType') || '').toLowerCase()
-      const svcNum  = String(dv(r,'serviceNumber') || '').toLowerCase()
+      const svcNum  = String(serviceNumber(r) || '').toLowerCase()
       const title   = (r.call_summary_title || '').toLowerCase()
       const convId  = (r.conversation_id || '').toLowerCase()
       return name.includes(q) || phone.includes(q) || service.includes(q) ||
@@ -617,7 +631,12 @@ export default function Conversations() {
                   </td>
                   <td style={{ padding:'8px 12px', color:'var(--text-muted)', maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }} title={row.call_summary_title||''}>{row.call_summary_title||'—'}</td>
                   <td style={{ padding:'8px 12px', fontFamily:'var(--font-mono)', color:'var(--text-muted)' }}>{row.caller_id||dv(row,'phone')||'—'}</td>
-                  <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{dv(row,'serviceType')?`${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}`:'—'}</td>
+                  <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{isInbound
+                    ? (serviceNumber(row)
+                        ? <a href={HELIOS_URL+serviceNumber(row)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} title="Abrir el servicio en Helios"
+                            style={{ color:'var(--text-accent)', fontWeight:500, textDecoration:'none', fontVariantNumeric:'tabular-nums' }}>{serviceNumber(row)}</a>
+                        : '—')
+                    : (dv(row,'serviceType') ? `${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}` : '—')}</td>
                   <td style={{ padding:'8px 12px' }}>{isInbound ? <AnaBadge row={row} short /> : <OutcomeBadge outcome={row.outcome} />}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{fmtDuration(row.duration_secs)}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{row.message_count??'—'}</td>
@@ -670,9 +689,9 @@ export default function Conversations() {
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', borderBottom: B, position:'sticky', top:0, background:'var(--surface-2)', zIndex:10 }}>
             <p style={{ fontSize:13, fontWeight:600, color:'var(--text-primary)' }}>Detalle</p>
             <div style={{ display:'flex', alignItems:'center', gap:6 }}>
-              {dv(selected,'serviceNumber') && (
+              {serviceNumber(selected) && (
                 <a
-                  href={`https://helios.connectasistencia.com/service/${dv(selected,'serviceNumber')}`}
+                  href={`${HELIOS_URL}${serviceNumber(selected)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
@@ -731,7 +750,7 @@ export default function Conversations() {
 
             {/* Sección — Visita */}
             {[
-              ['N° de servicio',  dv(selected,'serviceNumber')||'—'],
+              ['N° de servicio',  serviceNumber(selected)||'—'],
               ['Tipo de servicio',dv(selected,'serviceType')||'—'],
               ['Técnico',         dv(selected,'technicianName')||'—'],
               ['Visita',          [dv(selected,'visitDateText'), dv(selected,'visitTime')].filter(Boolean).join(' ') || '—'],
