@@ -6,7 +6,7 @@ import SyncButton from '../components/SyncButton'
 import Spinner from '../components/Spinner'
 import { beginActivity, endActivity } from '../lib/activity'
 import { todayIn, addDays } from '../lib/tz'
-import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react'
+import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal, PhoneOff, PhoneForwarded, PhoneMissed, Clock, AlertTriangle, Voicemail, HelpCircle } from 'lucide-react'
 
 const PAGE_SIZE = 25
 
@@ -127,6 +127,33 @@ function serviceNumber(row) {
   return null
 }
 const HELIOS_URL = 'https://helios.connectasistencia.com/service/'
+
+// Motivo de fin de la llamada (metadata.termination_reason de ElevenLabs) resumido en un icono + una palabra.
+// El texto completo queda en el tooltip y en el panel de detalle. Orden de las reglas = prioridad.
+const TERMINATION_KINDS = [
+  { key: 'agent',    label: 'Agente',    icon: PhoneOff,      color: '#16a34a', re: /end_call|agent ended|ended by agent|agente/i },
+  { key: 'transfer', label: 'Transfer.', icon: PhoneForwarded,color: '#2563eb', re: /transfer/i },
+  { key: 'client',   label: 'Colgó',     icon: PhoneMissed,   color: '#d97706', re: /client disconnect|user disconnect|hung|hang|user ended|disconnected|colg/i },
+  { key: 'voicemail',label: 'Buzón',     icon: Voicemail,     color: '#9ca3af', re: /voicemail|answering machine|buz[oó]n/i },
+  { key: 'timeout',  label: 'Tiempo',    icon: Clock,         color: '#7c3aed', re: /max.*duration|duration.*reached|timeout|time out|silence|inactiv|idle/i },
+  { key: 'error',    label: 'Error',     icon: AlertTriangle, color: '#dc2626', re: /error|fail|exception|unavailable|rejected/i },
+]
+function terminationKind(reason) {
+  if (!reason) return null
+  return TERMINATION_KINDS.find(k => k.re.test(reason)) || { key: 'other', label: 'Otro', icon: HelpCircle, color: '#9ca3af' }
+}
+function TerminationBadge({ reason }) {
+  const k = terminationKind(reason)
+  if (!k) return <span style={{ color:'var(--text-muted)' }}>—</span>
+  const Icon = k.icon
+  return (
+    <span className="conv-term" title={reason} aria-label={`Fin de llamada: ${k.label}. ${reason}`}
+      style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:11, color:'var(--text-secondary)', whiteSpace:'nowrap' }}>
+      <Icon size={13} style={{ color:k.color, flexShrink:0 }} />
+      <span className="conv-term-label">{k.label}</span>
+    </span>
+  )
+}
 // Nombre del cliente. Antonio lo trae como customerName; Ana (afiliado encontrado) como customer_full_name
 // o nombre + apellido. Si no hay nombre devuelve null — NUNCA se rellena con el título ni el resultado.
 function clientName(row) {
@@ -147,7 +174,7 @@ function getEnded(row) {
 function exportCSV(rows, isInbound, tz) {
   const headers = ['Inicio','Fin','Cliente','Teléfono','N° Servicio','Tipo Servicio',
     'Técnico','Visita','Hora Visita','Dirección','Título EL',
-    'Outcome','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID',
+    'Outcome','Fin de llamada','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID',
     'Resumen','HeliosPO']
   const data = [...rows]
     .sort((a,b) => new Date(getStarted(b)||0) - new Date(getStarted(a)||0))
@@ -159,6 +186,7 @@ function exportCSV(rows, isInbound, tz) {
       dv(r,'visitTime')||'', dv(r,'address')||'',
       r.call_summary_title||'',
       isInbound ? anaOutcome(r).label : (OUTCOME_LABELS[r.outcome]||r.outcome||''),
+      r.termination_reason||'',
       fmtDuration(r.duration_secs), r.message_count??'',
       r.cancellation_reason||'',
       isInbound ? (r.outcome_type ? (r.outcome_type.is_success?'Sí':'No') : '') : (r.call_successful===true?'Sí':r.call_successful===false?'No':''),
@@ -604,6 +632,7 @@ export default function Conversations() {
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Teléfono</th>
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Servicio</th>
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Outcome</th>
+                <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap" title="Cómo terminó la llamada">Cierre</th>
                 <SortTh label="Duración"  field="duration_secs" sort={sort} onSort={handleSort} />
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Msgs</th>
               </tr>
@@ -638,6 +667,7 @@ export default function Conversations() {
                         : '—')
                     : (dv(row,'serviceType') ? `${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}` : '—')}</td>
                   <td style={{ padding:'8px 12px' }}>{isInbound ? <AnaBadge row={row} short /> : <OutcomeBadge outcome={row.outcome} />}</td>
+                  <td style={{ padding:'8px 12px' }}><TerminationBadge reason={row.termination_reason} /></td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{fmtDuration(row.duration_secs)}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{row.message_count??'—'}</td>
                 </tr>
@@ -770,7 +800,7 @@ export default function Conversations() {
               ...(selected.call_summary_title ? [['Clasificación EL', selected.call_summary_title]] : []),
               ...(selected.cancellation_reason ? [['Razón cancelación', selected.cancellation_reason]] : []),
               ...(isInbound && selected.outcome_type ? [['Resultado exitoso', <span style={{ color: selected.outcome_type.is_success?'var(--text-success)':'var(--text-muted)', fontWeight:500 }}>{selected.outcome_type.is_success?'Sí':'No'}</span>]] : []),
-              ...(isInbound && selected.termination_reason ? [['Motivo de fin', selected.termination_reason]] : []),
+              ...(selected.termination_reason ? [['Fin de llamada', <span style={{ display:'inline-flex', gap:8, alignItems:'center' }}><TerminationBadge reason={selected.termination_reason} /><span style={{ fontSize:11, color:'var(--text-muted)' }}>{selected.termination_reason}</span></span>]] : []),
               ...(!isInbound && selected.call_successful !== null && selected.call_successful !== undefined ? [['Llamada exitosa', <span style={{ color: selected.call_successful?'var(--text-success)':'var(--text-danger)', fontWeight:500 }}>{selected.call_successful?'Sí':'No'}</span>]] : []),
               ...(selected.transcript_summary ? [['Resumen', <span style={{ fontSize:11, lineHeight:1.6, color:'var(--text-secondary)', display:'block' }}>{selected.transcript_summary}</span>]] : []),
             ].map(([label, val]) => (

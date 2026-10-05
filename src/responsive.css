@@ -82,14 +82,14 @@
   .conv-table thead { display: none; }
   .conv-table tr {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "cliente outcome" "inicio duracion";
+    grid-template-columns: minmax(0,1fr) auto auto;
+    grid-template-areas: "cliente outcome outcome" "inicio cierre duracion";
     column-gap: 10px; row-gap: 3px; align-items: center;
     padding: 11px 14px; border-bottom: 0.5px solid var(--border);
   }
   .conv-table td { padding: 0 !important; border: none !important; max-width: none !important; line-height: 1.35; }
   .conv-table td:nth-child(2), .conv-table td:nth-child(4), .conv-table td:nth-child(5),
-  .conv-table td:nth-child(6), .conv-table td:nth-child(9) { display: none; }
+  .conv-table td:nth-child(6), .conv-table td:nth-child(10) { display: none; }
   .conv-table td:nth-child(3) {
     grid-area: cliente; font-size: 14px; min-width: 0;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -98,7 +98,9 @@
   /* Agentes de llamadas entrantes: el teléfono bajo el nombre identifica la tarjeta (en escritorio hay columna propia) */
   .conv-cell-phone { display: block !important; margin-top: 1px; font-size: 11px; font-weight: 400; color: var(--text-muted); font-family: var(--font-mono); }
   .conv-table td:nth-child(1) { grid-area: inicio; font-size: 12px; }
-  .conv-table td:nth-child(8) { grid-area: duracion; justify-self: end; font-size: 12px; }
+  .conv-table td:nth-child(8) { grid-area: cierre; justify-self: end; }
+  .conv-table td:nth-child(8) .conv-term-label { display: none; }   /* en móvil solo el icono */
+  .conv-table td:nth-child(9) { grid-area: duracion; justify-self: end; font-size: 12px; }
   /* Filas de "cargando" / "sin resultados" (una sola celda con colspan) */
   .conv-table td[colspan] { grid-area: auto; grid-column: 1 / -1; padding: 2rem 0 !important; white-space: normal; }
 
