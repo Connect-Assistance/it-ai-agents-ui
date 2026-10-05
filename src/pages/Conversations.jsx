@@ -133,7 +133,7 @@ const HELIOS_URL = 'https://helios.connectasistencia.com/service/'
 const TERMINATION_KINDS = [
   { key: 'agent',    label: 'Agente',    icon: PhoneOff,      color: '#16a34a', re: /end_call|agent ended|ended by agent|agente/i },
   { key: 'transfer', label: 'Transfer.', icon: PhoneForwarded,color: '#2563eb', re: /transfer/i },
-  { key: 'client',   label: 'Colgó',     icon: PhoneMissed,   color: '#d97706', re: /client disconnect|user disconnect|hung|hang|user ended|disconnected|colg/i },
+  { key: 'client',   label: 'Colgó',     icon: PhoneMissed,   color: '#d97706', re: /remote party|client disconnect|user disconnect|hung|hang|user ended|disconnected|colg/i },
   { key: 'voicemail',label: 'Buzón',     icon: Voicemail,     color: '#9ca3af', re: /voicemail|answering machine|buz[oó]n/i },
   { key: 'timeout',  label: 'Tiempo',    icon: Clock,         color: '#7c3aed', re: /max.*duration|duration.*reached|timeout|time out|silence|inactiv|idle/i },
   { key: 'error',    label: 'Error',     icon: AlertTriangle, color: '#dc2626', re: /error|fail|exception|unavailable|rejected/i },
