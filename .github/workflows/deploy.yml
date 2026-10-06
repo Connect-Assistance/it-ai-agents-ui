@@ -43,6 +43,7 @@ jobs:
           VITE_RBAC_ANON_KEY: ${{ secrets.VITE_RBAC_ANON_KEY }}
           VITE_RBAC_ENFORCE: ${{ vars.VITE_RBAC_ENFORCE }}
           VITE_PANEL_API_KEY: ${{ secrets.VITE_PANEL_API_KEY }}
+          # security: keys desde secrets de GitHub, no del repo
         run: npm run build
 
       - name: Setup Pages
