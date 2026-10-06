@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useAgent } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
+import { useSTC } from '../lib/stc.js'
 import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
 import { PageLoader } from '../components/Spinner'
@@ -362,6 +363,7 @@ function Recent({ items, tz }) {
 const PRESETS = [{ key: 'today', label: 'Hoy', days: 1 }, { key: '7', label: '7 días', days: 7 }, { key: '30', label: '30 días', days: 30 }]
 
 export default function AnaDashboard() {
+  const stc = useSTC()
   const { selectedAgent } = useAgent()
   const tz = selectedAgent.tz || 'America/Puerto_Rico'
   const [mode, setMode] = useState('today')                    // today | 7 | 30 | custom
@@ -375,7 +377,7 @@ export default function AnaDashboard() {
   }, [mode, custom, todayStr])
 
   const { data, error, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
-    queryKey: ['ana-inbound', selectedAgent.id, range.from, range.to],
+    queryKey: ['ana-inbound', selectedAgent.id, range.from, range.to, stc],
     queryFn: () => getInboundDashboard({ agent_id: selectedAgent.id, from: range.from, to: range.to, tz }),
     refetchInterval: 30000,                                     // se mantiene al día sin recargar
     placeholderData: (prev) => prev,

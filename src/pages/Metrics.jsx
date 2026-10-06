@@ -13,6 +13,7 @@ import {
 } from '../lib/api';
 import { todayIn, addDays } from '../lib/tz';
 import { PageLoader } from '../components/Spinner';
+import { useSTC } from '../lib/stc.js';
 import './Metrics.css';
 import STCSelector from '../components/STCSelector'
 // Ana llama desde Puerto Rico: sus días se cuentan en esa zona, no en UTC.
@@ -367,7 +368,7 @@ function AnaMetrics() {
         return { from: addDays(t, -days), to: t };
     }, [preset, customFrom, customTo]);
     const { data: metrics, isLoading: loadingMetrics, error: metricsError, dataUpdatedAt: metricsUpdatedAt } = useQuery({
-        queryKey: ['metrics', selectedAgentId, from, to],
+        queryKey: ['metrics', selectedAgentId, from, to, stc],
         queryFn: () => getMetricsV2({ agent_id: selectedAgentId, granularity: 'daily', from, to }),
         enabled: !!selectedAgentId,
         refetchInterval: 30000, // se mantiene al día mientras la página sigue abierta, sin que la persona tenga que recargar

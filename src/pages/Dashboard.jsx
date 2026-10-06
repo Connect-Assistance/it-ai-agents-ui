@@ -4,6 +4,7 @@ import { getMetrics, getElevenLabsUsage, getConversations, aiChat } from '../lib
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import AnaDashboard from './AnaDashboard'
 import { PageLoader } from '../components/Spinner'
+import { useSTC } from '../lib/stc.js'
 import STCSelector from '../components/STCSelector'
 
 function today() { return new Date().toISOString().slice(0, 10) }
