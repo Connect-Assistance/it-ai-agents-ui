@@ -4,6 +4,7 @@ import { getConversations, getConversationAudioUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
 import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
+import { useSTC } from '../lib/stc.js'
 import Spinner from '../components/Spinner'
 import { beginActivity, endActivity } from '../lib/activity'
 import { todayIn, addDays } from '../lib/tz'
@@ -264,6 +265,7 @@ function AudioPlayer({ conversationId }) {
 
 
 export default function Conversations() {
+  const stc = useSTC()                  // re-render + recarga cuando cambia el umbral
   const { selectedAgent } = useAgent()
   const AGENT_ID = selectedAgent.id
   const isInbound = !!selectedAgent.inbound   // agentes de llamadas entrantes con resultados de negocio (Ana, Karla)
@@ -344,7 +346,7 @@ export default function Conversations() {
       setAllRows(all)
     } catch(e) { console.error(e) }
     finally { setLoading(false); endActivity() }
-  }, [outcome, dateFrom, dateTo, AGENT_ID, isInbound, tz])
+  }, [outcome, dateFrom, dateTo, AGENT_ID, isInbound, tz, stc])
 
   useEffect(() => { load() }, [load])
 
