@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
+import { STC_OPTIONS, STC_DEFAULT, useSTC, setSTC } from '../lib/stc'
 
 const WEBHOOK_URL = 'https://connect-ai-interaction-agent-api.azurewebsites.net/api/webhook/elevenlabs'
 
 export default function Settings() {
   const [copied, setCopied] = useState(false)
+  const stc = useSTC()
 
   function copy() {
     navigator.clipboard.writeText(WEBHOOK_URL)
@@ -50,6 +52,30 @@ export default function Settings() {
             ))}
           </div>
         </div>
+        <div className="bg-white border border-gray-100 rounded-lg p-4">
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-1">Short Time Call (STC)</p>
+          <p className="text-xs text-gray-500 mb-3">
+            Excluye llamadas con duración menor al umbral seleccionado en Conversaciones, Métricas, Dashboard e Inbound.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {STC_OPTIONS.map(s => (
+              <button
+                key={s}
+                onClick={() => setSTC(s)}
+                className={[
+                  'px-3 py-1.5 rounded-full text-sm font-medium border transition-colors',
+                  stc === s
+                    ? 'bg-blue-600 border-blue-600 text-white'
+                    : 'bg-white border-gray-200 text-gray-600 hover:border-gray-400',
+                ].join(' ')}
+              >
+                {s}s
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-gray-400 mt-2">Valor actual: <strong>{stc}s</strong> (por defecto {STC_DEFAULT}s)</p>
+        </div>
+
       </div>
     </div>
   )

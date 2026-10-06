@@ -1,3 +1,4 @@
+import { getSTC } from './stc.js'
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   'https://connect-ai-interaction-agent-api.azurewebsites.net/api'
 
@@ -19,8 +20,11 @@ async function fetchAPI(path, options = {}) {
 }
 
 export function getConversations(params = {}) {
+  // Si no viene, se añade aquí desde el store global para que todas las
+  // llamadas sin configuración explícita respeten el umbral del usuario.
+  const merged = { min_duration: getSTC(), ...params }
   const qs = new URLSearchParams(
-    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+    Object.fromEntries(Object.entries(merged).filter(([, v]) => v != null && v !== ''))
   ).toString()
   return fetchAPI(`/conversations${qs ? '?' + qs : ''}`)
 }
@@ -34,6 +38,7 @@ export function getConversationAudioUrl(conversationId) {
 }
 
 export function getMetrics(params = {}) {
+  params = { min_duration: getSTC(), ...params }
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
   ).toString()
@@ -68,6 +73,7 @@ export function aiChat(body) {
 const ANA_TZ = 'America/Puerto_Rico'
 
 export function getMetricsV2(params = {}) {
+  params = { min_duration: getSTC(), ...params }
   params = { tz: ANA_TZ, ...params }
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
@@ -77,6 +83,7 @@ export function getMetricsV2(params = {}) {
 
 // Dashboard de llamadas entrantes (Ana) — todo calculado en vivo, en hora de Puerto Rico.
 export function getInboundDashboard(params = {}) {
+  params = { min_duration: getSTC(), ...params }
   params = { tz: ANA_TZ, ...params }
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
@@ -86,6 +93,7 @@ export function getInboundDashboard(params = {}) {
 
 // Monitor en tiempo real de llamadas entrantes (Ana): su propio agente y workspace de ElevenLabs.
 export function getInboundRTA(params = {}) {
+  params = { min_duration: getSTC(), ...params }
   params = { tz: ANA_TZ, ...params }
   const qs = new URLSearchParams(
     Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
@@ -123,11 +131,11 @@ export function suggestFunnels(agentId) {
 }
 
 export function buildFunnel(body) {
-  return fetchAPI('/metrics/funnel/build', { method: 'POST', body: JSON.stringify({ tz: ANA_TZ, ...body }) })
+  return fetchAPI('/metrics/funnel/build', { method: 'POST', body: JSON.stringify({ tz: ANA_TZ, min_duration: getSTC(), ...body }) })
 }
 
 export function buildFixedFunnel(body) {
-  return fetchAPI('/metrics/funnel/fixed', { method: 'POST', body: JSON.stringify({ tz: ANA_TZ, ...body }) })
+  return fetchAPI('/metrics/funnel/fixed', { method: 'POST', body: JSON.stringify({ tz: ANA_TZ, min_duration: getSTC(), ...body }) })
 }
 
 export function computeFunnel(id, params = {}) {
