@@ -131,7 +131,7 @@ const HELIOS_URL = 'https://helios.connectasistencia.com/service/'
 // Motivo de fin de la llamada (metadata.termination_reason de ElevenLabs) resumido en un icono + una palabra.
 // El texto completo queda en el tooltip y en el panel de detalle. Orden de las reglas = prioridad.
 const TERMINATION_KINDS = [
-  { key: 'agent',    label: 'Agente',    icon: PhoneOff,      color: '#16a34a', re: /end_call|agent ended|ended by agent|agente/i },
+  { key: 'agent',    label: 'Agent',     icon: PhoneOff,      color: '#16a34a', re: /end_call|agent ended|ended by agent|agente/i },
   { key: 'transfer', label: 'Transfer.', icon: PhoneForwarded,color: '#2563eb', re: /transfer/i },
   { key: 'client',   label: 'User',      icon: PhoneMissed,   color: '#d97706', re: /remote party|client disconnect|user disconnect|hung|hang|user ended|disconnected|colg/i },
   { key: 'voicemail',label: 'Buzón',     icon: Voicemail,     color: '#9ca3af', re: /voicemail|answering machine|buz[oó]n/i },
