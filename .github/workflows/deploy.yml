@@ -42,6 +42,7 @@ jobs:
           VITE_RBAC_URL: ${{ secrets.VITE_RBAC_URL }}
           VITE_RBAC_ANON_KEY: ${{ secrets.VITE_RBAC_ANON_KEY }}
           VITE_RBAC_ENFORCE: ${{ vars.VITE_RBAC_ENFORCE }}
+          VITE_PANEL_API_KEY: ${{ secrets.VITE_PANEL_API_KEY }}
         run: npm run build
 
       - name: Setup Pages

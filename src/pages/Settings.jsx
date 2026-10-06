@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { STC_OPTIONS, STC_DEFAULT, useSTC, setSTC } from '../lib/stc'
 
-const WEBHOOK_URL = 'https://connect-ai-interaction-agent-api.azurewebsites.net/api/webhook/elevenlabs'
+const WEBHOOK_URL = import.meta.env.VITE_API_BASE_URL ? `${import.meta.env.VITE_API_BASE_URL}/webhook/elevenlabs` : '(configurar VITE_API_BASE_URL)'
 
 export default function Settings() {
   const [copied, setCopied] = useState(false)
@@ -38,7 +38,7 @@ export default function Settings() {
           <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-3">Integraciones</p>
           <div className="space-y-2">
             {[
-              { label: 'Azure Functions API', url: 'https://connect-ai-interaction-agent-api.azurewebsites.net', status: 'connected' },
+              { label: 'Azure Functions API', url: import.meta.env.VITE_API_BASE_URL?.replace('/api','') || '(no configurada)', status: 'connected' },
               { label: 'Supabase',             url: 'https://ejttvjupvwtrrdnppdnd.supabase.co',                status: 'connected' },
               { label: 'ElevenLabs',           url: 'https://elevenlabs.io',                                   status: 'connected' },
             ].map(item => (

@@ -1,6 +1,7 @@
 import { getSTC } from './stc.js'
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ||
-  'https://connect-ai-interaction-agent-api.azurewebsites.net/api'
+// VITE_API_BASE_URL debe estar configurada en las variables de build (GitHub Actions).
+// Sin ella el panel no hace peticiones — la URL interna de Azure nunca va en el bundle.
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 const PANEL_API_KEY = import.meta.env.VITE_PANEL_API_KEY || ''
 
 async function fetchAPI(path, options = {}) {
