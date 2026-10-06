@@ -9,6 +9,7 @@ import {
 import { useAgent } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
 import SyncButton from '../components/SyncButton'
+import STCSelector from '../components/STCSelector'
 import { PageLoader } from '../components/Spinner'
 import { todayIn, addDays } from '../lib/tz'
 
@@ -417,6 +418,7 @@ export default function AnaDashboard() {
             <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>→</span>
             {dateInput(range.to, v => { setCustom({ from: v < range.from ? v : range.from, to: v }); setMode('custom') }, range.from, 'Hasta')}
           </div>
+          <STCSelector />
           <SyncButton agentId={selectedAgent.id} onDone={() => refetch()}
             trailing={dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', timeZone: tz }) : 'Actualizar'} />
         </div>

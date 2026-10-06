@@ -4,7 +4,7 @@ import { getMetrics, getElevenLabsUsage, getConversations, aiChat } from '../lib
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import AnaDashboard from './AnaDashboard'
 import { PageLoader } from '../components/Spinner'
-
+import STCSelector from '../components/STCSelector'
 
 function today() { return new Date().toISOString().slice(0, 10) }
 function fmtDur(s) {
@@ -836,6 +836,8 @@ function LegacyDashboard() {
               <span style={{ fontSize:9, color:'var(--text-muted)' }}>({uniqueTotal})</span>
             )}
           </label>
+          <div style={{ width:1, height:16, background:'var(--border)' }} />
+          <STCSelector />
           <div style={{ width:1, height:16, background:'var(--border)' }} />
           <button
             onClick={() => { const d=new Date(selectedDate); d.setDate(d.getDate()-1); setSelectedDate(d.toISOString().slice(0,10)); if(!dateEnd) return; }}

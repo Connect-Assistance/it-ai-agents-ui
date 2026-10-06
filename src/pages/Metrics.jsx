@@ -14,7 +14,7 @@ import {
 import { todayIn, addDays } from '../lib/tz';
 import { PageLoader } from '../components/Spinner';
 import './Metrics.css';
-
+import STCSelector from '../components/STCSelector'
 // Ana llama desde Puerto Rico: sus días se cuentan en esa zona, no en UTC.
 const ANA_TZ = 'America/Puerto_Rico';
 
@@ -474,6 +474,7 @@ function AnaMetrics() {
         </div>
       </div>
 
+      <STCSelector />
       {preset === 'custom' && (<div className="metrics-custom-range">
           <label className="metrics-custom-range-field">
             <span>Desde</span>

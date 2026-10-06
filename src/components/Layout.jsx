@@ -23,7 +23,7 @@ const NAV = [
   // { to: '/transcripts',   icon: FileText,        label: { es: 'Transcripciones', en: 'Transcripts'    } },
   // { to: '/agents',        icon: Bot,             label: { es: 'Agentes',         en: 'Agents'         } },
   // { to: '/outbound',      icon: Phone,           label: { es: 'Llamadas',        en: 'Calls'          } },
-  { to: '/settings',      icon: Settings,        label: { es: 'Configuración',   en: 'Settings'       } },
+  // { to: '/settings',      icon: Settings,        label: { es: 'Configuración',   en: 'Settings'       } },
 ]
 
 export default function Layout({ children }) {
