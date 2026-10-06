@@ -1,12 +1,14 @@
 import { getSTC } from './stc.js'
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ||
   'https://connect-ai-interaction-agent-api.azurewebsites.net/api'
+const PANEL_API_KEY = import.meta.env.VITE_PANEL_API_KEY || ''
 
 async function fetchAPI(path, options = {}) {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(PANEL_API_KEY ? { 'x-api-key': PANEL_API_KEY } : {}),
       ...(options.headers || {}),
     },
   })
