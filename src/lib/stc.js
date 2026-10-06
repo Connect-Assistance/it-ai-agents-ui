@@ -9,7 +9,7 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export const STC_OPTIONS = [5, 10, 15, 20, 25, 30]
+export const STC_OPTIONS = [0, 5, 10, 15, 20, 25, 30]
 export const STC_DEFAULT = 10
 
 const KEY = 'connect_stc_secs'
