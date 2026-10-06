@@ -644,7 +644,7 @@ export default function Conversations() {
             <tbody>
               {loading && (
                 <tr><td colSpan={9} style={{ textAlign:'center', padding:'3.5rem 1rem', color:'var(--text-muted)', fontSize:12 }}>
-                  <span style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', gap:12 }}><Spinner size={34} label="Cargando conversaciones" />Cargando conversaciones…</span>
+                  <span style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', gap:12 }}><Spinner size={34} label="Cargando" />{allRows.length > 0 ? 'Actualizando…' : 'Cargando conversaciones…'}</span>
                 </td></tr>
               )}
               {!loading && pageRows.length === 0 && (

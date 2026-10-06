@@ -13,6 +13,7 @@ import {
 } from '../lib/api';
 import { todayIn, addDays } from '../lib/tz';
 import { PageLoader } from '../components/Spinner';
+import SectionLoader from '../components/SectionLoader';
 import { useSTC } from '../lib/stc.js';
 import './Metrics.css';
 import STCSelector from '../components/STCSelector'
@@ -488,7 +489,7 @@ function AnaMetrics() {
         </div>)}
 
       {selectedAgentId && (<>
-          {loadingMetrics ? (<PageLoader label={`Cargando métricas de ${selectedAgent?.name || ''}…`} />) : metricsError ? (<div className="empty">No se pudieron cargar las métricas. Intenta de nuevo.</div>) : (<>
+          {loadingMetrics && !metrics ? (<PageLoader label={`Cargando métricas de ${selectedAgent?.name || ''}…`} />) : metricsError ? (<div className="empty">No se pudieron cargar las métricas. Intenta de nuevo.</div>) : (<>
               <div className="metrics-strip">
                 <StatCard value={metrics?.totals?.total_conversations ?? 0} label="Conversaciones" tooltip="Total de llamadas registradas en el rango de fechas y ambiente seleccionados."/>
                 <StatCard value={metrics?.totals?.answered ?? 0} label="Contestadas" tooltip="Llamadas que fueron contestadas y se desarrollaron (no quedaron sin responder ni fallaron antes de empezar)."/>

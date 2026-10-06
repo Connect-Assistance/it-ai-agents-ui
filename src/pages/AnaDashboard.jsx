@@ -12,6 +12,7 @@ import { useSTC } from '../lib/stc.js'
 import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
 import { PageLoader } from '../components/Spinner'
+import SectionLoader from '../components/SectionLoader'
 import { todayIn, addDays } from '../lib/tz'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -435,7 +436,8 @@ export default function AnaDashboard() {
       {isLoading && !data && <PageLoader label="Cargando dashboard…" />}
 
       {data && (
-        <div style={{ opacity: isFetching && !dataUpdatedAt ? 0.6 : 1, transition: 'opacity .2s' }}>
+        <div style={{ position:'relative' }}>
+          {isFetching && data && <SectionLoader />}
           {/* Fila 1 — resultado del servicio */}
           <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
             <KPI icon={PhoneIncoming} label="Llamadas recibidas" value={fmtInt(t.received)} sub={`${t.unique_callers} ${t.unique_callers === 1 ? 'número único' : 'números únicos'}`}
