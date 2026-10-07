@@ -160,3 +160,15 @@ export function funnelDetail(id, params = {}) {
 export function updateFunnelPrefs(body) {
   return fetchAPI('/metrics/funnel-prefs', { method: 'PATCH', body: JSON.stringify(body) })
 }
+
+// ── Insights de IA (Ana) ─────────────────────────────────────────────────────
+export function listInsights(agentId, params = {}) {
+  const qs = new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))).toString()
+  return fetchAPI(`/agents/${agentId}/insights${qs ? '?' + qs : ''}`)
+}
+export function updateInsight(id, body) {
+  return fetchAPI(`/insights/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+}
+export function runInsightsNow(agentId, hours = 12) {
+  return fetchAPI(`/agents/${agentId}/insights/run`, { method: 'POST', body: JSON.stringify({ hours }) })
+}

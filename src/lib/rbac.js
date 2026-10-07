@@ -19,6 +19,7 @@ export const ROUTE_PAGE = {
   '/rta':           'rta',
   '/conversations': 'conversations',
   '/metrics':       'metrics',
+  '/insights':      'insights',
   '/transcripts':   'transcripts',
   '/agents':        'agents',
   '/outbound':      'outbound',

@@ -11,7 +11,7 @@ import { auth } from '../lib/firebase'
 import {
   LayoutDashboard, MessageSquare, BarChart2,
   FileText, Bot, Phone, Settings, LogOut, Radio,
-  Moon, Sun, Globe, ChevronDown, Menu, X
+  Moon, Sun, Globe, ChevronDown, Menu, X, Lightbulb
 } from 'lucide-react'
 
 const NAV = [
@@ -19,6 +19,7 @@ const NAV = [
   { to: '/rta',           icon: Radio,           label: { es: 'Monitor RTA',     en: 'RTA Monitor'    } },
   { to: '/conversations', icon: MessageSquare,   label: { es: 'Conversaciones',  en: 'Conversations'  } },
   { to: '/metrics',       icon: BarChart2,       label: { es: 'Métricas',        en: 'Metrics'        } },
+  { to: '/insights',      icon: Lightbulb,       label: { es: 'Insights',        en: 'Insights'       }, requires: 'insights' },
   // Ocultas temporalmente — descomentar cuando estén listas
   // { to: '/transcripts',   icon: FileText,        label: { es: 'Transcripciones', en: 'Transcripts'    } },
   // { to: '/agents',        icon: Bot,             label: { es: 'Agentes',         en: 'Agents'         } },
@@ -60,7 +61,7 @@ export default function Layout({ children }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [navOpen])
 
-  const nav = NAV.filter(n => canAccess(access, ROUTE_PAGE[n.to]))
+  const nav = NAV.filter(n => canAccess(access, ROUTE_PAGE[n.to]) && (!n.requires || selectedAgent?.[n.requires]))
 
   const isDark = theme === 'dark'
   const currentLabel = NAV.find(n => n.to === location.pathname)?.label[lang]

@@ -21,6 +21,7 @@ const AGENTS = [
     tz:      'America/Puerto_Rico',   // los días/filtros de Ana se calculan en hora de Puerto Rico
     inbound: true,                    // llamadas ENTRANTES con resultados de negocio → dashboard/RTA/métricas/conversaciones "inbound"
     description: 'Solicitudes de fumigación',
+    insights: true,                   // sección Insights de IA (solo Ana por ahora)
   },
   {
     id:      '7b6ca6a8-4618-4f85-a3c5-58c85e4b73f7',

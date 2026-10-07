@@ -11,6 +11,7 @@ import Transcripts  from './pages/Transcripts'
 import Agents       from './pages/Agents'
 import Outbound     from './pages/Outbound'
 import Settings     from './pages/Settings'
+import Insights     from './pages/Insights'
 import RTA          from './pages/RTA'
 import AccessDenied from './components/AccessDenied'
 import { useAgent } from './hooks/useAgent'
@@ -43,6 +44,7 @@ function AppRoutes() {
       <Route path="/"              element={<ProtectedRoute path="/"><Dashboard /></ProtectedRoute>} />
       <Route path="/conversations" element={<ProtectedRoute path="/conversations"><Conversations /></ProtectedRoute>} />
       <Route path="/metrics"       element={<ProtectedRoute path="/metrics"><Metrics /></ProtectedRoute>} />
+      <Route path="/insights"      element={<ProtectedRoute path="/insights"><Insights /></ProtectedRoute>} />
       <Route path="/transcripts"   element={<ProtectedRoute path="/transcripts"><Transcripts /></ProtectedRoute>} />
       <Route path="/agents"        element={<ProtectedRoute path="/agents"><Agents /></ProtectedRoute>} />
       <Route path="/outbound"      element={<ProtectedRoute path="/outbound"><Outbound /></ProtectedRoute>} />
