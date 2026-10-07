@@ -40,6 +40,17 @@ export function getConversationAudioUrl(conversationId) {
   return `${BASE_URL}/conversations/${conversationId}/audio`
 }
 
+// La etiqueta <audio> no puede enviar el header x-api-key: se descarga con fetch y se
+// entrega como object URL. Quien lo use debe llamar URL.revokeObjectURL al terminar.
+export async function fetchConversationAudioBlobUrl(conversationId, signal) {
+  const res = await fetch(getConversationAudioUrl(conversationId), {
+    headers: PANEL_API_KEY ? { 'x-api-key': PANEL_API_KEY } : {},
+    signal,
+  })
+  if (!res.ok) throw new Error(`Audio ${res.status}`)
+  return URL.createObjectURL(await res.blob())
+}
+
 export function getMetrics(params = {}) {
   params = { min_duration: getSTC(), ...params }
   const qs = new URLSearchParams(

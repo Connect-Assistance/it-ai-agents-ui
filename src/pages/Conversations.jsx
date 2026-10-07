@@ -1,6 +1,6 @@
 import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { getConversations, getConversationAudioUrl } from '../lib/api'
+import { getConversations, fetchConversationAudioBlobUrl } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
 import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
@@ -239,25 +239,31 @@ function FilterInput({ icon: Icon, value, onChange, placeholder, type='text', cl
 // cambiar de conversación; onError muestra el fallo en vez de dejar el
 // reproductor muerto (antes un 404/500 del endpoint no se veía).
 function AudioPlayer({ conversationId }) {
-  const [failed, setFailed] = useState(false)
-  const src = getConversationAudioUrl(conversationId)
+  const [src, setSrc] = useState(null)
+  const [state, setState] = useState('loading')   // loading | ready | failed
+  useEffect(() => {
+    const ctrl = new AbortController()
+    let url = null
+    setState('loading'); setSrc(null)
+    fetchConversationAudioBlobUrl(conversationId, ctrl.signal)
+      .then(u => { url = u; setSrc(u); setState('ready') })
+      .catch(e => { if (e.name !== 'AbortError') setState('failed') })
+    return () => { ctrl.abort(); if (url) URL.revokeObjectURL(url) }
+  }, [conversationId])
   return (
     <div>
-      <audio
-        controls
-        preload="metadata"
-        style={{ width:'100%', height:36, borderRadius:6 }}
-        src={src}
-        onError={() => setFailed(true)}
-        onPlay={() => setFailed(false)}
-      >
-        Tu navegador no soporta audio.
-      </audio>
-      {failed && (
-        <p style={{ fontSize:11, color:'var(--danger, #dc2626)', marginTop:6 }}>
-          No se pudo cargar la grabación.{' '}
-          <a href={src} target="_blank" rel="noreferrer" style={{ textDecoration:'underline' }}>Abrir directo</a>
-        </p>
+      {state === 'loading' && (
+        <div style={{ display:'flex', alignItems:'center', gap:8, fontSize:11, color:'var(--text-muted)', height:36 }}>
+          <Spinner size={16} label="Cargando grabación" /> Cargando grabación…
+        </div>
+      )}
+      {state === 'ready' && (
+        <audio controls preload="metadata" src={src} style={{ width:'100%', height:36, borderRadius:6 }} onError={() => setState('failed')}>
+          Tu navegador no soporta audio.
+        </audio>
+      )}
+      {state === 'failed' && (
+        <p style={{ fontSize:11, color:'var(--danger, #dc2626)', marginTop:6 }}>No se pudo cargar la grabación.</p>
       )}
     </div>
   )
