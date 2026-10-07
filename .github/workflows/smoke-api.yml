@@ -21,3 +21,4 @@ jobs:
           echo "--- campos CC:"; grep -o '"abandoned":[^}]*' body.json || echo "(sin campos CC)"
           echo "--- primeros 300 chars:"; head -c 300 body.json; echo
           test "$code" = "200"
+          grep -q '"abandoned":' body.json && grep -q '"sl_pct":' body.json && grep -q '"aht_secs":' body.json
