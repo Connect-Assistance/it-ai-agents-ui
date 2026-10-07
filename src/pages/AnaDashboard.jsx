@@ -398,6 +398,7 @@ function CCMetrics({ t }) {
 
 export default function AnaDashboard() {
   const stc = useSTC()
+  const sl  = useSL()
   const { selectedAgent } = useAgent()
   const tz = selectedAgent.tz || 'America/Puerto_Rico'
   const [mode, setMode] = useState('today')                    // today | 7 | 30 | custom
