@@ -1,0 +1,23 @@
+name: Smoke test API (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      agent_id:
+        description: UUID del agente
+        default: e52996a1-83a4-43af-857e-a5b192db1cbc
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GET /metrics/inbound
+        env:
+          BASE: ${{ secrets.VITE_API_BASE_URL }}
+          KEY:  ${{ secrets.VITE_PANEL_API_KEY }}
+        run: |
+          D=$(date -u +%F)
+          code=$(curl -s -o body.json -w '%{http_code}' -H "x-api-key: $KEY" \
+            "$BASE/metrics/inbound?agent_id=${{ inputs.agent_id }}&from=$D&to=$D&tz=America%2FPuerto_Rico&sl_threshold=300")
+          echo "HTTP $code"
+          echo "--- campos CC:"; grep -o '"abandoned":[^}]*' body.json || echo "(sin campos CC)"
+          echo "--- primeros 300 chars:"; head -c 300 body.json; echo
+          test "$code" = "200"

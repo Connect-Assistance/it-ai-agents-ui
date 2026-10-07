@@ -9,6 +9,8 @@ import {
 import { useAgent } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
 import { useSTC } from '../lib/stc.js'
+import { useSL, fmtSL } from '../lib/sl.js'
+import SLSelector from '../components/SLSelector'
 import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
 import { PageLoader } from '../components/Spinner'
@@ -363,8 +365,37 @@ function Recent({ items, tz }) {
 // ── Página ───────────────────────────────────────────────────────────────────
 const PRESETS = [{ key: 'today', label: 'Hoy', days: 1 }, { key: '7', label: '7 días', days: 7 }, { key: '30', label: '30 días', days: 30 }]
 
+// ── Métricas de contact center (fila adicional del dashboard) ────────────────
+const fmtMMSS = secs => {
+  const n = Number(secs) || 0
+  const m = Math.floor(n / 60), s = Math.round(n % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+function CCMetrics({ t }) {
+  if (!t || typeof t !== 'object' || !('abandoned' in t)) return null   // backend sin los campos → no se muestra
+  const threshold = Number(t.sl_threshold) || 300
+  const slPct = t.sl_pct == null ? null : Number(t.sl_pct)
+  const slAccent = slPct == null ? undefined : slPct >= 80 ? C.success : slPct >= 60 ? C.escalated : '#dc2626'
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0 6px', paddingLeft: 2 }}>
+        <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Contact center</span>
+        <span style={{ flex: 1, height: '0.5px', background: 'var(--border)' }} />
+      </div>
+      <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
+        <KPI label={`SL ≤ ${fmtSL(threshold)}`} accent={slAccent} value={slPct == null ? '—' : `${slPct}%`} sub="solicitudes creadas en ese tiempo" />
+        <KPI label="SL atención" accent={C.success} value="100%" sub="sin espera en cola (bot)" />
+        <KPI label="Abandono" accent={Number(t.abandoned) > 0 ? C.escalated : undefined} value={fmtInt(Number(t.abandoned) || 0)} sub={`${Number(t.abandoned_pct) || 0}% de las llamadas`} />
+        <KPI label="AHT" value={Number(t.aht_secs) > 0 ? fmtMMSS(t.aht_secs) : '—'} sub="duración media con solicitud creada" />
+        <KPI label="MCW" value="0:00" sub="sin espera en cola (bot)" />
+      </div>
+    </>
+  )
+}
+
 export default function AnaDashboard() {
   const stc = useSTC()
+  const sl = useSL()
   const { selectedAgent } = useAgent()
   const tz = selectedAgent.tz || 'America/Puerto_Rico'
   const [mode, setMode] = useState('today')                    // today | 7 | 30 | custom
@@ -378,8 +409,8 @@ export default function AnaDashboard() {
   }, [mode, custom, todayStr])
 
   const { data, error, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
-    queryKey: ['ana-inbound', selectedAgent.id, range.from, range.to, stc],
-    queryFn: () => getInboundDashboard({ agent_id: selectedAgent.id, from: range.from, to: range.to, tz }),
+    queryKey: ['ana-inbound', selectedAgent.id, range.from, range.to, stc, sl],
+    queryFn: () => getInboundDashboard({ agent_id: selectedAgent.id, from: range.from, to: range.to, tz, sl_threshold: sl }),
     refetchInterval: 30000,                                     // se mantiene al día sin recargar
     placeholderData: (prev) => prev,
   })
@@ -421,6 +452,7 @@ export default function AnaDashboard() {
             <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>→</span>
             {dateInput(range.to, v => { setCustom({ from: v < range.from ? v : range.from, to: v }); setMode('custom') }, range.from, 'Hasta')}
           </div>
+          <SLSelector />
           <STCSelector />
           <SyncButton agentId={selectedAgent.id} onDone={() => refetch()}
             trailing={dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit', timeZone: tz }) : 'Actualizar'} />
@@ -457,6 +489,7 @@ export default function AnaDashboard() {
             <KPI label="Frustración" value={t.avg_frustration == null ? '—' : t.avg_frustration.toLocaleString('es', { minimumFractionDigits: 2 })} sub="promedio, escala 0 a 1" />
             <KPI label="Volvieron a llamar" value={fmtInt(t.repeat_callers)} sub={t.unique_callers ? `de ${t.unique_callers} números` : 'sin llamadas'} />
           </div>
+          <CCMetrics t={t} />
 
           {/* Fila 3 — embudo | escalamientos | lectura rápida */}
           <div className="dash-analysis" style={{ display: 'grid', gridTemplateColumns: '5fr 4fr 4fr', gap: 9, marginBottom: 9 }}>
