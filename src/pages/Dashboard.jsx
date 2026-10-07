@@ -242,7 +242,7 @@ function AIChatWidget({ summary, extended, total, monthMetrics, agent, selectedD
     try {
       const data = await aiChat({
         messages: newMsgs.map(m => ({ role: m.role, content: m.content })),
-        agent_id: AGENT_ID,
+        agent_id: agent?.id,
         date_from: selectedDate,
         date_to: dateEnd || selectedDate,
       })

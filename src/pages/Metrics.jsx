@@ -351,6 +351,7 @@ function AnaMetrics() {
     // agente seleccionado en el selector global es siempre uno de ellos.
     const { selectedAgent } = useAgent();
     const selectedAgentId = selectedAgent?.id || null;
+    const stc = useSTC();   // recarga automática al cambiar el umbral STC
     const [preset, setPreset] = useState('month');
     const [customFrom, setCustomFrom] = useState(addDays(todayIn(ANA_TZ), -30));
     const [customTo, setCustomTo] = useState(todayIn(ANA_TZ));
