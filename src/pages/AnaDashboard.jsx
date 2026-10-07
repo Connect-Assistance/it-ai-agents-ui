@@ -367,6 +367,35 @@ function Recent({ items, tz }) {
 // ── Página ───────────────────────────────────────────────────────────────────
 const PRESETS = [{ key: 'today', label: 'Hoy', days: 1 }, { key: '7', label: '7 días', days: 7 }, { key: '30', label: '30 días', days: 30 }]
 
+
+// ── Métricas de Contact Center ────────────────────────────────────────────────
+function CCMetrics({ t }) {
+  if (!t || !('abandoned' in t)) return null
+  const sl  = t.sl_threshold || 300
+  const slLabel = sl < 60 ? `${sl}s` : `${sl/60}m`
+  const slColor = t.sl_pct == null ? undefined : t.sl_pct >= 80 ? C.success : t.sl_pct >= 60 ? '#d97706' : '#dc2626'
+  return (
+    <>
+      <div style={{ display:'flex', alignItems:'center', gap:6, margin:'4px 0 6px', paddingLeft:2 }}>
+        <span style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.06em' }}>Contact Center</span>
+        <span style={{ flex:1, height:'0.5px', background:'var(--border)' }} />
+      </div>
+      <div className="dash-row-4" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:9, marginBottom:9 }}>
+        <KPI label={`SL ≤${slLabel}`} accent={slColor}
+          value={t.sl_pct == null ? '—' : `${t.sl_pct}%`}
+          sub="POs creados en tiempo" />
+        <KPI label="SL atención" accent={C.success} value="100%" sub="sin espera en cola (bot)" />
+        <KPI label="Abandono"
+          accent={t.abandoned > 0 ? '#d97706' : undefined}
+          value={fmtInt(t.abandoned)}
+          sub={`${t.abandoned_pct ?? 0}% de las llamadas`} />
+        <KPI label="AHT" value={t.aht_secs ? fmtDurCC(t.aht_secs) : '—'} sub="duración media (PO creado)" />
+        <KPI label="MCW" value="0:00" sub="sin espera en cola (bot)" />
+      </div>
+    </>
+  )
+}
+
 export default function AnaDashboard() {
   const stc = useSTC()
   const { selectedAgent } = useAgent()
@@ -464,25 +493,7 @@ export default function AnaDashboard() {
           </div>
 
           {/* ── Métricas de contact center ────────────────────────────── */}
-          {'abandoned' in (t||{}) && (<>
-          <div style={{ display:'flex', alignItems:'center', gap:6, margin:'4px 0 6px', paddingLeft:2 }}>
-            <span style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.06em' }}>Contact Center</span>
-            <span style={{ flex:1, height:'0.5px', background:'var(--border)' }} />
-          </div>
-          <div className="dash-row-4" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:9, marginBottom:9 }}>
-            <KPI label={`SL ≤${(t.sl_threshold||300) < 60 ? (t.sl_threshold||300)+'s' : (t.sl_threshold||300)/60+'m'}`}
-              accent={(t.sl_pct??null)==null ? undefined : t.sl_pct>=80 ? C.success : t.sl_pct>=60 ? '#d97706' : '#dc2626'}
-              value={(t.sl_pct??null)==null ? '—' : `${t.sl_pct}%`}
-              sub="POs creados en tiempo" />
-            <KPI label="SL atención" accent={C.success} value="100%" sub="sin espera en cola (bot)" />
-            <KPI label="Abandono"
-              accent={t.abandoned > 0 ? '#d97706' : undefined}
-              value={fmtInt(t.abandoned)}
-              sub={`${t.abandoned_pct??0}% de las llamadas`} />
-            <KPI label="AHT" value={t.aht_secs ? fmtDurCC(t.aht_secs) : '—'} sub="duración media (PO creado)" />
-            <KPI label="MCW" value="0:00" sub="sin espera en cola (bot)" />
-          </div>
-          </>)}
+          <CCMetrics t={t} />
 
           {/* Fila 3 — embudo | escalamientos | lectura rápida */}
           <div className="dash-analysis" style={{ display: 'grid', gridTemplateColumns: '5fr 4fr 4fr', gap: 9, marginBottom: 9 }}>
