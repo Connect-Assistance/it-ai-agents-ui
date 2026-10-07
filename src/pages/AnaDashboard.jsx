@@ -464,7 +464,7 @@ export default function AnaDashboard() {
           </div>
 
           {/* ── Métricas de contact center ────────────────────────────── */}
-          {'abandoned' in (t||{}) && (
+          {'abandoned' in (t||{}) && (<>
           <div style={{ display:'flex', alignItems:'center', gap:6, margin:'4px 0 6px', paddingLeft:2 }}>
             <span style={{ fontSize:10, fontWeight:600, color:'var(--text-muted)', textTransform:'uppercase', letterSpacing:'0.06em' }}>Contact Center</span>
             <span style={{ flex:1, height:'0.5px', background:'var(--border)' }} />
@@ -482,7 +482,7 @@ export default function AnaDashboard() {
             <KPI label="AHT" value={t.aht_secs ? fmtDurCC(t.aht_secs) : '—'} sub="duración media (PO creado)" />
             <KPI label="MCW" value="0:00" sub="sin espera en cola (bot)" />
           </div>
-          )}
+          </>)}
 
           {/* Fila 3 — embudo | escalamientos | lectura rápida */}
           <div className="dash-analysis" style={{ display: 'grid', gridTemplateColumns: '5fr 4fr 4fr', gap: 9, marginBottom: 9 }}>
