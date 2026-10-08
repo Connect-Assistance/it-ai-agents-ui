@@ -25,7 +25,7 @@ const AGENTS = [
   },
   {
     id:      '7b6ca6a8-4618-4f85-a3c5-58c85e4b73f7',
-    elevenlabs_agent_id: 'agent_0501m3qaxtmsfds98vh90gkf1t3w',
+    elevenlabs_agent_id: 'agent_3501m3sqfkphej6rn6g71ehnzg5y',
     name:    'Karla',
     label:   'SODA Asistencia en carretera',
     client:  'SODA',
