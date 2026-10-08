@@ -33,8 +33,21 @@ const AGENTS = [
     tz:      'America/Puerto_Rico',
     inbound: true,
     description: 'Solicitudes de asistencia en carretera',
+    terms: {                          // Karla crea CASOS (crear_caso), no solicitudes/PO de Helios
+      success: 'Caso creado', successPlural: 'Casos creados', successLower: 'caso creado',
+      successPluralLower: 'casos creados', successWithArticle: 'un caso creado', funnel: 'Embudo del caso',
+    },
   },
 ]
+
+// Términos del resultado exitoso en el dashboard inbound. Por defecto, los de Ana (solicitudes).
+const DEFAULT_TERMS = {
+  success: 'Solicitud creada', successPlural: 'Solicitudes creadas', successLower: 'solicitud creada',
+  successPluralLower: 'solicitudes creadas', successWithArticle: 'una solicitud creada', funnel: 'Embudo de la solicitud',
+}
+export function termsOf(agent) {
+  return { ...DEFAULT_TERMS, ...(agent?.terms || {}) }
+}
 
 const AgentContext = createContext(null)
 

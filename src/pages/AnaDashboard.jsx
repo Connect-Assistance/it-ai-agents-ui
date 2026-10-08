@@ -6,7 +6,7 @@ import {
   PhoneIncoming, FileCheck2, UserRoundCog, PhoneOff, TrendingUp, TrendingDown,
   AlertTriangle, Info, Clock, Repeat2, ExternalLink,
 } from 'lucide-react'
-import { useAgent } from '../hooks/useAgent'
+import { useAgent, termsOf } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
 import { useSTC } from '../lib/stc.js'
 import { useSL, fmtSL } from '../lib/sl.js'
@@ -26,11 +26,12 @@ const C = {
   success: '#16a34a', escalated: '#d97706', incomplete: '#9ca3af',
   blue: '#2563eb', blueSoft: 'rgba(37,99,235,0.10)',
 }
-const GROUPS = [
-  { key: 'success',    label: 'Solicitud creada', color: C.success },
+const groupsFor = (terms) => [
+  { key: 'success',    label: terms.success, color: C.success },
   { key: 'escalated',  label: 'Escalada a humano', color: C.escalated },
   { key: 'incomplete', label: 'Incompleta / sin clasificar', color: C.incomplete },
 ]
+const GROUPS = groupsFor(termsOf(null))   // colores por grupo (no dependen del agente)
 const DAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const TOOL_LABELS = {
   member_lookup: 'Validar afiliado',
@@ -47,6 +48,7 @@ const TOOL_LABELS = {
   enviar_estado: 'Enviar estado (WhatsApp)',
   documentar_llamada: 'Documentar llamada',
   transferir_llamada: 'Transferir a cabina',
+  'transfer-handler-router': 'Transferir a cabina',
 }
 const OUTCOME_COLORS = { green: C.success, amber: C.escalated, red: '#dc2626', muted: C.incomplete, blue: C.blue }
 
@@ -184,7 +186,8 @@ function Reasons({ items }) {
 }
 
 // ── Tendencia 30 días ────────────────────────────────────────────────────────
-function Trend({ daily, from, to }) {
+function Trend({ daily, from, to, terms }) {
+  const groups = groupsFor(terms)
   const data = daily.map(d => ({ ...d, day: String(Number(d.date.slice(8))), inRange: d.date >= from && d.date <= to }))
   if (data.every(d => d.total === 0)) return <Empty>Sin llamadas en los últimos 30 días</Empty>
   return (
@@ -200,13 +203,13 @@ function Trend({ daily, from, to }) {
             labelStyle={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, marginBottom: 4, fontWeight: 600 }}
             labelFormatter={(_, p) => (p?.[0]?.payload?.date ? fmtDay(p[0].payload.date) : '')}
           />
-          {GROUPS.map((g, i) => (
-            <Bar key={g.key} dataKey={g.key} name={g.label} stackId="a" fill={g.color} radius={i === GROUPS.length - 1 ? [2, 2, 0, 0] : 0} />
+          {groups.map((g, i) => (
+            <Bar key={g.key} dataKey={g.key} name={g.label} stackId="a" fill={g.color} radius={i === groups.length - 1 ? [2, 2, 0, 0] : 0} />
           ))}
         </BarChart>
       </ResponsiveContainer>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
-        {GROUPS.map(g => (
+        {groups.map(g => (
           <span key={g.key} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: 'var(--text-secondary)' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: g.color }} />{g.label}
           </span>
@@ -259,7 +262,7 @@ function DemandHeatmap({ hourly }) {
 }
 
 // ── Insights ─────────────────────────────────────────────────────────────────
-function buildInsights(d) {
+function buildInsights(d, terms) {
   const out = []
   const t = d.totals, p = d.previous
   if (!t.received) return [{ icon: Info, type: 'info', text: 'Aún no hay llamadas en este periodo.' }]
@@ -271,7 +274,7 @@ function buildInsights(d) {
       text: `<strong>Conversión ${fmtPct(t.conversion_pct)}</strong> — ${diff > 0 ? '+' : ''}${diff.toLocaleString('es')} pp vs periodo anterior (${fmtPct(p.conversion_pct)}).`,
     })
   } else {
-    out.push({ icon: Info, type: 'info', text: `<strong>${t.po_created} de ${t.received}</strong> llamadas terminaron en una solicitud creada (${fmtPct(t.conversion_pct)}).` })
+    out.push({ icon: Info, type: 'info', text: `<strong>${t.po_created} de ${t.received}</strong> llamadas terminaron en ${terms.successWithArticle} (${fmtPct(t.conversion_pct)}).` })
   }
   const top = d.escalation_reasons[0]
   if (top) out.push({ icon: UserRoundCog, type: 'info', text: `Principal motivo de escalamiento: <strong>${shortReason(top.label)}</strong> (${top.count} de ${t.escalated}).` })
@@ -353,6 +356,11 @@ function Recent({ items, tz }) {
                   PO {r.po_number}<ExternalLink size={9} />
                 </a>
               )}
+              {!r.po_number && r.case_number && (
+                <span style={{ fontSize: 10, fontWeight: 500, color: 'var(--text-accent)', padding: '2px 7px', borderRadius: 6, background: C.blueSoft }}>
+                  Caso {r.case_number}
+                </span>
+              )}
               <span style={{ fontSize: 11, color: 'var(--text-muted)', minWidth: 42, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtDur(r.duration_secs)}</span>
             </div>
           </div>
@@ -371,7 +379,7 @@ const fmtMMSS = secs => {
   const m = Math.floor(n / 60), s = Math.round(n % 60)
   return `${m}:${String(s).padStart(2, '0')}`
 }
-function CCMetrics({ t }) {
+function CCMetrics({ t, terms }) {
   if (!t || typeof t !== 'object' || !('abandoned' in t)) return null   // backend sin los campos → no se muestra
   const threshold = Number(t.sl_threshold) || 300
   const slPct = t.sl_pct == null ? null : Number(t.sl_pct)
@@ -383,10 +391,10 @@ function CCMetrics({ t }) {
         <span style={{ flex: 1, height: '0.5px', background: 'var(--border)' }} />
       </div>
       <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
-        <KPI label={`SL ≤ ${fmtSL(threshold)}`} accent={slAccent} value={slPct == null ? '—' : `${slPct}%`} sub="solicitudes creadas en ese tiempo" />
+        <KPI label={`SL ≤ ${fmtSL(threshold)}`} accent={slAccent} value={slPct == null ? '—' : `${slPct}%`} sub={`${terms.successPluralLower} en ese tiempo`} />
         <KPI label="SL atención" accent={C.success} value="100%" sub="sin espera en cola (bot)" />
         <KPI label="Abandono" accent={Number(t.abandoned) > 0 ? C.escalated : undefined} value={fmtInt(Number(t.abandoned) || 0)} sub={`${Number(t.abandoned_pct) || 0}% de las llamadas`} />
-        <KPI label="AHT" value={Number(t.aht_secs) > 0 ? fmtMMSS(t.aht_secs) : '—'} sub="duración media con solicitud creada" />
+        <KPI label="AHT" value={Number(t.aht_secs) > 0 ? fmtMMSS(t.aht_secs) : '—'} sub={`duración media con ${terms.successLower}`} />
         <KPI label="MCW" value="0:00" sub="sin espera en cola (bot)" />
       </div>
     </>
@@ -415,7 +423,8 @@ export default function AnaDashboard() {
     placeholderData: (prev) => prev,
   })
 
-  const insights = useMemo(() => (data ? buildInsights(data) : []), [data])
+  const terms = termsOf(selectedAgent)
+  const insights = useMemo(() => (data ? buildInsights(data, terms) : []), [data, selectedAgent?.id])
 
   const dateInput = (value, onChange, min, aria) => (
     <input type="date" value={value} min={min} max={todayStr} aria-label={aria} onChange={e => e.target.value && onChange(e.target.value)}
@@ -474,7 +483,7 @@ export default function AnaDashboard() {
           <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
             <KPI icon={PhoneIncoming} label="Llamadas recibidas" value={fmtInt(t.received)} sub={`${t.unique_callers} ${t.unique_callers === 1 ? 'número único' : 'números únicos'}`}
               delta={<Delta cur={t.received} prev={p.received} prevReceived={p.received} good="neutral" />} />
-            <KPI icon={FileCheck2} label="Solicitudes creadas" accent={C.success} value={fmtInt(t.po_created)} sub={`${fmtPct(t.conversion_pct)} de las llamadas`}
+            <KPI icon={FileCheck2} label={terms.successPlural} accent={C.success} value={fmtInt(t.po_created)} sub={`${fmtPct(t.conversion_pct)} de las llamadas`}
               delta={<Delta cur={t.conversion_pct} prev={p.conversion_pct} kind="pct" good="up" prevReceived={p.received} />} />
             <KPI icon={UserRoundCog} label="Escaladas a humano" accent={C.escalated} value={fmtInt(t.escalated)} sub={`${fmtPct(t.escalated_pct)} de las llamadas`}
               delta={<Delta cur={t.escalated_pct} prev={p.escalated_pct} kind="pct" good="down" prevReceived={p.received} />} />
@@ -489,12 +498,12 @@ export default function AnaDashboard() {
             <KPI label="Frustración" value={t.avg_frustration == null ? '—' : t.avg_frustration.toLocaleString('es', { minimumFractionDigits: 2 })} sub="promedio, escala 0 a 1" />
             <KPI label="Volvieron a llamar" value={fmtInt(t.repeat_callers)} sub={t.unique_callers ? `de ${t.unique_callers} números` : 'sin llamadas'} />
           </div>
-          <CCMetrics t={t} />
+          <CCMetrics t={t} terms={terms} />
 
           {/* Fila 3 — embudo | escalamientos | lectura rápida */}
           <div className="dash-analysis" style={{ display: 'grid', gridTemplateColumns: '5fr 4fr 4fr', gap: 9, marginBottom: 9 }}>
             <Card>
-              <CardTitle right={periodLabel}>Embudo de la solicitud</CardTitle>
+              <CardTitle right={periodLabel}>{terms.funnel}</CardTitle>
               <Funnel steps={data.funnel} />
             </Card>
             <Card>
@@ -511,7 +520,7 @@ export default function AnaDashboard() {
           <div className="dash-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9, marginBottom: 9 }}>
             <Card>
               <CardTitle right={`30 días hasta ${fmtDay(range.to)}`}>Resultados por día</CardTitle>
-              <Trend daily={data.daily} from={range.from} to={range.to} />
+              <Trend daily={data.daily} from={range.from} to={range.to} terms={terms} />
             </Card>
             <Card>
               <CardTitle right={`hora de Puerto Rico · ${periodLabel}`}>Demanda por horario</CardTitle>

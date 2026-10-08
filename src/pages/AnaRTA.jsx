@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { PhoneIncoming, ChevronDown, ChevronUp } from 'lucide-react'
-import { useAgent } from '../hooks/useAgent'
+import { useAgent, termsOf } from '../hooks/useAgent'
 import { getInboundRTA } from '../lib/api'
 import { PageLoader } from '../components/Spinner'
 
@@ -155,7 +155,7 @@ export default function AnaRTA() {
   const kpis = [
     { label: 'En curso ahora', value: active.length, color: active.length > 0 ? 'var(--text-success)' : 'var(--text-primary)' },
     { label: 'Recibidas hoy', value: today?.received },
-    { label: 'Solicitudes creadas hoy', value: today?.success, color: today?.success > 0 ? 'var(--text-success)' : undefined },
+    { label: `${termsOf(selectedAgent).successPlural} hoy`, value: today?.success, color: today?.success > 0 ? 'var(--text-success)' : undefined },
     { label: 'Escaladas hoy', value: today?.escalated },
   ]
 
