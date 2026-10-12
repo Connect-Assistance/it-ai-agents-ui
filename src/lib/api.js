@@ -1,15 +1,28 @@
 import { getSTC } from './stc.js'
+import { auth } from './firebase.js'
 // VITE_API_BASE_URL debe estar configurada en las variables de build (GitHub Actions).
 // Sin ella el panel no hace peticiones — la URL interna de Azure nunca va en el bundle.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
+// TRANSICIÓN: la key antigua se sigue enviando solo como respaldo mientras el backend
+// está en AUTH_MODE=transition. Fase 2: borrar esta línea y el secret VITE_PANEL_API_KEY.
 const PANEL_API_KEY = import.meta.env.VITE_PANEL_API_KEY || ''
+
+// Credenciales de cada petición: el ID token de Firebase del usuario (lo valida el backend).
+// getIdToken() lo renueva solo cuando está por vencer.
+export async function authHeaders() {
+  const token = await auth.currentUser?.getIdToken().catch(() => null)
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(PANEL_API_KEY ? { 'x-api-key': PANEL_API_KEY } : {}),
+  }
+}
 
 async function fetchAPI(path, options = {}) {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
-      ...(PANEL_API_KEY ? { 'x-api-key': PANEL_API_KEY } : {}),
+      ...(await authHeaders()),
       ...(options.headers || {}),
     },
   })
@@ -40,11 +53,11 @@ export function getConversationAudioUrl(conversationId) {
   return `${BASE_URL}/conversations/${conversationId}/audio`
 }
 
-// La etiqueta <audio> no puede enviar el header x-api-key: se descarga con fetch y se
+// La etiqueta <audio> no puede enviar headers de autenticación: se descarga con fetch y se
 // entrega como object URL. Quien lo use debe llamar URL.revokeObjectURL al terminar.
 export async function fetchConversationAudioBlobUrl(conversationId, signal) {
   const res = await fetch(getConversationAudioUrl(conversationId), {
-    headers: PANEL_API_KEY ? { 'x-api-key': PANEL_API_KEY } : {},
+    headers: await authHeaders(),
     signal,
   })
   if (!res.ok) throw new Error(`Audio ${res.status}`)
@@ -182,4 +195,8 @@ export function updateInsight(id, body) {
 }
 export function runInsightsNow(agentId, hours = 12) {
   return fetchAPI(`/agents/${agentId}/insights/run`, { method: 'POST', body: JSON.stringify({ hours }) })
+}
+
+export function getHeliosServiceStatus(serviceNumber) {
+  return fetchAPI(`/helios-service-status?service_number=${encodeURIComponent(serviceNumber)}`)
 }

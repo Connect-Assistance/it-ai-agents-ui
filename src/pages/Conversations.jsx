@@ -1,6 +1,6 @@
 import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { getConversations, fetchConversationAudioBlobUrl } from '../lib/api'
+import { getConversations, fetchConversationAudioBlobUrl, getHeliosServiceStatus } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
 import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
@@ -312,9 +312,7 @@ export default function Conversations() {
     if (!svcNum) { setHeliosStatus(null); return }
     setHeliosStatus(null)
     setHeliosLoading(true)
-    const BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
-    fetch(`${BASE_URL}/helios-service-status?service_number=${svcNum}`)
-      .then(r => r.json())
+    getHeliosServiceStatus(svcNum)
       .then(d => setHeliosStatus(d.helios_status || null))
       .catch(() => setHeliosStatus(null))
       .finally(() => setHeliosLoading(false))

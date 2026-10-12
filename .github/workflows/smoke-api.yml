@@ -12,10 +12,13 @@ jobs:
       - name: GET /metrics/inbound
         env:
           BASE: ${{ secrets.VITE_API_BASE_URL }}
+          SVC:  ${{ secrets.SERVICE_API_KEY }}
           KEY:  ${{ secrets.VITE_PANEL_API_KEY }}
         run: |
           D=$(date -u +%F)
-          code=$(curl -s -o body.json -w '%{http_code}' -H "x-api-key: $KEY" \
+          # Con AUTH_MODE=token solo sirve la key de servicio (x-service-key); la key antigua es respaldo de transición.
+          if [ -n "$SVC" ]; then AUTH="x-service-key: $SVC"; else AUTH="x-api-key: $KEY"; fi
+          code=$(curl -s -o body.json -w '%{http_code}' -H "$AUTH" \
             "$BASE/metrics/inbound?agent_id=${{ inputs.agent_id }}&from=$D&to=$D&tz=America%2FPuerto_Rico&sl_threshold=300")
           echo "HTTP $code"
           echo "--- campos CC:"; grep -o '"abandoned":[^}]*' body.json || echo "(sin campos CC)"
