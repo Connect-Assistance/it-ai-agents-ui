@@ -867,15 +867,15 @@ function FunnelOptionsMenu({ color, dateRange, saving, error, onChangeColor, onC
       <div className="metrics-options-section">
         <div className="metrics-options-section-title">Rango de fecha</div>
         <div className="metrics-options-toggle-row">
-          <button className={`filter-tab ${!ownMode ? 'filter-tab--active' : ''}`} onClick={() => { setOwnMode(false); onChangeDateRange(null); }}>
-            Usar el de la página
+          <button className={`filter-tab ${!ownMode ? 'filter-tab--active' : ''}`} onClick={() => { setOwnMode(false); onChangeDateRange(null); }} title="Usar el rango de fechas de la página">
+            De la página
           </button>
           <button className={`filter-tab ${ownMode ? 'filter-tab--active' : ''}`} onClick={() => setOwnMode(true)}>
             Rango propio
           </button>
         </div>
         {ownMode && (<div style={{ marginTop: 8 }}>
-            <div className="metrics-options-toggle-row" style={{ flexWrap: 'wrap', rowGap: 6 }}>
+            <div className="metrics-options-toggle-row metrics-options-preset-row">
               {PRESETS.map(p => (<button key={p.value} className={`filter-tab ${preset === p.value ? 'filter-tab--active' : ''}`} onClick={() => setPreset(p.value)}>{p.label}</button>))}
             </div>
             {preset === 'custom' && (<div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>

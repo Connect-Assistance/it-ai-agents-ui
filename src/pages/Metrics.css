@@ -73,10 +73,19 @@
 }
 .metrics-page .aws-regen-btn:hover { text-decoration: underline; }
 
+/* Botones de filtro: rectangulares de esquina suave (no pill) y compactos.
+   box-sizing + min-width:0 + ellipsis son lo que evita que se salgan de su
+   contenedor: dentro del menú de opciones van en un flex con `flex: 1`, y sin
+   min-width:0 un item de flex no puede encogerse por debajo del ancho de su
+   texto, así que etiquetas largas ("Usar el de la página", "Personalizado")
+   empujaban la fila más allá de los 260px del menú. */
 .metrics-page .filter-tab {
-  background: transparent; border: 1px solid var(--border2); border-radius: var(--radius-pill);
-  color: var(--text-muted); font-size: 13px; font-weight: 400;
-  padding: 0 16px; height: 36px; cursor: pointer; transition: all 120ms;
+  box-sizing: border-box;
+  background: transparent; border: 1px solid var(--border2); border-radius: 6px;
+  color: var(--text-muted); font-size: 12px; font-weight: 400;
+  padding: 0 10px; height: 30px; cursor: pointer; transition: all 120ms;
+  min-width: 0; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .metrics-page .filter-tab:hover { background: var(--surface3); color: var(--text); }
 .metrics-page .filter-tab--active { background: var(--primary-dim); border-color: transparent; color: var(--primary); }
@@ -439,7 +448,12 @@
 .metrics-color-swatch--active { border-color: var(--m-ink); box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 3px var(--m-ink); }
 .metrics-color-swatch--default { background: var(--m-bg); font-size: 13px; color: var(--m-faint); display: flex; align-items: center; justify-content: center; line-height: 1; }
 .metrics-options-toggle-row { display: flex; gap: 6px; }
-.metrics-options-toggle-row .filter-tab { flex: 1; text-align: center; font-size: 11.5px; padding: 6px 8px; }
+.metrics-options-toggle-row .filter-tab { flex: 1 1 0; min-width: 0; text-align: center; font-size: 11.5px; padding: 0 8px; height: 28px; }
+/* Los presets se dimensionan por su texto y bajan de línea si no caben: con
+   `flex: 1 1 0` los cuatro se reparten el ancho del menú a ~57px cada uno y
+   "Personalizado" quedaría cortado. */
+.metrics-options-preset-row { flex-wrap: wrap; row-gap: 6px; }
+.metrics-options-preset-row .filter-tab { flex: 0 1 auto; }
 
 /* ── Sugeridos / modal (sin cambios funcionales, solo tokens) ───────────── */
 .metrics-funnel-tile {
