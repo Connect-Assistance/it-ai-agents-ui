@@ -12,6 +12,7 @@ import {
   buildFixedFunnel, saveFunnel, deleteFunnel, computeFunnel, funnelDetail, updateFunnelPrefs,
 } from '../lib/api';
 import { todayIn, addDays } from '../lib/tz';
+import { getFunnelPrefs, setFunnelPrefs } from '../lib/funnelPrefs';
 import { PageLoader } from '../components/Spinner';
 import SectionLoader from '../components/SectionLoader';
 import { useSTC } from '../lib/stc.js';
@@ -706,14 +707,24 @@ function SavedFunnelFullCard({ funnel, from, to, onDelete }) {
     const [vizOverride, setVizOverride] = useState(null);
     const [menuOpen, setMenuOpen] = useState(false);
     const [savingSettings, setSavingSettings] = useState(false);
-    const dateRangeDef = funnel.dateRange || null;
+    // Preferencias de presentación (color y rango propio) guardadas en el
+    // navegador. El backend de este portal no tiene dónde persistirlas —
+    // `metrics_saved_funnels` no tiene columna `date_range` y el endpoint de
+    // preferencias se portó del panel, donde sí existe una tabla por usuario.
+    // Ver src/lib/funnelPrefs.js. El valor del backend, si algún día llega,
+    // toma precedencia sobre el local.
+    const [localPrefs, setLocalPrefs] = useState(() => getFunnelPrefs(funnel.id));
+    const [colorOverride, setColorOverride] = useState(undefined);
+    const dateRangeDef = funnel.dateRange ?? localPrefs.dateRange ?? null;
     const ownRange = computeOwnRange(dateRangeDef);
     const effectiveFrom = ownRange?.from || from;
     const effectiveTo = ownRange?.to || to;
-    const [colorOverride, setColorOverride] = useState(undefined);
-    // El color se aplica de inmediato a este gráfico; si el guardado falla se
-    // revierte, para no mostrar un estado que no quedó persistido.
-    const cardColor = colorOverride !== undefined ? colorOverride : (funnel.color || null);
+    // El color se aplica de inmediato a este gráfico y queda guardado: primero
+    // lo elegido en esta sesión, luego lo que traiga el backend, luego lo
+    // guardado en el navegador.
+    const cardColor = colorOverride !== undefined
+        ? colorOverride
+        : (funnel.color ?? localPrefs.color ?? null);
     // El tipo de gráfico decide la matemática (embudo=acumulativo vs
     // barras/pastel=independiente) — se manda explícito en cada cálculo para
     // que cambiar el toggle recalcule de inmediato con la matemática correcta,
@@ -749,23 +760,39 @@ function SavedFunnelFullCard({ funnel, from, to, onDelete }) {
             setDownloading(false);
         }
     }
+    // Guarda una preferencia de presentación de esta tarjeta.
+    //
+    // Orden deliberado: primero el navegador (que es lo que de verdad hace que
+    // el cambio sobreviva al recargar hoy), después el backend como intento
+    // best-effort. Si el backend falla NO se revierte lo que la usuaria acaba
+    // de elegir ni se le muestra un error, porque la preferencia sí quedó
+    // guardada; el fallo se deja en consola para diagnóstico. Solo se reporta
+    // error si el navegador tampoco pudo guardar, que es el único caso en que
+    // el cambio realmente se va a perder.
     async function saveSettings(payload) {
         setSavingSettings(true);
         setSettingsError(null);
+        const storedLocally = setFunnelPrefs(funnel.id, {
+            ...('color' in payload ? { color: payload.color } : {}),
+            ...('date_range' in payload ? { dateRange: payload.date_range } : {}),
+        });
+        if (storedLocally)
+            setLocalPrefs(getFunnelPrefs(funnel.id));
         try {
             // updateFunnelPrefs recibe UN solo objeto: el funnel_id va dentro.
-            // Antes se llamaba con dos argumentos y el payload (color, rango,
-            // visualización) se descartaba en silencio — por eso el color nunca
-            // se aplicaba.
+            // Antes se llamaba con dos argumentos y el payload se descartaba en
+            // silencio. Corregido eso, sigue fallando porque la ruta
+            // /metrics/funnel-prefs no existe en el API de este portal.
             await updateFunnelPrefs({ funnel_id: funnel.id, ...payload });
             queryClient.invalidateQueries({ queryKey: ['metrics-funnels'] });
             queryClient.invalidateQueries({ queryKey: ['metrics-funnel-compute', funnel.id] });
         }
         catch (err) {
-            const msg = err?.message || 'No se pudo guardar tu preferencia';
-            console.error('[metrics] updateFunnelSettings falló', err);
-            setSettingsError(msg);
-            throw err;
+            console.warn('[metrics] el API no guardó la preferencia; queda guardada en este navegador', err);
+            if (!storedLocally) {
+                setSettingsError(err?.message || 'No se pudo guardar tu preferencia');
+                throw err;
+            }
         }
         finally {
             setSavingSettings(false);
