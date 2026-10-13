@@ -286,8 +286,22 @@ function buildInsights(d, terms) {
   })
   if (worst && worst.lost >= 2) out.push({ icon: AlertTriangle, type: 'warn', text: `Mayor caída: entre <strong>${worst.from.toLowerCase()}</strong> y <strong>${worst.to.toLowerCase()}</strong> (${worst.lost} llamadas, ${fmtPct(worst.pct)}).` })
 
-  d.tool_reliability.filter(x => x.attempts >= 3 && x.failure_pct >= 10).forEach(x =>
-    out.push({ icon: AlertTriangle, type: 'warn', text: `<strong>${TOOL_LABELS[x.tool] || x.tool}</strong> falla ${fmtPct(x.failure_pct)} de las veces (${x.failures} de ${x.attempts}).` }))
+  // Fallo de herramienta: la tasa por EJECUCIÓN incluye los reintentos, así que
+  // sobreestima el impacto real (p. ej. 15 de 62 ejecuciones = 24%, pero solo 5
+  // de 51 llamadas se quedaron sin poder crear el caso = 10%). Lo que le importa
+  // a operaciones es la llamada, no el intento: si el backend manda el dato por
+  // conversación se usa ese, y si no, se dice explícitamente que son ejecuciones
+  // para que nadie lo lea como "1 de cada 4 llamadas falla".
+  d.tool_reliability.filter(x => x.attempts >= 3 && x.failure_pct >= 10).forEach(x => {
+    const label = TOOL_LABELS[x.tool] || x.tool
+    const porLlamada = Number.isFinite(x.conversations) && Number.isFinite(x.conversations_failed) && x.conversations > 0
+    out.push({
+      icon: AlertTriangle, type: 'warn',
+      text: porLlamada
+        ? `<strong>${label}</strong> no se completó en ${x.conversations_failed} de ${x.conversations} llamadas (${fmtPct(x.conversations_failed / x.conversations * 100)}).`
+        : `<strong>${label}</strong> falló en ${x.failures} de ${x.attempts} ejecuciones (${fmtPct(x.failure_pct)}, reintentos incluidos).`,
+    })
+  })
 
   if (t.repeat_callers > 0) out.push({ icon: Repeat2, type: 'info', text: `<strong>${t.repeat_callers}</strong> ${t.repeat_callers === 1 ? 'número llamó' : 'números llamaron'} más de una vez en el periodo.` })
 
@@ -316,8 +330,17 @@ function Tools({ items }) {
         return (
           <div key={t.tool} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.tool}>{TOOL_LABELS[t.tool] || t.tool}</span>
-            <span style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{t.attempts} {t.attempts === 1 ? 'uso' : 'usos'}</span>
-            <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 7px', borderRadius: 10, background: tone[0], color: tone[1], minWidth: 44, textAlign: 'center' }}>
+            <span style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}
+                  title={`${t.attempts} ejecuciones en el periodo, reintentos incluidos`}>
+              {t.attempts} {t.attempts === 1 ? 'uso' : 'usos'}
+            </span>
+            {/* Usos y fallos se cuentan por ejecución: una misma llamada puede
+                reintentar la herramienta varias veces. El tooltip lo aclara para
+                que el número no se lea como "llamadas afectadas". */}
+            <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 7px', borderRadius: 10, background: tone[0], color: tone[1], minWidth: 44, textAlign: 'center' }}
+                  title={t.failures === 0
+                    ? 'Ninguna ejecución falló en el periodo'
+                    : `${t.failures} de ${t.attempts} ejecuciones fallaron (${fmtPct(t.failure_pct)}). Cuenta ejecuciones, no llamadas: una llamada puede reintentar.`}>
               {t.failures === 0 ? 'sin fallos' : `${t.failures} ${t.failures === 1 ? 'fallo' : 'fallos'}`}
             </span>
           </div>
@@ -406,7 +429,12 @@ export default function AnaDashboard() {
   const sl = useSL()
   const { selectedAgent } = useAgent()
   const tz = selectedAgent.tz || 'America/Puerto_Rico'
-  const [mode, setMode] = useState('today')                    // today | 7 | 30 | custom
+  // Arranca en 7 días, igual que Métricas: antes el Dashboard abría en "Hoy" y
+  // Métricas en "Mensual", así que las dos secciones del mismo agente mostraban
+  // cifras distintas de entrada y nadie notaba por qué. Siete días además da
+  // volumen suficiente para que la comparación contra el periodo anterior
+  // signifique algo (contra "ayer" el delta es puro ruido).
+  const [mode, setMode] = useState('7')                        // today | 7 | 30 | custom
   const [custom, setCustom] = useState({ from: null, to: null })
 
   const todayStr = todayIn(tz)

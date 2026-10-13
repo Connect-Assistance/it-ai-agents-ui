@@ -353,7 +353,10 @@ function AnaMetrics() {
     const { selectedAgent } = useAgent();
     const selectedAgentId = selectedAgent?.id || null;
     const stc = useSTC();   // recarga automática al cambiar el umbral STC
-    const [preset, setPreset] = useState('month');
+    // Arranca en Semanal (7 días) para que coincida con el Dashboard. Antes
+    // Métricas abría en Mensual y el Dashboard en "Hoy", así que las dos
+    // secciones del mismo agente mostraban cifras distintas de entrada.
+    const [preset, setPreset] = useState('week');
     const [customFrom, setCustomFrom] = useState(addDays(todayIn(ANA_TZ), -30));
     const [customTo, setCustomTo] = useState(todayIn(ANA_TZ));
     const [queryText, setQueryText] = useState('');
