@@ -16,6 +16,7 @@ import STCSelector from '../components/STCSelector'
 import { PageLoader } from '../components/Spinner'
 import SectionLoader from '../components/SectionLoader'
 import { todayIn, addDays } from '../lib/tz'
+import { toolLabel } from '../lib/toolLabels'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dashboard de Ana — llamadas ENTRANTES de solicitudes de asistencia de
@@ -33,23 +34,8 @@ const groupsFor = (terms) => [
 ]
 const GROUPS = groupsFor(termsOf(null))   // colores por grupo (no dependen del agente)
 const DAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
-const TOOL_LABELS = {
-  member_lookup: 'Validar afiliado',
-  check_coverage: 'Verificar cobertura',
-  create_service_request: 'Crear solicitud (Helios)',
-  GMapsPRD_search_places: 'Ubicar dirección',
-  transfer_to_number: 'Transferir a humano',
-  // Karla (SODA · JumpStart)
-  buscar_cliente_por_tablilla: 'Buscar cliente por tablilla',
-  consultar_servicios_en_curso: 'Consultar servicios en curso',
-  consultar_cobertura: 'Consultar cobertura',
-  resolve_location: 'Resolver ubicación',
-  crear_caso: 'Crear caso',
-  enviar_estado: 'Enviar estado (WhatsApp)',
-  documentar_llamada: 'Documentar llamada',
-  transferir_llamada: 'Transferir a cabina',
-  'transfer-handler-router': 'Transferir a cabina',
-}
+// Las etiquetas viven en src/lib/toolLabels.js (compartidas con Métricas).
+
 const OUTCOME_COLORS = { green: C.success, amber: C.escalated, red: '#dc2626', muted: C.incomplete, blue: C.blue }
 
 const fmtInt = (n) => (n == null ? '—' : Number(n).toLocaleString('es'))
@@ -293,7 +279,7 @@ function buildInsights(d, terms) {
   // conversación se usa ese, y si no, se dice explícitamente que son ejecuciones
   // para que nadie lo lea como "1 de cada 4 llamadas falla".
   d.tool_reliability.filter(x => x.attempts >= 3 && x.failure_pct >= 10).forEach(x => {
-    const label = TOOL_LABELS[x.tool] || x.tool
+    const label = toolLabel(x.tool)
     const porLlamada = Number.isFinite(x.conversations) && Number.isFinite(x.conversations_failed) && x.conversations > 0
     out.push({
       icon: AlertTriangle, type: 'warn',
@@ -329,7 +315,7 @@ function Tools({ items }) {
         const tone = t.failure_pct >= 10 ? ['#fef2f2', '#dc2626'] : t.failure_pct > 0 ? ['#fffbeb', '#b45309'] : ['#f0fdf4', '#15803d']
         return (
           <div key={t.tool} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.tool}>{TOOL_LABELS[t.tool] || t.tool}</span>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.tool}>{toolLabel(t.tool)}</span>
             <span style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}
                   title={`${t.attempts} ejecuciones en el periodo, reintentos incluidos`}>
               {t.attempts} {t.attempts === 1 ? 'uso' : 'usos'}

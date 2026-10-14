@@ -13,6 +13,7 @@ import {
 } from '../lib/api';
 import { todayIn, addDays } from '../lib/tz';
 import { getFunnelPrefs, setFunnelPrefs } from '../lib/funnelPrefs';
+import { toolLabel } from '../lib/toolLabels';
 import { PageLoader } from '../components/Spinner';
 import SectionLoader from '../components/SectionLoader';
 import { useSTC } from '../lib/stc.js';
@@ -90,6 +91,13 @@ function cleanStageLabel(label) {
     t = t.replace(/^llega\s+a\s+/i, '');            // "Llega a member_lookup"
     t = t.replace(/\s*:\s*intentos?\s*$/i, '');     // "member_lookup: intentos"
     t = t.replace(/\s*:\s*i\.{2,}\s*$/i, '');       // restos de "…: i..."
+    t = t.trim();
+    // Lo que queda suele ser el nombre técnico de una herramienta
+    // (`member_lookup`, `start_procedure`, `documentar_llamada_prod`): se
+    // traduce con el mismo diccionario que usa el Dashboard. Antes aquí solo
+    // se acortaba el prefijo de Google Maps y el resto se mostraba crudo.
+    const legible = toolLabel(t);
+    if (legible !== t) return legible;
     t = t.replace(/^GoogleMapsMCP_/i, 'GMaps_');    // prefijo técnico largo
     t = t.replace(/^GMapsPRD_/i, 'GMaps_');
     return t.trim() || String(label || '');
