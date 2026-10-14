@@ -86,6 +86,19 @@ function shadesOf(hex, count) {
 // come el ancho del eje dejando cortada justo la parte que distingue a cada
 // barra. Se quitan los prefijos/sufijos repetidos y los prefijos técnicos
 // largos; el nombre completo sigue disponible en el tooltip.
+// Una vista solo sirve si de verdad trae datos. El generador deduce las
+// sugerencias del system prompt, así que puede proponer etapas sobre
+// herramientas o resultados que el agente tiene configurados pero nunca usa:
+// el bloque se guardaba igual y quedaba en cero para siempre. Mismo criterio
+// para lo sugerido y para lo construido a mano.
+function evaluarVista(stages) {
+    const etapas = stages || [];
+    const calculables = etapas.filter(s => s.type !== 'unavailable');
+    const noCalculable = etapas.length > 0 && calculables.length === 0;
+    const sinDatos = !noCalculable && calculables.length > 0
+        && calculables.every(s => !Number(s.count));
+    return { noCalculable, sinDatos, sirve: etapas.length > 0 && !noCalculable && !sinDatos };
+}
 function cleanStageLabel(label) {
     let t = String(label || '').trim();
     t = t.replace(/^llega\s+a\s+/i, '');            // "Llega a member_lookup"
@@ -451,7 +464,7 @@ function AnaMetrics() {
         }
     }
     async function handleSaveFunnel() {
-        if (!builtFunnel || !selectedAgentId)
+        if (!builtFunnel || !selectedAgentId || !evaluarVista(builtFunnel.stages).sirve)
             return;
         setSaving(true);
         try {
@@ -557,18 +570,31 @@ function AnaMetrics() {
             </div>
             {buildError && <div className="aws-gen-error" style={{ marginTop: 8 }}>{buildError}</div>}
 
-            {builtFunnel && (<div className="metrics-funnel-block" style={{ marginTop: 16 }}>
+            {builtFunnel && (() => {
+              const v = evaluarVista(builtFunnel.stages);
+              return (<div className="metrics-funnel-block" style={{ marginTop: 16 }}>
                 <div className="metrics-funnel-block-header">
                   <span className="metrics-funnel-block-name">{builtFunnel.name}</span>
-                  <button className="aws-regen-btn" disabled={saving} onClick={handleSaveFunnel} style={{ marginLeft: 'auto' }}>
+                  <button className="aws-regen-btn" disabled={saving || !v.sirve} onClick={handleSaveFunnel}
+                          style={{ marginLeft: 'auto' }}
+                          title={v.sirve ? 'Guardar esta vista' : 'No se puede guardar una vista sin datos'}>
                     {saving ? <><Loader2 size={12} className="spin"/> Guardando...</> : <><Save size={12}/> Guardar como bloque</>}
                   </button>
                 </div>
                 <div style={{ marginBottom: 10 }}>
-                  <ChartTypeToggle value={builtFunnel.visualization || 'funnel'} onChange={(v) => setBuiltFunnel({ ...builtFunnel, visualization: v })}/>
+                  <ChartTypeToggle value={builtFunnel.visualization || 'funnel'} onChange={(v2) => setBuiltFunnel({ ...builtFunnel, visualization: v2 })}/>
                 </div>
                 <InsightViz stages={builtFunnel.stages} visualization={builtFunnel.visualization}/>
-              </div>)}
+                {(v.noCalculable || v.sinDatos) && (<div className="metrics-funnel-unavailable-list" style={{ marginTop: 10 }}>
+                    <div className="metrics-funnel-unavailable-item">
+                      <AlertTriangle size={13}/>
+                      <span>{v.noCalculable
+                        ? <>Esta vista <strong>no se puede calcular</strong>: ninguna de sus etapas corresponde a algo que este agente registre.</>
+                        : <>Se calcula, pero <strong>no hay ni una conversación</strong> en este rango. Probá uno más amplio o reformulá la pregunta.</>}</span>
+                    </div>
+                  </div>)}
+              </div>);
+            })()}
           </div>
 
           <LiveIndicator updatedAt={metricsUpdatedAt}/>
@@ -590,8 +616,15 @@ function FunnelDetailModal({ suggestion, agentId, from, to, onClose, onSaved }) 
             : buildFunnel({ agent_id: agentId, query_text: suggestion.query_text, from, to }),
     });
     const effectiveViz = vizOverride ?? data?.visualization;
+    // Una sugerencia solo sirve si de verdad trae datos. El generador las deduce
+    // del system prompt, así que puede proponer etapas sobre herramientas o
+    // resultados que el agente tiene configurados pero nunca usa — el bloque se
+    // guardaba igual y quedaba en cero para siempre. Se distinguen dos casos:
+    // no se puede calcular (el backend marcó las etapas como 'unavailable') y
+    // se calcula pero no hay ni una conversación en el rango.
+    const { noCalculable, sinDatos, sirve } = evaluarVista(data?.stages);
     async function handleSave() {
-        if (!data)
+        if (!data || !sirve)
             return;
         setSaving(true);
         setSaveError('');
@@ -625,11 +658,27 @@ function FunnelDetailModal({ suggestion, agentId, from, to, onClose, onSaved }) 
                   <ChartTypeToggle value={effectiveViz || 'funnel'} onChange={setVizOverride}/>
                 </div>
                 <InsightViz stages={data?.stages || []} visualization={effectiveViz}/>
+                {noCalculable && (<div className="metrics-funnel-unavailable-list" style={{ marginTop: 10 }}>
+                    <div className="metrics-funnel-unavailable-item">
+                      <AlertTriangle size={13}/>
+                      <span>Esta vista <strong>no se puede calcular</strong>: ninguna de sus etapas
+                      corresponde a algo que este agente registre. No se puede guardar.</span>
+                    </div>
+                  </div>)}
+                {sinDatos && (<div className="metrics-funnel-unavailable-list" style={{ marginTop: 10 }}>
+                    <div className="metrics-funnel-unavailable-item">
+                      <AlertTriangle size={13}/>
+                      <span>Se calcula, pero <strong>no hay ni una conversación</strong> en este rango.
+                      Probá con un rango más amplio; si sigue vacía, el agente no usa lo que esta vista mide.</span>
+                    </div>
+                  </div>)}
               </>)}
         </div>
         <div className="metrics-funnel-modal-footer">
           {!saved ? (<>
-              <button className="aws-regen-btn" disabled={saving || isLoading || !data} onClick={handleSave}>
+              <button className="aws-regen-btn" disabled={saving || isLoading || !data || !sirve} onClick={handleSave}
+                      title={sirve ? 'Guardar esta vista en "Tus vistas guardadas"'
+                                   : 'No se puede guardar una vista sin datos'}>
                 {saving ? <><Loader2 size={12} className="spin"/> Guardando...</> : <><Save size={12}/> Guardar como bloque</>}
               </button>
               {saveError && <span style={{ fontSize: 12, color: 'var(--red)', marginLeft: 10 }}>{saveError}</span>}
