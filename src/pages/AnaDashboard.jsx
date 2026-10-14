@@ -91,9 +91,9 @@ function Delta({ cur, prev, kind = 'count', good = 'up', prevReceived }) {
   )
 }
 
-function KPI({ icon: Icon, label, value, sub, delta, accent }) {
+function KPI({ icon: Icon, label, value, sub, delta, accent, title }) {
   return (
-    <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '13px 14px', boxShadow: cardShadow, position: 'relative', overflow: 'hidden' }}>
+    <div title={title} style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '13px 14px', boxShadow: cardShadow, position: 'relative', overflow: 'hidden', cursor: title ? 'help' : undefined }}>
       {accent && <span style={{ position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderRadius: '0 3px 3px 0', background: accent }} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
         {Icon && <Icon size={12} style={{ color: 'var(--text-muted)' }} />}
@@ -400,11 +400,32 @@ function CCMetrics({ t, terms }) {
         <span style={{ flex: 1, height: '0.5px', background: 'var(--border)' }} />
       </div>
       <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
-        <KPI label={`SL ≤ ${fmtSL(threshold)}`} accent={slAccent} value={slPct == null ? '—' : `${slPct}%`} sub={`${terms.successPluralLower} en ese tiempo`} />
-        <KPI label="SL atención" accent={C.success} value="100%" sub="sin espera en cola (bot)" />
-        <KPI label="Abandono" accent={Number(t.abandoned) > 0 ? C.escalated : undefined} value={fmtInt(Number(t.abandoned) || 0)} sub={`${Number(t.abandoned_pct) || 0}% de las llamadas`} />
-        <KPI label="AHT" value={Number(t.aht_secs) > 0 ? fmtMMSS(t.aht_secs) : '—'} sub={`duración media con ${terms.successLower}`} />
-        <KPI label="MCW" value="0:00" sub="sin espera en cola (bot)" />
+        <KPI label={`SL ≤ ${fmtSL(threshold)}`} accent={slAccent} value={slPct == null ? '—' : `${slPct}%`}
+             sub={`de las llamadas, con ${terms.successLower} en ese tiempo`}
+             title={`Nivel de servicio: porcentaje del total de llamadas que terminó con ${terms.successLower} `
+                  + `en menos de ${fmtSL(threshold)}. El denominador son todas las llamadas, no solo las que `
+                  + `lograron ${terms.successLower}, así que una llamada escalada cuenta en contra. `
+                  + `El umbral se cambia en la barra superior.`} />
+        <KPI label="SL atención" accent={C.success} value="100%" sub="sin espera en cola (bot)"
+             title="Fijo en 100%: el bot contesta al instante, no hay cola de espera. No se calcula sobre datos." />
+        {/* NO es abandono. El backend lo calcula como "el bot no ejecutó end_call",
+            y el bot no lo ejecuta cuando transfiere: la llamada sigue con un humano.
+            Medido sobre Karla (6-12 oct): de 141 así contadas, 131 se habían
+            transferido a cabina y el abandono real eran 10. Mostrarlo como
+            "Abandono · 75% de las llamadas" dice que 3 de cada 4 personas cuelgan
+            sin ser atendidas, que es falso. Se renombra a lo que de verdad mide
+            hasta que el API lo calcule bien. */}
+        <KPI label="Sin cierre del bot" value={fmtInt(Number(t.abandoned) || 0)}
+             sub={`${Number(t.abandoned_pct) || 0}% — incluye las transferidas`}
+             title={'Llamadas donde el bot no ejecutó el cierre. La mayoría son transferencias a cabina: '
+                  + 'cuando transfiere, la llamada sigue con una persona y el bot ya no la cierra. '
+                  + 'NO es abandono — el abandono real es mucho menor.'} />
+        <KPI label="AHT" value={Number(t.aht_secs) > 0 ? fmtMMSS(t.aht_secs) : '—'} sub={`duración media con ${terms.successLower}`}
+             title={`Average Handle Time: duración media de las llamadas que terminaron con ${terms.successLower}. `
+                  + `Es mayor que la «duración promedio» de abajo porque esa incluye todas las llamadas, `
+                  + `cuelgues cortos incluidos.`} />
+        <KPI label="MCW" value="0:00" sub="sin espera en cola (bot)"
+             title="Mean Customer Wait: fijo en 0:00 porque el bot contesta al instante. No se calcula sobre datos." />
       </div>
     </>
   )
@@ -496,21 +517,35 @@ export default function AnaDashboard() {
           {/* Fila 1 — resultado del servicio */}
           <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
             <KPI icon={PhoneIncoming} label="Llamadas recibidas" value={fmtInt(t.received)} sub={`${t.unique_callers} ${t.unique_callers === 1 ? 'número único' : 'números únicos'}`}
+              title={'Llamadas que entraron en el periodo, descartando las más cortas que el STC. '
+                   + 'Las tres tarjetas siguientes reparten este total: cada llamada cae en una sola.'}
               delta={<Delta cur={t.received} prev={p.received} prevReceived={p.received} good="neutral" />} />
             <KPI icon={FileCheck2} label={terms.successPlural} accent={C.success} value={fmtInt(t.po_created)} sub={`${fmtPct(t.conversion_pct)} de las llamadas`}
+              title={`Llamadas que el agente resolvió solo, sin pasar a una persona. `
+                   + `El porcentaje es sobre el total de llamadas recibidas.`}
               delta={<Delta cur={t.conversion_pct} prev={p.conversion_pct} kind="pct" good="up" prevReceived={p.received} />} />
             <KPI icon={UserRoundCog} label="Escaladas a humano" accent={C.escalated} value={fmtInt(t.escalated)} sub={`${fmtPct(t.escalated_pct)} de las llamadas`}
+              title={'Llamadas que pasaron a una persona CON motivo identificado (E-01 a E-10). '
+                   + 'Está por debajo del total real de transferencias: las que se transfieren sin que el '
+                   + 'clasificador identifique el motivo caen hoy en «Incompletas». Corrección pendiente en el API.'}
               delta={<Delta cur={t.escalated_pct} prev={p.escalated_pct} kind="pct" good="down" prevReceived={p.received} />} />
             <KPI icon={PhoneOff} label="Incompletas" accent={C.incomplete} value={fmtInt(t.incomplete)} sub={`${fmtPct(t.incomplete_pct)} de las llamadas`}
+              title={'Llamadas sin resultado ni motivo de escalamiento. Hoy incluye también transferencias '
+                   + 'reales cuyo motivo no se pudo identificar, así que está inflada y «Escaladas» subestimada. '
+                   + 'Corrección pendiente en el API.'}
               delta={<Delta cur={t.incomplete_pct} prev={p.incomplete_pct} kind="pct" good="down" prevReceived={p.received} />} />
           </div>
 
           {/* Fila 2 — calidad de la conversación */}
           <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
-            <KPI label="Duración promedio" value={fmtDur(t.avg_duration_secs)} sub="por llamada" />
-            <KPI label="Sentimiento" value={t.avg_sentiment == null ? '—' : t.avg_sentiment.toLocaleString('es', { minimumFractionDigits: 2 })} sub="promedio, escala −1 a 1" />
-            <KPI label="Frustración" value={t.avg_frustration == null ? '—' : t.avg_frustration.toLocaleString('es', { minimumFractionDigits: 2 })} sub="promedio, escala 0 a 1" />
-            <KPI label="Volvieron a llamar" value={fmtInt(t.repeat_callers)} sub={t.unique_callers ? `de ${t.unique_callers} números` : 'sin llamadas'} />
+            <KPI label="Duración promedio" value={fmtDur(t.avg_duration_secs)} sub="por llamada"
+                 title="Media de TODAS las llamadas del periodo, cuelgues cortos incluidos. Por eso es menor que el AHT." />
+            <KPI label="Sentimiento" value={t.avg_sentiment == null ? '—' : t.avg_sentiment.toLocaleString('es', { minimumFractionDigits: 2 })} sub="promedio, escala −1 a 1"
+                 title="Evaluación del modelo sobre el tono del cliente: −1 muy negativo, 0 neutro, 1 muy positivo. Es una estimación, no una encuesta." />
+            <KPI label="Frustración" value={t.avg_frustration == null ? '—' : t.avg_frustration.toLocaleString('es', { minimumFractionDigits: 2 })} sub="promedio, escala 0 a 1"
+                 title="Evaluación del modelo sobre señales de molestia del cliente: 0 ninguna, 1 mucha. Es una estimación, no una encuesta." />
+            <KPI label="Volvieron a llamar" value={fmtInt(t.repeat_callers)} sub={t.unique_callers ? `de ${t.unique_callers} números` : 'sin llamadas'}
+                 title="Números que llamaron más de una vez dentro del periodo. Al cambiar el rango cambia el conteo: un rango corto esconde reincidencias." />
           </div>
           <CCMetrics t={t} terms={terms} />
 
