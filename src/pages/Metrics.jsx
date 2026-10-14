@@ -14,6 +14,7 @@ import {
 import { todayIn, addDays } from '../lib/tz';
 import { getFunnelPrefs, setFunnelPrefs } from '../lib/funnelPrefs';
 import { toolLabel } from '../lib/toolLabels';
+import { construirSugerencias } from '../lib/funnelSuggestions';
 import { PageLoader } from '../components/Spinner';
 import SectionLoader from '../components/SectionLoader';
 import { useSTC } from '../lib/stc.js';
@@ -412,7 +413,12 @@ function AnaMetrics() {
         staleTime: 10 * 60000, // el system prompt no cambia a cada rato — no hace falta repetir la llamada a Claude seguido
     });
     const savedFunnelsFromServer = savedFunnelsData?.items || [];
-    const suggestedFunnels = suggestedData?.suggestions || [];
+    // Las del API se deducen del system prompt y repetían lo que el equipo ya
+    // tenía guardado. Se quitan esas, las duplicadas entre sí, y se suma un set
+    // curado por agente sobre lo que de verdad ocurre en las llamadas.
+    const suggestedFunnels = useMemo(
+        () => construirSugerencias(suggestedData?.suggestions, savedFunnelsFromServer, selectedAgent?.name),
+        [suggestedData, savedFunnelsFromServer, selectedAgent?.name]);
     // Orden local para que arrastrar se sienta inmediato — se resincroniza cuando
     // cambia el agente o llega data nueva del servidor (ej. tras crear/eliminar un bloque).
     const [orderedIds, setOrderedIds] = useState([]);
