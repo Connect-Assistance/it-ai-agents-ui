@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchAPI } from '../lib/api'
+import { getCatalogLLMs, getCatalogVoices, generatePrompt, createAgent } from '../lib/api'
 import { Loader2, ChevronRight, ChevronLeft, Check, AlertCircle, Upload, X, FileText, Sparkles } from 'lucide-react'
 import * as pdfjsLib from 'pdfjs-dist'
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.mjs', import.meta.url).toString()
@@ -79,8 +79,8 @@ export default function CreateAgent() {
   // Cargar catálogos al montar
   useEffect(() => {
     Promise.all([
-      fetchAPI('/catalog/llms').catch(() => ({ items: [] })),
-      fetchAPI('/catalog/voices').catch(() => ({ items: [] })),
+      getCatalogLLMs().catch(() => ({ items: [] })),
+      getCatalogVoices().catch(() => ({ items: [] })),
     ]).then(([llmRes, voiceRes]) => {
       const llmList = llmRes?.items || []
       const voiceList = voiceRes?.items || []
@@ -135,17 +135,14 @@ export default function CreateAgent() {
     setGenerating(true)
     setGenError('')
     try {
-      const res = await fetchAPI('/prompt-templates/generate', {
-        method: 'POST',
-        body: JSON.stringify({
-          description: genInput,
-          agent_type: form.category,
-          country: form.country,
-          client: form.client,
-          language: form.language,
-          pdf_text: pdfText || undefined,
-          pdf_filename: pdfFiles.map(f => f.name).join(', ') || undefined,
-        }),
+      const res = await generatePrompt({
+        description: genInput,
+        agent_type: form.category,
+        country: form.country,
+        client: form.client,
+        language: form.language,
+        pdf_text: pdfText || undefined,
+        pdf_filename: pdfFiles.map(f => f.name).join(', ') || undefined,
       })
       upd({
         system_prompt: res.system_prompt || '',
@@ -196,7 +193,7 @@ export default function CreateAgent() {
           } : {}),
         },
       }
-      const agent = await fetchAPI('/agents', { method: 'POST', body: JSON.stringify(payload) })
+      const agent = await createAgent(payload)
       setCreated(agent)
     } catch (err) {
       setError(err?.message || 'No se pudo crear el agente. Verifica los datos e intenta de nuevo.')

@@ -200,3 +200,17 @@ export function runInsightsNow(agentId, hours = 12) {
 export function getHeliosServiceStatus(serviceNumber) {
   return fetchAPI(`/helios-service-status?service_number=${encodeURIComponent(serviceNumber)}`)
 }
+
+// ── Crear agente ─────────────────────────────────────────────────────────────
+export function getCatalogVoices() {
+  return fetchAPI('/catalog/voices')
+}
+export function getCatalogLLMs() {
+  return fetchAPI('/catalog/llms')
+}
+export function generatePrompt(body) {
+  return fetchAPI('/prompt-templates/generate', { method: 'POST', body: JSON.stringify(body) })
+}
+export function createAgent(body) {
+  return fetchAPI('/agents', { method: 'POST', body: JSON.stringify(body) })
+}
