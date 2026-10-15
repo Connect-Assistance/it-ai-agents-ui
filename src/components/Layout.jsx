@@ -11,7 +11,7 @@ import { auth } from '../lib/firebase'
 import {
   LayoutDashboard, MessageSquare, BarChart2,
   FileText, Bot, Phone, Settings, LogOut, Radio,
-  Moon, Sun, Globe, ChevronDown, Menu, X, Lightbulb
+  Moon, Sun, Globe, ChevronDown, Menu, X, Lightbulb, PlusCircle
 } from 'lucide-react'
 
 const NAV = [
@@ -25,6 +25,8 @@ const NAV = [
   // { to: '/agents',        icon: Bot,             label: { es: 'Agentes',         en: 'Agents'         } },
   // { to: '/outbound',      icon: Phone,           label: { es: 'Llamadas',        en: 'Calls'          } },
   // { to: '/settings',      icon: Settings,        label: { es: 'Configuración',   en: 'Settings'       } },
+  // Solo admin — gated por RBAC (create_agent:view)
+  { to: '/create-agent',  icon: PlusCircle,      label: { es: 'Crear agente',    en: 'Create agent'   }, adminOnly: true },
 ]
 
 export default function Layout({ children }) {
@@ -61,7 +63,11 @@ export default function Layout({ children }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [navOpen])
 
-  const nav = NAV.filter(n => canAccess(access, ROUTE_PAGE[n.to]) && (!n.requires || selectedAgent?.[n.requires]))
+  const nav = NAV.filter(n =>
+    canAccess(access, ROUTE_PAGE[n.to]) &&
+    (!n.requires || selectedAgent?.[n.requires]) &&
+    (!n.adminOnly || access?.role === 'admin')
+  )
 
   const isDark = theme === 'dark'
   const currentLabel = NAV.find(n => n.to === location.pathname)?.label[lang]

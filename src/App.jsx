@@ -13,6 +13,7 @@ import Outbound     from './pages/Outbound'
 import Settings     from './pages/Settings'
 import Insights     from './pages/Insights'
 import RTA          from './pages/RTA'
+import CreateAgent  from './pages/CreateAgent'
 import AccessDenied from './components/AccessDenied'
 import { useAgent } from './hooks/useAgent'
 import { RBAC_ENFORCE, ROUTE_PAGE, canAccess } from './lib/rbac'
@@ -50,6 +51,7 @@ function AppRoutes() {
       <Route path="/outbound"      element={<ProtectedRoute path="/outbound"><Outbound /></ProtectedRoute>} />
       <Route path="/rta"           element={<ProtectedRoute path="/rta"><RTA /></ProtectedRoute>} />
       <Route path="/settings"      element={<ProtectedRoute path="/settings"><Settings /></ProtectedRoute>} />
+      <Route path="/create-agent"  element={<ProtectedRoute path="/create-agent"><CreateAgent /></ProtectedRoute>} />
       <Route path="*"              element={<Navigate to="/" replace />} />
     </Routes>
   )

@@ -7,8 +7,16 @@ import { PageLoader } from '../components/Spinner'
 import SectionLoader from '../components/SectionLoader'
 import { useSTC } from '../lib/stc.js'
 import STCSelector from '../components/STCSelector'
+import { todayIn } from '../lib/tz.js'
 
-function today() { return new Date().toISOString().slice(0, 10) }
+// "Hoy" en hora de Puerto Rico, que es donde operan los tres agentes del panel.
+// Antes esto era `new Date().toISOString().slice(0,10)`, o sea el día en UTC: a
+// partir de las 6 p. m. de Costa Rica (8 p. m. en Puerto Rico) UTC ya estaba en
+// el día siguiente, el dashboard pedía métricas de un día que no existe y se
+// quedaba en cero. El dashboard entrante ya usaba todayIn(); este se quedó sin
+// migrar cuando se separaron los dos.
+const PANEL_TZ = 'America/Puerto_Rico'
+function today() { return todayIn(PANEL_TZ) }
 function fmtDur(s) {
   if (s == null) return '—'
   const m = Math.floor(s/60), ss = Math.round(s%60)
@@ -645,6 +653,10 @@ function LegacyDashboard() {
   const [agent,       setAgent]       = useState(null)
   const [usage,       setUsage]       = useState(null)
   const [loading,     setLoading]     = useState(true)
+  // Sin esto, un error del API dejaba todo en null y la pantalla mostraba
+  // "Sin llamadas hoy" — indistinguible de un día sin tráfico. El error solo
+  // aparecía en la consola del navegador.
+  const [loadError,   setLoadError]   = useState(null)
   const [lastRefresh, setLastRefresh] = useState(null)
   const [outcomeFilter, setOutcomeFilter] = useState(null)
   const [selectedDate, setSelectedDate] = useState(today())
@@ -657,8 +669,9 @@ function LegacyDashboard() {
       .then(res => {
         setSummary(res.summary); setExtended(res.extended_summary||null)
         setUniqueSummary(res.unique_summary||null); setUniqueTotal(res.unique_total||null)
-        setAgent(res.agent); setLastRefresh(new Date())
-      }).catch(console.error).finally(() => setLoading(false))
+        setAgent(res.agent); setLastRefresh(new Date()); setLoadError(null)
+      }).catch(err => { console.error(err); setLoadError(err) })
+      .finally(() => setLoading(false))
     const d7 = new Date(); d7.setDate(d7.getDate()-6)
     getMetrics({ agent_id:AGENT_ID, period:'daily', from:d7.toISOString().slice(0,10), to:today() })
       .then(res => setWeekMetrics(res.metrics||[])).catch(console.error)
@@ -685,7 +698,9 @@ function LegacyDashboard() {
     if (ex.avg_turns_to_resolution > 8) insights.push({ icon:'alert-triangle', type:'warn', text:`<strong>${ex.avg_turns_to_resolution} turnos promedio</strong> — alto. Objetivo ≤ 8.` })
     if (s.avg_duration_secs != null) insights.push({ icon:'clock', type:'info', text:`<strong>Duración ${fmtDur(s.avg_duration_secs)}</strong> — ${s.avg_duration_secs<120?'flujo eficiente.':'puede indicar confusión.'}` })
   } else {
-    insights.push({ icon:'info-circle', type:'info', text:'Sin llamadas hoy. Inicia una desde <strong>Llamadas</strong>.' })
+    insights.push(loadError
+      ? { icon:'alert-triangle', type:'warn', text:'<strong>No se pudo cargar las métricas.</strong> Los ceros de arriba no significan que no hubo llamadas.' }
+      : { icon:'info-circle', type:'info', text:'Sin llamadas hoy. Inicia una desde <strong>Llamadas</strong>.' })
   }
 
   const days = []
@@ -889,6 +904,26 @@ function LegacyDashboard() {
           )}
         </div>
       </div>
+
+      {loadError && (
+        <div style={{ background:'var(--surface-2)', border:'0.5px solid var(--text-danger, #dc2626)', borderRadius:8,
+                      padding:'10px 12px', marginBottom:12, display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ flex:1 }}>
+            <p style={{ fontSize:12, color:'var(--text-danger, #dc2626)', fontWeight:500 }}>
+              No se pudo cargar las métricas{loadError.status ? ` (HTTP ${loadError.status})` : ''}.
+            </p>
+            <p style={{ fontSize:10, color:'var(--text-muted)', marginTop:2 }}>
+              Las tarjetas de abajo pueden estar en cero por esto, no porque no haya llamadas.
+              {loadError.message ? ` Detalle: ${loadError.message}` : ''}
+            </p>
+          </div>
+          <button onClick={() => fetchData(selectedDate, dateEnd)}
+            style={{ fontSize:11, padding:'5px 12px', borderRadius:6, border:'0.5px solid var(--border)',
+                     background:'var(--surface-1)', cursor:'pointer', color:'var(--text-primary)', whiteSpace:'nowrap' }}>
+            Reintentar
+          </button>
+        </div>
+      )}
 
       {/* Fila 1 — 4 stat cards operacionales */}
       <div className="dash-row-4" style={gridStyle4}>
