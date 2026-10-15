@@ -15,15 +15,16 @@ export const RBAC_ENFORCE = import.meta.env.VITE_RBAC_ENFORCE === 'true'
 
 // Ruta del panel → página en role_permissions
 export const ROUTE_PAGE = {
-  '/':              'dashboard',
-  '/rta':           'rta',
-  '/conversations': 'conversations',
-  '/metrics':       'metrics',
-  '/insights':      'insights',
-  '/transcripts':   'transcripts',
-  '/agents':        'agents',
-  '/outbound':      'outbound',
-  '/settings':      'config',
+  '/':               'dashboard',
+  '/rta':            'rta',
+  '/conversations':  'conversations',
+  '/metrics':        'metrics',
+  '/insights':       'insights',
+  '/transcripts':    'transcripts',
+  '/agents':         'agents',
+  '/outbound':       'outbound',
+  '/settings':       'config',
+  '/create-agent':   'create_agent',
 }
 
 async function rest(path) {
