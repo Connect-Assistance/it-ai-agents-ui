@@ -1,6 +1,6 @@
 import { useAgent } from '../hooks/useAgent'
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { getConversations, fetchConversationAudioBlobUrl, getHeliosServiceStatus } from '../lib/api'
+import { getConversations, fetchConversationAudioBlobUrl, getHeliosServiceStatus, setTestCall } from '../lib/api'
 import OutcomeBadge from '../components/OutcomeBadge'
 import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
@@ -8,7 +8,7 @@ import { useSTC } from '../lib/stc.js'
 import Spinner from '../components/Spinner'
 import { beginActivity, endActivity } from '../lib/activity'
 import { todayIn, addDays } from '../lib/tz'
-import { X, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal, PhoneOff, PhoneForwarded, PhoneMissed, Clock, AlertTriangle, Voicemail, HelpCircle } from 'lucide-react'
+import { X, FlaskConical, Download, ChevronUp, ChevronDown, ChevronsUpDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal, PhoneOff, PhoneForwarded, PhoneMissed, Clock, AlertTriangle, Voicemail, HelpCircle } from 'lucide-react'
 
 const PAGE_SIZE = 25
 
@@ -80,6 +80,14 @@ const ANA_GROUPS = [
   { label: 'Escaladas',                   color: '#d97706' },
   { label: 'Incompletas / sin clasificar', color: '#9ca3af' },
 ]
+function TestBadge() {
+  return (
+    <span title="Llamada de prueba: no cuenta en ninguna métrica" style={{ display:'inline-flex', alignItems:'center', gap:3, marginLeft:6, padding:'1px 6px', borderRadius:999, border:'0.5px dashed var(--border)', fontSize:10, color:'var(--text-muted)', whiteSpace:'nowrap', verticalAlign:'middle' }}>
+      <FlaskConical size={10} /> Prueba
+    </span>
+  )
+}
+
 function AnaBadge({ row, short }) {
   const o = anaOutcome(row)
   return (
@@ -177,7 +185,7 @@ function exportCSV(rows, isInbound, tz) {
   const headers = ['Inicio','Fin','Cliente','Teléfono','N° Servicio','Tipo Servicio',
     'Técnico','Visita','Hora Visita','Dirección','Título EL',
     'Outcome','Fin de llamada','Duración','Mensajes','Razón Cancelación','Llamada Exitosa','Conversation ID',
-    'Resumen','HeliosPO']
+    'Resumen','HeliosPO','Llamada de prueba']
   const data = [...rows]
     .sort((a,b) => new Date(getStarted(b)||0) - new Date(getStarted(a)||0))
     .map(r => [
@@ -195,6 +203,7 @@ function exportCSV(rows, isInbound, tz) {
       r.conversation_id||'',
       r.transcript_summary||'',
       serviceNumber(r) ? HELIOS_URL+serviceNumber(r) : '',
+      r.is_test ? 'Sí' : '',
     ])
   const esc = v => `"${String(v).replace(/"/g,'""')}"`
   const csv = [headers,...data].map(r=>r.map(esc).join(',')).join('\n')
@@ -370,6 +379,34 @@ export default function Conversations() {
              svcNum.includes(q) || title.includes(q) || convId.includes(q)
     })
   }, [allRows, search, isInbound, anaType])
+
+  // ── Llamadas de prueba ── se ven en la lista pero no cuentan en métricas
+  const realRows  = useMemo(() => allRows.filter(r => !r.is_test), [allRows])
+  const testCount = allRows.length - realRows.length
+  const [testSaving, setTestSaving] = useState({})
+  const [testError,  setTestError]  = useState(null)
+
+  async function toggleTest(row, isTest) {
+    if (!row?.id || testSaving[row.id]) return
+    const patch = (r) => r.id === row.id ? { ...r, is_test: isTest } : r
+    setTestError(null)
+    setTestSaving(m => ({ ...m, [row.id]: true }))
+    setAllRows(rows => rows.map(patch))                       // optimista
+    setSelected(sel => sel?.id === row.id ? patch(sel) : sel)
+    try {
+      const saved = await setTestCall(row.id, isTest)
+      const merge = (r) => r.id === row.id ? { ...r, ...saved } : r
+      setAllRows(rows => rows.map(merge))
+      setSelected(sel => sel?.id === row.id ? merge(sel) : sel)
+    } catch (e) {
+      const undo = (r) => r.id === row.id ? { ...r, is_test: !isTest } : r
+      setAllRows(rows => rows.map(undo))
+      setSelected(sel => sel?.id === row.id ? undo(sel) : sel)
+      setTestError(e?.message || 'No se pudo marcar la llamada de prueba')
+    } finally {
+      setTestSaving(m => { const n = { ...m }; delete n[row.id]; return n })
+    }
+  }
 
   const anaTypeOptions = useMemo(() => {
     if (!isInbound) return []
@@ -576,12 +613,18 @@ export default function Conversations() {
         {/* ── Tabla ────────────────────────────────────────────────────────── */}
         <div className="flex-1 overflow-auto" style={{ overflowX: 'auto' }}>
 
+          {testError && (
+            <div role="alert" style={{ margin:'8px 20px', padding:'8px 12px', borderRadius:8, fontSize:12, background:'var(--surface-danger, #fef2f2)', color:'var(--text-danger, #b91c1c)', display:'flex', justifyContent:'space-between', gap:12 }}>
+              <span>No se pudo marcar la llamada de prueba: {testError}</span>
+              <button onClick={() => setTestError(null)} aria-label="Cerrar" style={{ background:'none', border:'none', cursor:'pointer', color:'inherit' }}><X size={13} /></button>
+            </div>
+          )}
           {/* Distribución de outcomes — sticky dentro del scroll container */}
           {!loading && allRows.length > 0 && isInbound && (
             <div style={{ position: isMobile ? 'static' : 'sticky', top:0, zIndex:15, background:'var(--surface-2)', borderBottom: B, padding: isMobile ? '6px 12px' : '8px 20px', display:'flex', gap:6, overflowX:'auto', WebkitOverflowScrolling:'touch' }}>
               {ANA_GROUPS.map(g => {
-                const n = allRows.filter(r => anaGroup(anaOutcome(r)) === g.label).length
-                const pct = Math.round((n / allRows.length) * 100)
+                const n = realRows.filter(r => anaGroup(anaOutcome(r)) === g.label).length
+                const pct = realRows.length ? Math.round((n / realRows.length) * 100) : 0
                 return (
                   <span key={g.label} style={{ flexShrink:0, display:'inline-flex', alignItems:'center', gap:6, padding:'4px 10px', border: B, borderRadius:999, background:'var(--surface-1)', fontSize:12, color:'var(--text-secondary)', whiteSpace:'nowrap' }}>
                     <span style={{ width:7, height:7, borderRadius:'50%', background:g.color }} />
@@ -590,6 +633,12 @@ export default function Conversations() {
                   </span>
                 )
               })}
+              {testCount > 0 && (
+                <span title="Llamadas marcadas como prueba: no cuentan en ninguna métrica" style={{ flexShrink:0, display:'inline-flex', alignItems:'center', gap:6, padding:'4px 10px', border:'0.5px dashed var(--border)', borderRadius:999, fontSize:12, color:'var(--text-muted)', whiteSpace:'nowrap' }}>
+                  <FlaskConical size={12} /> Pruebas <strong style={{ color:'var(--text-secondary)' }}>{testCount}</strong>
+                  <span>(fuera de métricas)</span>
+                </span>
+              )}
             </div>
           )}
           {!loading && allRows.length > 0 && !isInbound && (
@@ -643,21 +692,22 @@ export default function Conversations() {
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap" title="Cómo terminó la llamada">Cierre</th>
                 <SortTh label="Duración"  field="duration_secs" sort={sort} onSort={handleSort} />
                 <th className="text-left px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap">Msgs</th>
+                {isInbound && <th className="text-center px-3 py-2.5 text-xs font-medium text-gray-400 whitespace-nowrap" title="Marca la llamada como prueba: deja de contar en todas las métricas">Prueba</th>}
               </tr>
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={9} style={{ textAlign:'center', padding:'3.5rem 1rem', color:'var(--text-muted)', fontSize:12 }}>
+                <tr><td colSpan={isInbound ? 10 : 9} style={{ textAlign:'center', padding:'3.5rem 1rem', color:'var(--text-muted)', fontSize:12 }}>
                   <span style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', gap:12 }}><Spinner size={34} label="Cargando" />{allRows.length > 0 ? 'Actualizando…' : 'Cargando conversaciones…'}</span>
                 </td></tr>
               )}
               {!loading && pageRows.length === 0 && (
-                <tr><td colSpan={9} style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)', fontSize:13 }}>Sin resultados para los filtros seleccionados</td></tr>
+                <tr><td colSpan={isInbound ? 10 : 9} style={{ textAlign:'center', padding:'3rem', color:'var(--text-muted)', fontSize:13 }}>Sin resultados para los filtros seleccionados</td></tr>
               )}
               {pageRows.map((row,i) => (
                 <tr key={row.id||i}
                   onClick={() => setSelected(selected?.id===row.id?null:row)}
-                  style={{ borderBottom: B, cursor:'pointer', background: selected?.id===row.id?'var(--surface-1)':'transparent' }}
+                  style={{ borderBottom: B, cursor:'pointer', background: selected?.id===row.id?'var(--surface-1)':'transparent', opacity: row.is_test ? 0.55 : 1 }}
                   onMouseEnter={e => { if(selected?.id!==row.id) e.currentTarget.style.background='var(--surface-1)' }}
                   onMouseLeave={e => { if(selected?.id!==row.id) e.currentTarget.style.background='transparent' }}>
                   <td style={{ padding:'8px 12px 8px 20px', color:'var(--text-muted)', whiteSpace:'nowrap' }}>{fmtDT(getStarted(row), tz)}</td>
@@ -674,10 +724,18 @@ export default function Conversations() {
                             style={{ color:'var(--text-accent)', fontWeight:500, textDecoration:'none', fontVariantNumeric:'tabular-nums' }}>{serviceNumber(row)}</a>
                         : '—')
                     : (dv(row,'serviceType') ? `${dv(row,'serviceNumber')} · ${dv(row,'serviceType')}` : '—')}</td>
-                  <td style={{ padding:'8px 12px' }}>{isInbound ? <AnaBadge row={row} short /> : <OutcomeBadge outcome={row.outcome} />}</td>
+                  <td style={{ padding:'8px 12px' }}>{isInbound ? <AnaBadge row={row} short /> : <OutcomeBadge outcome={row.outcome} />}{row.is_test && <TestBadge />}</td>
                   <td style={{ padding:'8px 12px' }}><TerminationBadge reason={row.termination_reason} /></td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{fmtDuration(row.duration_secs)}</td>
                   <td style={{ padding:'8px 12px', color:'var(--text-secondary)' }}>{row.message_count??'—'}</td>
+                  {isInbound && (
+                    <td style={{ padding:'8px 12px', textAlign:'center' }} onClick={e => e.stopPropagation()}>
+                      <input type="checkbox" checked={!!row.is_test} disabled={!!testSaving[row.id]}
+                        onChange={e => toggleTest(row, e.target.checked)}
+                        aria-label="Llamada de prueba" title={row.is_test ? `Prueba${row.test_marked_by ? ' · marcada por ' + row.test_marked_by : ''}` : 'Marcar como llamada de prueba'}
+                        style={{ cursor: testSaving[row.id] ? 'wait' : 'pointer', width:14, height:14, accentColor:'var(--text-accent)' }} />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -758,6 +816,16 @@ export default function Conversations() {
             {[
               ['Conversation ID', <span style={{ fontFamily:'var(--font-mono)', fontSize:10, wordBreak:'break-all', color:'var(--text-secondary)' }}>{selected.conversation_id}</span>],
               ['Outcome',         isInbound ? <AnaBadge row={selected} /> : <OutcomeBadge outcome={selected.outcome} />],
+              ...(isInbound ? [['Llamada de prueba', (
+                <label style={{ display:'inline-flex', alignItems:'center', gap:8, cursor: testSaving[selected.id] ? 'wait' : 'pointer' }}>
+                  <input type="checkbox" checked={!!selected.is_test} disabled={!!testSaving[selected.id]}
+                    onChange={e => toggleTest(selected, e.target.checked)} style={{ width:14, height:14, accentColor:'var(--text-accent)' }} />
+                  <span style={{ fontSize:12, color: selected.is_test ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                    {selected.is_test ? 'Sí — no cuenta en las métricas' : 'No'}
+                  </span>
+                </label>
+              )]] : []),
+              ...(isInbound && selected.is_test && selected.test_marked_by ? [['Marcada por', <span style={{ fontSize:11, color:'var(--text-secondary)' }}>{selected.test_marked_by}{selected.test_marked_at ? ` · ${fmtDT(selected.test_marked_at, tz)}` : ''}</span>]] : []),
               ['Inicio',          fmtDT(getStarted(selected), tz)],
               ['Fin',             fmtDT(getEnded(selected), tz)],
               ['Duración',        fmtDuration(selected.duration_secs)],

@@ -45,6 +45,11 @@ export function getConversations(params = {}) {
   return fetchAPI(`/conversations${qs ? '?' + qs : ''}`)
 }
 
+// Marca/desmarca una conversación como llamada de prueba (se excluye de todas las métricas).
+export function setTestCall(id, isTest) {
+  return fetchAPI(`/conversations/${id}/test`, { method: 'PATCH', body: JSON.stringify({ is_test: isTest }) })
+}
+
 export function getConversationDetail(conversationId) {
   return fetchAPI(`/conversations/${conversationId}`)
 }
