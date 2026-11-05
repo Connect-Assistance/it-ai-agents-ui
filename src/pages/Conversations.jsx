@@ -123,15 +123,23 @@ function fmtDuration(secs) {
   return `${Math.floor(secs/60)}:${String(secs%60).padStart(2,'0')}`
 }
 function dv(row, key) { return row?.dynamic_variables?.[key] || null }
-// N° de servicio de Helios. Antonio lo trae como serviceNumber; Ana/Karla lo guardan en la variable service_number
-// (asignación del tool create_service_request ← eventId). Las llamadas anteriores a esa variable lo tienen dentro
-// del historial de la conversación, en el resultado de create_service_request: se recupera de ahí.
+// N° de servicio de Helios. Antonio lo trae en la variable serviceNumber; Ana y Karla todavía no tienen
+// esa asignación en sus tools, así que el número se recupera del historial de la conversación, del resultado
+// de la herramienta que creó el servicio. Cada agente usa una herramienta distinta y un campo distinto:
+//   Ana   → create_service_request, campo "eventId"
+//   Karla → crear_caso,             campo "service_number" (dentro de "data")
+// Es el mismo correlativo de Helios en los dos casos, por eso el enlace a Helios sirve igual para ambos.
 function serviceNumber(row) {
   const direct = dv(row, 'serviceNumber') || dv(row, 'service_number')
   if (direct) return String(direct)
   const hist = dv(row, 'system__conversation_history')
-  if (typeof hist === 'string' && hist.includes('create_service_request')) {
+  if (typeof hist !== 'string') return null
+  if (hist.includes('create_service_request')) {
     const m = /create_service_request[\s\S]{0,6000}?eventId\\*"\s*:\s*(\d+)/.exec(hist)
+    if (m) return m[1]
+  }
+  if (hist.includes('crear_caso')) {
+    const m = /crear_caso[\s\S]{0,6000}?service_number\\*"\s*:\s*(\d+)/.exec(hist)
     if (m) return m[1]
   }
   return null
