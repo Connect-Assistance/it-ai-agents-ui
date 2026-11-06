@@ -25,6 +25,7 @@ export const ROUTE_PAGE = {
   '/outbound':       'outbound',
   '/settings':       'config',
   '/create-agent':   'create_agent',
+  '/audit':          'audit',
 }
 
 async function rest(path) {
