@@ -237,3 +237,9 @@ export function deleteAudit(id) {
 export function queryAuditsAI(agentId, prompt, params = {}) {
   return fetchAPI('/audits/query', { method: 'POST', body: JSON.stringify({ agent_id: agentId, prompt, ...params }) })
 }
+// Dispara la evaluación automática (LLM) de una conversación individual.
+// El backend obtiene el transcript de ElevenLabs, llama al LLM con la rúbrica
+// y persiste los scores en la tabla `audits` de Supabase.
+export function triggerAuditEvaluation(conversationId, agentId) {
+  return fetchAPI('/audits/evaluate', { method: 'POST', body: JSON.stringify({ conversation_id: conversationId, agent_id: agentId }) })
+}
