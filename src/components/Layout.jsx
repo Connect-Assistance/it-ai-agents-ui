@@ -11,7 +11,7 @@ import { auth } from '../lib/firebase'
 import {
   LayoutDashboard, MessageSquare, BarChart2,
   FileText, Bot, Phone, Settings, LogOut, Radio,
-  Moon, Sun, Globe, ChevronDown, Menu, X, Lightbulb, PlusCircle
+  Moon, Sun, Globe, ChevronDown, Menu, X, Lightbulb, PlusCircle, ClipboardCheck
 } from 'lucide-react'
 
 const NAV = [
@@ -20,6 +20,7 @@ const NAV = [
   { to: '/conversations', icon: MessageSquare,   label: { es: 'Conversaciones',  en: 'Conversations'  } },
   { to: '/metrics',       icon: BarChart2,       label: { es: 'Métricas',        en: 'Metrics'        } },
   { to: '/insights',      icon: Lightbulb,       label: { es: 'Insights',        en: 'Insights'       }, requires: 'insights' },
+  { to: '/audit',         icon: ClipboardCheck,  label: { es: 'Auditoría',       en: 'Audit'          }, adminOnly: true },
   // Ocultas temporalmente — descomentar cuando estén listas
   // { to: '/transcripts',   icon: FileText,        label: { es: 'Transcripciones', en: 'Transcripts'    } },
   // { to: '/agents',        icon: Bot,             label: { es: 'Agentes',         en: 'Agents'         } },
