@@ -219,3 +219,21 @@ export function generatePrompt(body) {
 export function createAgent(body) {
   return fetchAPI('/agents', { method: 'POST', body: JSON.stringify(body) })
 }
+
+// ── Auditoría de Agentes ─────────────────────────────────────────────────────
+export function getAudits(agentId, params = {}) {
+  const qs = new URLSearchParams(Object.fromEntries(Object.entries({ agent_id: agentId, ...params }).filter(([, v]) => v != null && v !== ''))).toString()
+  return fetchAPI(`/audits${qs ? '?' + qs : ''}`)
+}
+export function createAudit(body) {
+  return fetchAPI('/audits', { method: 'POST', body: JSON.stringify(body) })
+}
+export function updateAudit(id, body) {
+  return fetchAPI(`/audits/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+}
+export function deleteAudit(id) {
+  return fetchAPI(`/audits/${id}`, { method: 'DELETE' })
+}
+export function queryAuditsAI(agentId, prompt, params = {}) {
+  return fetchAPI('/audits/query', { method: 'POST', body: JSON.stringify({ agent_id: agentId, prompt, ...params }) })
+}
