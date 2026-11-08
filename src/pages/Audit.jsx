@@ -86,8 +86,42 @@ function MiniBarChart({ data, valueKey, colorFn, height = 60 }) {
   )
 }
 
+// ── Tooltip ───────────────────────────────────────────────────────────────────
+function Tooltip({ text, children }) {
+  const [show, setShow] = useState(false)
+  return (
+    <div
+      style={{ position: 'relative', display: 'inline-flex' }}
+      onMouseEnter={() => setShow(true)}
+      onMouseLeave={() => setShow(false)}
+    >
+      {children}
+      {show && (
+        <div style={{
+          position: 'absolute', bottom: 'calc(100% + 6px)', left: '50%',
+          transform: 'translateX(-50%)',
+          background: 'rgba(17,24,39,0.92)', color: '#f9fafb',
+          fontSize: 11, lineHeight: 1.5, borderRadius: 7,
+          padding: '6px 10px', whiteSpace: 'pre-wrap',
+          maxWidth: 220, textAlign: 'center',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
+          zIndex: 100, pointerEvents: 'none',
+        }}>
+          {text}
+          <div style={{
+            position: 'absolute', top: '100%', left: '50%',
+            transform: 'translateX(-50%)',
+            border: '5px solid transparent',
+            borderTopColor: 'rgba(17,24,39,0.92)',
+          }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Stat card ─────────────────────────────────────────────────────────────────
-function StatCard({ label, value, sub, valueColor, chart, chartData, chartKey }) {
+function StatCard({ label, value, sub, valueColor, chart, chartData, chartKey, tooltip }) {
   return (
     <div style={{
       background: 'var(--surface-2)',
@@ -96,9 +130,22 @@ function StatCard({ label, value, sub, valueColor, chart, chartData, chartKey })
       boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
       display: 'flex', flexDirection: 'column', gap: 2,
     }}>
-      <p style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 4 }}>
-        {label}
-      </p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
+        <p style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: 0 }}>
+          {label}
+        </p>
+        {tooltip && (
+          <Tooltip text={tooltip}>
+            <span style={{
+              width: 14, height: 14, borderRadius: '50%',
+              background: 'var(--border)', color: 'var(--text-muted)',
+              fontSize: 9, fontWeight: 700, display: 'inline-flex',
+              alignItems: 'center', justifyContent: 'center',
+              cursor: 'default', flexShrink: 0,
+            }}>?</span>
+          </Tooltip>
+        )}
+      </div>
       <p style={{ fontSize: 26, fontWeight: 500, lineHeight: 1, color: valueColor || 'var(--text-primary)' }}>
         {value ?? '—'}
       </p>
@@ -481,40 +528,55 @@ export default function Audit() {
                   chart
                   chartData={dailySeries}
                   chartKey="avg"
+                  tooltip={"Score global ponderado (0–5) calculado por el evaluador LLM sobre las 5 categorías de la Rúbrica QA v1.0.\n≥4.5 excelente · ≥3.8 bueno · ≥3.0 aceptable · <3.0 crítico"}
                 />
                 <StatCard
                   label="Aprobadas"
                   value={`${stats.aprobadas} / ${stats.total}`}
                   valueColor="#16a34a"
                   sub={`${stats.pctAprobada}% tasa de aprobación`}
+                  tooltip={"Conversaciones con diagnóstico 'Aprobada' en el período seleccionado.\nUna conversación es aprobada cuando supera el umbral de calidad en todas las categorías."}
                 />
                 <StatCard
                   label="Requiere revisión"
                   value={stats.revision}
                   valueColor={stats.revision > 0 ? '#d97706' : 'var(--text-primary)'}
                   sub={stats.criticas > 0 ? `+ ${stats.criticas} críticas` : 'Sin críticas'}
+                  tooltip={"Conversaciones que necesitan atención humana ('Requiere Revisión') o escalamiento urgente ('Crítica').\nAmbas categorías indican áreas de mejora en el agente."}
                 />
                 <StatCard
                   label="Duración promedio"
                   value={stats.avgDurLabel}
                   sub="por conversación"
+                  tooltip={"Tiempo promedio de cada conversación de voz, desde el primer turno hasta el cierre.\nConversaciones más largas pueden indicar fricción en el flujo del agente."}
                 />
               </div>
 
               {/* Scores por categoría */}
               <div style={style.scoreGrid}>
                 {[
-                  ['ASR (20%)', stats.avgAsr],
-                  ['NLU (20%)', stats.avgNlu],
-                  ['UX (25%)', stats.avgUx],
-                  ['TTS (10%)', stats.avgTts],
-                  ['Resolución (25%)', stats.avgRes],
-                ].map(([label, val]) => (
+                  ['ASR (20%)', stats.avgAsr, 'Reconocimiento automático de voz.\nEvalúa ruido, corte de frases (endpoint), solapamiento (barge-in) y tasa de error de palabra (WER).\nPeso: 20% del score global.'],
+                  ['NLU (20%)', stats.avgNlu, 'Comprensión del lenguaje natural.\nMide precisión en detección de intención, extracción de entidades, recuperación de errores y manejo de contexto.\nPeso: 20% del score global.'],
+                  ['UX (25%)', stats.avgUx, 'Experiencia del usuario durante la conversación.\nEvalúa carga cognitiva, señales de frustración, ritmo de la interacción y callejones sin salida.\nPeso: 25% del score global.'],
+                  ['TTS (10%)', stats.avgTts, 'Síntesis de voz (Text-to-Speech).\nRevisa prosodia, pausas naturales y pronunciación correcta de términos clave.\nPeso: 10% del score global.'],
+                  ['Resolución (25%)', stats.avgRes, 'Resolución y cierre de la conversación.\nVerifica si el agente contuvo la llamada, transfirió correctamente, envió contexto CTI y consultó el backend sin errores.\nPeso: 25% del score global.'],
+                ].map(([label, val, tip]) => (
                   <div key={label} style={{
                     background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px',
                     boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
                   }}>
-                    <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: 6 }}>{label}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 6 }}>
+                      <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', margin: 0 }}>{label}</p>
+                      <Tooltip text={tip}>
+                        <span style={{
+                          width: 13, height: 13, borderRadius: '50%',
+                          background: 'var(--border)', color: 'var(--text-muted)',
+                          fontSize: 8, fontWeight: 700, display: 'inline-flex',
+                          alignItems: 'center', justifyContent: 'center',
+                          cursor: 'default', flexShrink: 0,
+                        }}>?</span>
+                      </Tooltip>
+                    </div>
                     <ScorePill value={val} size="lg" />
                     <div style={{ marginTop: 6, background: 'var(--border)', borderRadius: 4, height: 4, overflow: 'hidden' }}>
                       <div style={{ width: `${(parseFloat(val) / 5) * 100}%`, background: SCORE_COLOR(val), height: '100%', borderRadius: 4 }} />
