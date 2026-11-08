@@ -1,420 +1,655 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabaseQuery } from '../lib/supabase'
 import { useAgent } from '../hooks/useAgent'
-import { useAuth } from '../hooks/useAuth'
+import { todayIn, addDays } from '../lib/tz'
 
 const APP_ID = 'af46c3bb-517f-4315-9f34-604491fe4b75'
+const PANEL_TZ = 'America/Puerto_Rico'
+const today = () => todayIn(PANEL_TZ)
 
-const DIAGNOSTICO_COLORS = {
-  'Aprobada': 'bg-green-100 text-green-800',
-  'Requiere Revisión': 'bg-yellow-100 text-yellow-800',
-  'Crítica': 'bg-red-100 text-red-800',
-  'Pendiente': 'bg-gray-100 text-gray-800',
-  'Evaluación Incompleta': 'bg-blue-100 text-blue-800',
+// ── Colores y helpers ─────────────────────────────────────────────────────────
+const DIAG_COLOR = {
+  'Aprobada':              { bg: '#dcfce7', text: '#15803d', dot: '#16a34a' },
+  'Requiere Revisión':     { bg: '#fef9c3', text: '#854d0e', dot: '#ca8a04' },
+  'Crítica':               { bg: '#fee2e2', text: '#991b1b', dot: '#dc2626' },
+  'Pendiente':             { bg: '#f3f4f6', text: '#374151', dot: '#9ca3af' },
+  'Evaluación Incompleta': { bg: '#ede9fe', text: '#5b21b6', dot: '#7c3aed' },
+}
+const SCORE_COLOR = (n) => {
+  const v = parseFloat(n)
+  if (v >= 4.5) return '#16a34a'
+  if (v >= 3.8) return '#2563eb'
+  if (v >= 3.0) return '#d97706'
+  return '#dc2626'
+}
+const fmt = (n, dec = 2) => n == null ? '—' : parseFloat(n).toFixed(dec)
+const fmtDate = (s) => {
+  if (!s) return '—'
+  return new Date(s).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-function ScoreBadge({ score }) {
-  const n = parseFloat(score)
-  const color = n >= 4.5 ? 'text-green-600' : n >= 3.8 ? 'text-blue-600' : n >= 3.0 ? 'text-yellow-600' : 'text-red-600'
-  return <span className={`font-bold ${color}`}>{n.toFixed(2)}</span>
-}
-
-function AuditRow({ audit, onClick, selected }) {
-  const diagColor = DIAGNOSTICO_COLORS[audit.diagnostico] || 'bg-gray-100 text-gray-700'
+function ScorePill({ value, size = 'md' }) {
+  if (value == null) return <span style={{ color: 'var(--text-muted)' }}>—</span>
+  const color = SCORE_COLOR(value)
+  const fontSize = size === 'lg' ? 22 : size === 'sm' ? 11 : 14
   return (
-    <tr
-      className={`cursor-pointer hover:bg-gray-50 transition-colors ${selected ? 'bg-blue-50' : ''}`}
-      onClick={() => onClick(audit)}
-    >
-      <td className="px-4 py-3 text-sm font-mono text-gray-500 truncate max-w-xs">
-        {audit.conversation_id}
-      </td>
-      <td className="px-4 py-3 text-sm text-gray-600">
-        {audit.evaluated_at ? new Date(audit.evaluated_at).toLocaleDateString('es-MX', {
-          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-        }) : '—'}
-      </td>
-      <td className="px-4 py-3 text-center">
-        <ScoreBadge score={audit.score_asr} />
-      </td>
-      <td className="px-4 py-3 text-center">
-        <ScoreBadge score={audit.score_nlu} />
-      </td>
-      <td className="px-4 py-3 text-center">
-        <ScoreBadge score={audit.score_ux} />
-      </td>
-      <td className="px-4 py-3 text-center">
-        <ScoreBadge score={audit.score_tts} />
-      </td>
-      <td className="px-4 py-3 text-center">
-        <ScoreBadge score={audit.score_resolucion} />
-      </td>
-      <td className="px-4 py-3 text-center text-lg font-bold">
-        <ScoreBadge score={audit.score_global} />
-      </td>
-      <td className="px-4 py-3">
-        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${diagColor}`}>
-          {audit.diagnostico}
-        </span>
-      </td>
-      <td className="px-4 py-3 text-center text-sm text-gray-500">
-        {audit.dims_bajas ?? 0}
-      </td>
-    </tr>
+    <span style={{ fontWeight: 700, fontSize, color, fontVariantNumeric: 'tabular-nums' }}>
+      {fmt(value)}
+    </span>
   )
 }
 
+function DiagBadge({ value }) {
+  if (!value) return null
+  const c = DIAG_COLOR[value] || { bg: '#f3f4f6', text: '#374151', dot: '#9ca3af' }
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 5,
+      background: c.bg, color: c.text,
+      fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20,
+      whiteSpace: 'nowrap',
+    }}>
+      <span style={{ width: 6, height: 6, borderRadius: '50%', background: c.dot, flexShrink: 0 }} />
+      {value}
+    </span>
+  )
+}
+
+// ── Mini bar chart SVG ────────────────────────────────────────────────────────
+function MiniBarChart({ data, valueKey, colorFn, height = 60 }) {
+  if (!data?.length) return null
+  const values = data.map(d => parseFloat(d[valueKey] || 0))
+  const max = Math.max(...values, 0.01)
+  const w = 100 / data.length
+  return (
+    <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" style={{ width: '100%', height }}>
+      {data.map((d, i) => {
+        const v = parseFloat(d[valueKey] || 0)
+        const barH = (v / max) * (height - 8)
+        const color = colorFn ? colorFn(v) : '#6366f1'
+        return (
+          <g key={i}>
+            <rect
+              x={i * w + w * 0.1}
+              y={height - barH - 4}
+              width={w * 0.8}
+              height={barH}
+              rx={2}
+              fill={color}
+              opacity={0.85}
+            />
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+// ── Stat card ─────────────────────────────────────────────────────────────────
+function StatCard({ label, value, sub, valueColor, chart, chartData, chartKey }) {
+  return (
+    <div style={{
+      background: 'var(--surface-2)',
+      borderRadius: 12,
+      padding: '14px 16px',
+      boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
+      display: 'flex', flexDirection: 'column', gap: 2,
+    }}>
+      <p style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 4 }}>
+        {label}
+      </p>
+      <p style={{ fontSize: 26, fontWeight: 500, lineHeight: 1, color: valueColor || 'var(--text-primary)' }}>
+        {value ?? '—'}
+      </p>
+      {sub && <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{sub}</p>}
+      {chart && chartData?.length > 1 && (
+        <div style={{ marginTop: 8 }}>
+          <MiniBarChart data={chartData} valueKey={chartKey} colorFn={SCORE_COLOR} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Score breakdown row ───────────────────────────────────────────────────────
+function ScoreRow({ label, weight, value }) {
+  const color = SCORE_COLOR(value)
+  const pct = value != null ? ((parseFloat(value) / 5) * 100).toFixed(0) : 0
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0' }}>
+      <span style={{ fontSize: 12, color: 'var(--text-secondary)', width: 110, flexShrink: 0 }}>{label}</span>
+      <span style={{ fontSize: 10, color: 'var(--text-muted)', width: 32, flexShrink: 0 }}>{weight}</span>
+      <div style={{ flex: 1, background: 'var(--border)', borderRadius: 4, height: 6, overflow: 'hidden' }}>
+        <div style={{ width: `${pct}%`, background: color, height: '100%', borderRadius: 4, transition: 'width 0.4s' }} />
+      </div>
+      <span style={{ fontSize: 13, fontWeight: 700, color, width: 36, textAlign: 'right' }}>{fmt(value)}</span>
+    </div>
+  )
+}
+
+// ── Panel de detalle ──────────────────────────────────────────────────────────
 function AuditDetail({ audit, onClose }) {
   if (!audit) return null
+  const diagC = DIAG_COLOR[audit.diagnostico] || { bg: '#f3f4f6', text: '#374151', dot: '#9ca3af' }
 
   const dims = [
-    { label: 'ASR Ruido', val: audit.asr_ruido },
-    { label: 'ASR Endpoint', val: audit.asr_endpoint },
-    { label: 'ASR Barge-in', val: audit.asr_bargein },
-    { label: 'ASR WER', val: audit.asr_wer },
-    { label: 'NLU Intención', val: audit.nlu_intencion },
-    { label: 'NLU Entidades', val: audit.nlu_entidades },
-    { label: 'NLU Recovery', val: audit.nlu_recovery },
-    { label: 'NLU Contexto', val: audit.nlu_contexto },
-    { label: 'UX Cognitiva', val: audit.ux_cognitiva },
-    { label: 'UX Frustración', val: audit.ux_frustracion },
-    { label: 'UX Pacing', val: audit.ux_pacing },
-    { label: 'UX Callejones', val: audit.ux_callejones },
-    { label: 'TTS Prosodia', val: audit.tts_prosodia },
-    { label: 'TTS Pausas', val: audit.tts_pausas },
-    { label: 'TTS Pronunciación', val: audit.tts_pronunciacion },
+    ['ASR Ruido', audit.asr_ruido], ['ASR Endpoint', audit.asr_endpoint],
+    ['ASR Barge-in', audit.asr_bargein], ['ASR WER', audit.asr_wer],
+    ['NLU Intención', audit.nlu_intencion], ['NLU Entidades', audit.nlu_entidades],
+    ['NLU Recovery', audit.nlu_recovery], ['NLU Contexto', audit.nlu_contexto],
+    ['UX Cognitiva', audit.ux_cognitiva], ['UX Frustración', audit.ux_frustracion],
+    ['UX Pacing', audit.ux_pacing], ['UX Callejones', audit.ux_callejones],
+    ['TTS Prosodia', audit.tts_prosodia], ['TTS Pausas', audit.tts_pausas],
+    ['TTS Pronunciación', audit.tts_pronunciacion],
   ]
-
   const resFields = [
-    { label: 'Contención', val: audit.res_contencion },
-    { label: 'Transferencia', val: audit.res_transferencia },
-    { label: 'Contexto CTI', val: audit.res_contexto_cti },
-    { label: 'Backend', val: audit.res_backend },
+    ['Contención', audit.res_contencion], ['Transferencia', audit.res_transferencia],
+    ['Contexto CTI', audit.res_contexto_cti], ['Backend', audit.res_backend],
   ]
 
-  const diagColor = DIAGNOSTICO_COLORS[audit.diagnostico] || 'bg-gray-100 text-gray-700'
+  const style = {
+    overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 50, display: 'flex', justifyContent: 'flex-end' },
+    panel: { background: 'var(--surface-1)', width: '100%', maxWidth: 600, height: '100vh', overflowY: 'auto', display: 'flex', flexDirection: 'column' },
+    header: { position: 'sticky', top: 0, zIndex: 10, background: 'var(--surface-1)', borderBottom: '1px solid var(--border)', padding: '16px 20px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+    section: { padding: '0 20px 16px' },
+    sectionTitle: { fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--text-muted)', margin: '20px 0 10px' },
+  }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-40 z-50 flex items-start justify-end" onClick={onClose}>
-      <div
-        className="bg-white h-full w-full max-w-2xl overflow-y-auto shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+    <div style={style.overlay} onClick={onClose}>
+      <div style={style.panel} onClick={e => e.stopPropagation()}>
+        {/* Header */}
+        <div style={style.header}>
           <div>
-            <p className="text-xs text-gray-500 font-mono">{audit.conversation_id}</p>
-            <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${diagColor}`}>
-              {audit.diagnostico}
-            </span>
+            <p style={{ fontSize: 11, fontFamily: 'monospace', color: 'var(--text-muted)', marginBottom: 6 }}>{audit.conversation_id}</p>
+            <DiagBadge value={audit.diagnostico} />
+            <div style={{ display: 'flex', gap: 16, marginTop: 10 }}>
+              <div style={{ textAlign: 'center' }}>
+                <ScorePill value={audit.score_global} size="lg" />
+                <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>Global</p>
+              </div>
+              {[['ASR', audit.score_asr], ['NLU', audit.score_nlu], ['UX', audit.score_ux], ['TTS', audit.score_tts], ['Res.', audit.score_resolucion]].map(([l, v]) => (
+                <div key={l} style={{ textAlign: 'center' }}>
+                  <ScorePill value={v} size="sm" />
+                  <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{l}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: 'var(--text-muted)', padding: 0, lineHeight: 1 }}>×</button>
         </div>
 
-        <div className="p-6 space-y-6">
-          {/* Scores globales */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Scores por categoría</h3>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { label: 'ASR', val: audit.score_asr, weight: '20%' },
-                { label: 'NLU', val: audit.score_nlu, weight: '20%' },
-                { label: 'UX', val: audit.score_ux, weight: '25%' },
-                { label: 'TTS', val: audit.score_tts, weight: '10%' },
-                { label: 'Resolución', val: audit.score_resolucion, weight: '25%' },
-                { label: 'GLOBAL', val: audit.score_global, weight: '' },
-              ].map(({ label, val, weight }) => (
-                <div key={label} className={`rounded-lg border p-3 text-center ${label === 'GLOBAL' ? 'bg-gray-50 border-gray-300' : ''}`}>
-                  <div className="text-xs text-gray-400">{label} {weight && <span className="text-gray-300">{weight}</span>}</div>
-                  <div className="text-2xl font-bold mt-1">
-                    <ScoreBadge score={val} />
-                  </div>
-                </div>
-              ))}
-            </div>
+        <div style={{ flex: 1, padding: '0 20px 32px' }}>
+          {/* Meta */}
+          <div style={{ display: 'flex', gap: 20, marginTop: 16, fontSize: 12, color: 'var(--text-muted)' }}>
+            {audit.intencion && <span>🎯 {audit.intencion}</span>}
+            {audit.duracion_secs && <span>⏱ {Math.floor(audit.duracion_secs / 60)}m {audit.duracion_secs % 60}s</span>}
+            {audit.evaluated_at && <span>📅 {fmtDate(audit.evaluated_at)}</span>}
+            {audit.evaluated_by && <span>🤖 {audit.evaluated_by}</span>}
           </div>
 
-          {/* Dimensiones */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Dimensiones (1–5)</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {dims.map(({ label, val }) => (
-                <div key={label} className="flex items-center justify-between bg-gray-50 rounded px-3 py-2">
-                  <span className="text-sm text-gray-600">{label}</span>
-                  <span className="font-bold text-sm">
-                    {val != null ? <ScoreBadge score={val} /> : '—'}
-                  </span>
-                </div>
-              ))}
-            </div>
+          {/* Scores detalle */}
+          <p style={style.sectionTitle}>Categorías (peso)</p>
+          <ScoreRow label="Reconocimiento (ASR)" weight="20%" value={audit.score_asr} />
+          <ScoreRow label="Comprensión (NLU)" weight="20%" value={audit.score_nlu} />
+          <ScoreRow label="Experiencia (UX)" weight="25%" value={audit.score_ux} />
+          <ScoreRow label="Síntesis (TTS)" weight="10%" value={audit.score_tts} />
+          <ScoreRow label="Resolución" weight="25%" value={audit.score_resolucion} />
+
+          {/* 15 dimensiones */}
+          <p style={style.sectionTitle}>Dimensiones (1–5)</p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            {dims.map(([label, val]) => (
+              <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--surface-2)', borderRadius: 8, padding: '6px 10px' }}>
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{label}</span>
+                <ScorePill value={val} size="sm" />
+              </div>
+            ))}
           </div>
 
           {/* Resolución y Cierre */}
-          <div>
-            <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Resolución y Cierre</h3>
-            <div className="grid grid-cols-2 gap-2">
-              {resFields.map(({ label, val }) => {
-                const color = val === 'Si' ? 'text-green-600' : val === 'No' ? 'text-red-600' : 'text-gray-400'
-                return (
-                  <div key={label} className="flex items-center justify-between bg-gray-50 rounded px-3 py-2">
-                    <span className="text-sm text-gray-600">{label}</span>
-                    <span className={`font-bold text-sm ${color}`}>{val ?? '—'}</span>
-                  </div>
-                )
-              })}
-            </div>
+          <p style={style.sectionTitle}>Resolución y Cierre</p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            {resFields.map(([label, val]) => {
+              const color = val === 'Si' ? '#16a34a' : val === 'No' ? '#dc2626' : 'var(--text-muted)'
+              return (
+                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--surface-2)', borderRadius: 8, padding: '6px 10px' }}>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{label}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color }}>{val ?? '—'}</span>
+                </div>
+              )
+            })}
           </div>
 
-          {/* Problemas y Mejoras */}
+          {/* Problemas */}
           {audit.problemas && (
-            <div>
-              <h3 className="text-sm font-semibold text-red-500 uppercase tracking-wide mb-2">Problemas detectados</h3>
-              <p className="text-sm text-gray-700 bg-red-50 rounded p-3">{audit.problemas}</p>
-            </div>
+            <>
+              <p style={style.sectionTitle}>Problemas detectados</p>
+              <div style={{ background: '#fff1f2', border: '1px solid #fecdd3', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: '#7f1d1d', lineHeight: 1.6 }}>
+                {audit.problemas}
+              </div>
+            </>
           )}
+
+          {/* Mejoras */}
           {audit.mejoras && (
-            <div>
-              <h3 className="text-sm font-semibold text-blue-500 uppercase tracking-wide mb-2">Mejoras sugeridas</h3>
-              <p className="text-sm text-gray-700 bg-blue-50 rounded p-3">{audit.mejoras}</p>
-            </div>
+            <>
+              <p style={style.sectionTitle}>Mejoras sugeridas</p>
+              <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '12px 14px', fontSize: 13, color: '#1e3a8a', lineHeight: 1.6 }}>
+                {audit.mejoras}
+              </div>
+            </>
           )}
 
-          {/* Razonamiento LLM */}
+          {/* Razonamiento */}
           {audit.llm_reasoning && (
-            <div>
-              <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">Razonamiento del evaluador</h3>
-              <p className="text-sm text-gray-600 bg-gray-50 rounded p-3 leading-relaxed">{audit.llm_reasoning}</p>
-            </div>
+            <>
+              <p style={style.sectionTitle}>Razonamiento del evaluador</p>
+              <div style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '12px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+                {audit.llm_reasoning}
+              </div>
+            </>
           )}
-
-          <div className="text-xs text-gray-400 pt-2 border-t">
-            Evaluado por: {audit.evaluated_by} · {audit.evaluated_at ? new Date(audit.evaluated_at).toLocaleString('es-MX') : '—'}
-          </div>
         </div>
       </div>
     </div>
   )
 }
 
+// ── Componente principal ──────────────────────────────────────────────────────
 export default function Audit() {
   const { selectedAgent } = useAgent()
   const agentId = selectedAgent?.id || null
-  const [search, setSearch] = useState('')
-  const [diagnosticoFilter, setDiagnosticoFilter] = useState('')
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
-  const [selectedAudit, setSelectedAudit] = useState(null)
-  const [page, setPage] = useState(1)
-  const pageSize = 20
 
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['audits', agentId, APP_ID],
-    queryFn: () => supabaseQuery('audits', {
-      filters: { app_id: APP_ID, agent_id: agentId },
-      order: 'evaluated_at.desc',
-    }),
+  // Período (igual que Dashboard)
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo]     = useState('')
+  const [preset, setPreset]     = useState('30d')   // 'today' | '7d' | '30d' | 'custom'
+
+  // Filtros de tabla
+  const [diagFilter, setDiagFilter]       = useState('')
+  const [intencionFilter, setIntencionFilter] = useState('')
+  const [search, setSearch]               = useState('')
+  const [page, setPage]                   = useState(1)
+  const [selectedAudit, setSelectedAudit] = useState(null)
+  const pageSize = 25
+
+  // Rango efectivo según preset
+  const { from, to } = useMemo(() => {
+    const t = today()
+    if (preset === 'today')  return { from: t, to: t }
+    if (preset === '7d')     return { from: addDays(t, -6), to: t }
+    if (preset === '30d')    return { from: addDays(t, -29), to: t }
+    return { from: dateFrom || '', to: dateTo || t }
+  }, [preset, dateFrom, dateTo])
+
+  // Query a Supabase
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['audits', agentId, APP_ID, from, to],
+    queryFn: async () => {
+      if (!agentId) return []
+      let url = `${import.meta.env.VITE_RBAC_URL}/rest/v1/audits`
+        + `?select=*&app_id=eq.${APP_ID}&agent_id=eq.${agentId}`
+        + `&order=evaluated_at.desc`
+      if (from) url += `&evaluated_at=gte.${from}T00:00:00Z`
+      if (to)   url += `&evaluated_at=lte.${to}T23:59:59Z`
+
+      const res = await fetch(url, {
+        headers: {
+          apikey: import.meta.env.VITE_RBAC_ANON_KEY,
+          Authorization: `Bearer ${import.meta.env.VITE_RBAC_ANON_KEY}`,
+        },
+      })
+      if (!res.ok) throw new Error(`Supabase ${res.status}`)
+      return res.json()
+    },
     enabled: !!agentId,
     staleTime: 60_000,
   })
 
   const audits = Array.isArray(data) ? data : []
 
-  // Client-side filtering
-  const filtered = audits.filter(a => {
-    if (diagnosticoFilter && a.diagnostico !== diagnosticoFilter) return false
+  // Filtros locales
+  const filtered = useMemo(() => audits.filter(a => {
+    if (diagFilter && a.diagnostico !== diagFilter) return false
+    if (intencionFilter && a.intencion !== intencionFilter) return false
     if (search) {
       const q = search.toLowerCase()
       if (!a.conversation_id?.toLowerCase().includes(q) &&
-          !a.diagnostico?.toLowerCase().includes(q) &&
-          !a.problemas?.toLowerCase().includes(q)) return false
+          !a.problemas?.toLowerCase().includes(q) &&
+          !a.intencion?.toLowerCase().includes(q)) return false
     }
-    if (dateFrom && a.evaluated_at && new Date(a.evaluated_at) < new Date(dateFrom)) return false
-    if (dateTo && a.evaluated_at && new Date(a.evaluated_at) > new Date(dateTo + 'T23:59:59')) return false
     return true
-  })
+  }), [audits, diagFilter, intencionFilter, search])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize)
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
 
-  // Summary stats
-  const total = filtered.length
-  const aprobadas = filtered.filter(a => a.diagnostico === 'Aprobada').length
-  const criticas = filtered.filter(a => a.diagnostico === 'Crítica').length
-  const avgGlobal = total > 0
-    ? (filtered.reduce((s, a) => s + parseFloat(a.score_global || 0), 0) / total).toFixed(2)
-    : '—'
+  // Métricas agregadas
+  const stats = useMemo(() => {
+    const n = filtered.length
+    if (!n) return null
+    const avg = key => filtered.reduce((s, a) => s + parseFloat(a[key] || 0), 0) / n
+    const count = diag => filtered.filter(a => a.diagnostico === diag).length
+    const avgDur = filtered.reduce((s, a) => s + (a.duracion_secs || 0), 0) / n
+    const mins = Math.floor(avgDur / 60), secs = Math.round(avgDur % 60)
+    return {
+      total: n,
+      avgGlobal: avg('score_global'),
+      avgAsr: avg('score_asr'),
+      avgNlu: avg('score_nlu'),
+      avgUx: avg('score_ux'),
+      avgTts: avg('score_tts'),
+      avgRes: avg('score_resolucion'),
+      aprobadas: count('Aprobada'),
+      revision: count('Requiere Revisión'),
+      criticas: count('Crítica'),
+      avgDurLabel: mins > 0 ? `${mins}m ${secs}s` : `${secs}s`,
+      pctAprobada: Math.round((count('Aprobada') / n) * 100),
+    }
+  }, [filtered])
+
+  // Serie diaria para mini-charts
+  const dailySeries = useMemo(() => {
+    const byDay = {}
+    filtered.forEach(a => {
+      const d = a.evaluated_at?.slice(0, 10)
+      if (!d) return
+      if (!byDay[d]) byDay[d] = { date: d, scores: [], count: 0 }
+      byDay[d].scores.push(parseFloat(a.score_global || 0))
+      byDay[d].count++
+    })
+    return Object.values(byDay)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(d => ({ date: d.date, avg: d.scores.reduce((s, v) => s + v, 0) / d.scores.length, count: d.count }))
+  }, [filtered])
+
+  // Intenciones únicas para filtro
+  const intenciones = useMemo(() =>
+    [...new Set(audits.map(a => a.intencion).filter(Boolean))].sort()
+  , [audits])
+
+  const clearFilters = () => { setDiagFilter(''); setIntencionFilter(''); setSearch(''); setPage(1) }
+  const hasFilters = diagFilter || intencionFilter || search
+
+  const style = {
+    page: { padding: '20px 24px', maxWidth: 1200, margin: '0 auto' },
+    h1: { fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: 0 },
+    sub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3 },
+    periodBar: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '16px 0' },
+    periodBtn: (active) => ({
+      padding: '5px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+      border: 'none', transition: 'all 0.15s',
+      background: active ? 'var(--text-accent)' : 'var(--surface-2)',
+      color: active ? '#fff' : 'var(--text-secondary)',
+      boxShadow: active ? '0 1px 4px rgba(99,102,241,0.3)' : '0 1px 3px rgba(0,0,0,0.07)',
+    }),
+    dateInput: {
+      border: '1px solid var(--border)', borderRadius: 8, padding: '4px 10px',
+      fontSize: 12, color: 'var(--text-primary)', background: 'var(--surface-2)',
+    },
+    statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, margin: '0 0 16px' },
+    scoreGrid: { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, margin: '0 0 16px' },
+    filterRow: {
+      display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap',
+      background: 'var(--surface-2)',
+      borderRadius: 10, padding: '12px 14px', margin: '0 0 12px',
+      boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
+    },
+    label: { display: 'block', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', marginBottom: 4 },
+    input: {
+      border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px',
+      fontSize: 12, color: 'var(--text-primary)', background: 'var(--surface-1)',
+      outline: 'none', width: 200,
+    },
+    select: {
+      border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px',
+      fontSize: 12, color: 'var(--text-primary)', background: 'var(--surface-1)',
+      outline: 'none',
+    },
+    table: { width: '100%', borderCollapse: 'collapse', fontSize: 13 },
+    th: { padding: '10px 12px', textAlign: 'left', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', background: 'var(--surface-2)', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' },
+    td: { padding: '10px 12px', borderBottom: '1px solid var(--border)', color: 'var(--text-primary)', verticalAlign: 'middle' },
+    tableWrap: { background: 'var(--surface-1)', borderRadius: 12, border: '1px solid var(--border)', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+  }
+
+  if (!agentId) {
+    return (
+      <div style={{ ...style.page, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Selecciona un agente para ver las auditorías.</p>
+      </div>
+    )
+  }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Auditoría de Conversaciones</h1>
-        <p className="text-gray-500 text-sm mt-1">Resultados automáticos — evaluados por LLM contra Rúbrica QA v1.0</p>
+    <div style={style.page}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 }}>
+        <div>
+          <h1 style={style.h1}>Auditoría — {selectedAgent?.name}</h1>
+          <p style={style.sub}>
+            {selectedAgent?.label} · Panel de calidad automático · Rúbrica QA v1.0
+          </p>
+        </div>
+        <button
+          onClick={() => refetch()}
+          style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', fontSize: 12, cursor: 'pointer', color: 'var(--text-secondary)' }}
+        >
+          ↺ Actualizar
+        </button>
       </div>
 
-      {/* Stats summary */}
-      <div className="grid grid-cols-4 gap-4 mb-6">
-        {[
-          { label: 'Total evaluadas', value: total, color: 'text-gray-800' },
-          { label: 'Aprobadas', value: aprobadas, color: 'text-green-600' },
-          { label: 'Críticas', value: criticas, color: 'text-red-600' },
-          { label: 'Score promedio', value: avgGlobal, color: parseFloat(avgGlobal) >= 3.8 ? 'text-green-600' : 'text-yellow-600' },
-        ].map(({ label, value, color }) => (
-          <div key={label} className="bg-white rounded-xl border p-4 text-center shadow-sm">
-            <div className={`text-3xl font-bold ${color}`}>{value}</div>
-            <div className="text-xs text-gray-400 mt-1">{label}</div>
-          </div>
+      {/* Selector de período */}
+      <div style={style.periodBar}>
+        {[['today', 'Hoy'], ['7d', '7 días'], ['30d', '30 días'], ['custom', 'Personalizado']].map(([k, l]) => (
+          <button key={k} style={style.periodBtn(preset === k)} onClick={() => setPreset(k)}>{l}</button>
         ))}
-      </div>
-
-      {/* Filters */}
-      <div className="bg-white rounded-xl border p-4 mb-4 flex flex-wrap gap-3 items-end shadow-sm">
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">Buscar</label>
-          <input
-            type="text"
-            placeholder="ID conversación, problemas..."
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }}
-            className="border rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-200"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">Diagnóstico</label>
-          <select
-            value={diagnosticoFilter}
-            onChange={e => { setDiagnosticoFilter(e.target.value); setPage(1) }}
-            className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
-          >
-            <option value="">Todos</option>
-            <option value="Aprobada">Aprobada</option>
-            <option value="Requiere Revisión">Requiere Revisión</option>
-            <option value="Crítica">Crítica</option>
-            <option value="Pendiente">Pendiente</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">Desde</label>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={e => { setDateFrom(e.target.value); setPage(1) }}
-            className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-gray-500 mb-1">Hasta</label>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={e => { setDateTo(e.target.value); setPage(1) }}
-            className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
-          />
-        </div>
-        {(search || diagnosticoFilter || dateFrom || dateTo) && (
-          <button
-            onClick={() => { setSearch(''); setDiagnosticoFilter(''); setDateFrom(''); setDateTo(''); setPage(1) }}
-            className="text-sm text-gray-400 hover:text-gray-600 underline self-end pb-2"
-          >
-            Limpiar filtros
-          </button>
-        )}
-      </div>
-
-      {/* Table */}
-      <div className="bg-white rounded-xl border shadow-sm overflow-hidden">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20 text-gray-400">
-            <svg className="animate-spin h-6 w-6 mr-3" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
-            </svg>
-            Cargando auditorías...
-          </div>
-        ) : isError ? (
-          <div className="flex items-center justify-center py-20 text-red-500">
-            Error al cargar datos: {error?.message}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-            <svg className="h-12 w-12 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-            <p>No se encontraron auditorías</p>
-            {(search || diagnosticoFilter) && <p className="text-sm mt-1">Prueba con otros filtros</p>}
-          </div>
-        ) : (
+        {preset === 'custom' && (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 border-b text-xs text-gray-500 uppercase tracking-wide">
-                    <th className="px-4 py-3 text-left">Conversación</th>
-                    <th className="px-4 py-3 text-left">Evaluado</th>
-                    <th className="px-4 py-3 text-center">ASR</th>
-                    <th className="px-4 py-3 text-center">NLU</th>
-                    <th className="px-4 py-3 text-center">UX</th>
-                    <th className="px-4 py-3 text-center">TTS</th>
-                    <th className="px-4 py-3 text-center">Resolución</th>
-                    <th className="px-4 py-3 text-center">Global</th>
-                    <th className="px-4 py-3 text-left">Diagnóstico</th>
-                    <th className="px-4 py-3 text-center">Dims bajas</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {paginated.map(audit => (
-                    <AuditRow
-                      key={audit.id}
-                      audit={audit}
-                      onClick={setSelectedAudit}
-                      selected={selectedAudit?.id === audit.id}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 py-3 border-t text-sm text-gray-500">
-                <span>Mostrando {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} de {filtered.length}</span>
-                <div className="flex gap-1">
-                  <button
-                    disabled={page === 1}
-                    onClick={() => setPage(p => p - 1)}
-                    className="px-3 py-1 rounded border disabled:opacity-40 hover:bg-gray-50"
-                  >
-                    ‹
-                  </button>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPage(p)}
-                      className={`px-3 py-1 rounded border ${p === page ? 'bg-blue-500 text-white border-blue-500' : 'hover:bg-gray-50'}`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                  <button
-                    disabled={page === totalPages}
-                    onClick={() => setPage(p => p + 1)}
-                    className="px-3 py-1 rounded border disabled:opacity-40 hover:bg-gray-50"
-                  >
-                    ›
-                  </button>
-                </div>
-              </div>
-            )}
+            <input type="date" value={dateFrom} max={dateTo || today()} onChange={e => setDateFrom(e.target.value)} style={style.dateInput} />
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
+            <input type="date" value={dateTo} min={dateFrom} max={today()} onChange={e => setDateTo(e.target.value)} style={style.dateInput} />
           </>
         )}
+        {from && (
+          <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>
+            {from === to ? from : `${from} → ${to}`}
+          </span>
+        )}
       </div>
 
-      <p className="text-xs text-gray-400 mt-3">
-        Haz clic en cualquier fila para ver el detalle completo de la evaluación.
-      </p>
+      {isLoading ? (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 60, color: 'var(--text-muted)' }}>
+          <span style={{ fontSize: 14 }}>Cargando auditorías...</span>
+        </div>
+      ) : isError ? (
+        <div style={{ padding: 24, background: '#fee2e2', borderRadius: 10, color: '#991b1b', fontSize: 13 }}>
+          Error al cargar datos: {error?.message}
+        </div>
+      ) : (
+        <>
+          {/* Stats principales */}
+          {stats ? (
+            <>
+              <div style={style.statsGrid}>
+                <StatCard
+                  label="Score promedio"
+                  value={fmt(stats.avgGlobal)}
+                  valueColor={SCORE_COLOR(stats.avgGlobal)}
+                  sub={`${stats.total} conversaciones evaluadas`}
+                  chart
+                  chartData={dailySeries}
+                  chartKey="avg"
+                />
+                <StatCard
+                  label="Aprobadas"
+                  value={`${stats.aprobadas} / ${stats.total}`}
+                  valueColor="#16a34a"
+                  sub={`${stats.pctAprobada}% tasa de aprobación`}
+                />
+                <StatCard
+                  label="Requiere revisión"
+                  value={stats.revision}
+                  valueColor={stats.revision > 0 ? '#d97706' : 'var(--text-primary)'}
+                  sub={stats.criticas > 0 ? `+ ${stats.criticas} críticas` : 'Sin críticas'}
+                />
+                <StatCard
+                  label="Duración promedio"
+                  value={stats.avgDurLabel}
+                  sub="por conversación"
+                />
+              </div>
 
-      {selectedAudit && (
-        <AuditDetail audit={selectedAudit} onClose={() => setSelectedAudit(null)} />
+              {/* Scores por categoría */}
+              <div style={style.scoreGrid}>
+                {[
+                  ['ASR (20%)', stats.avgAsr],
+                  ['NLU (20%)', stats.avgNlu],
+                  ['UX (25%)', stats.avgUx],
+                  ['TTS (10%)', stats.avgTts],
+                  ['Resolución (25%)', stats.avgRes],
+                ].map(([label, val]) => (
+                  <div key={label} style={{
+                    background: 'var(--surface-2)', borderRadius: 10, padding: '10px 12px',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                  }}>
+                    <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: 6 }}>{label}</p>
+                    <ScorePill value={val} size="lg" />
+                    <div style={{ marginTop: 6, background: 'var(--border)', borderRadius: 4, height: 4, overflow: 'hidden' }}>
+                      <div style={{ width: `${(parseFloat(val) / 5) * 100}%`, background: SCORE_COLOR(val), height: '100%', borderRadius: 4 }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+              No hay auditorías en el período seleccionado.
+            </div>
+          )}
+
+          {/* Filtros de tabla */}
+          <div style={style.filterRow}>
+            <div>
+              <label style={style.label}>Buscar</label>
+              <input
+                type="text"
+                placeholder="ID, problema, intención..."
+                value={search}
+                onChange={e => { setSearch(e.target.value); setPage(1) }}
+                style={style.input}
+              />
+            </div>
+            <div>
+              <label style={style.label}>Diagnóstico</label>
+              <select value={diagFilter} onChange={e => { setDiagFilter(e.target.value); setPage(1) }} style={style.select}>
+                <option value="">Todos</option>
+                <option value="Aprobada">Aprobada</option>
+                <option value="Requiere Revisión">Requiere Revisión</option>
+                <option value="Crítica">Crítica</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="Evaluación Incompleta">Evaluación Incompleta</option>
+              </select>
+            </div>
+            {intenciones.length > 0 && (
+              <div>
+                <label style={style.label}>Intención</label>
+                <select value={intencionFilter} onChange={e => { setIntencionFilter(e.target.value); setPage(1) }} style={style.select}>
+                  <option value="">Todas</option>
+                  {intenciones.map(i => <option key={i} value={i}>{i}</option>)}
+                </select>
+              </div>
+            )}
+            {hasFilters && (
+              <button onClick={clearFilters} style={{ background: 'none', border: 'none', fontSize: 12, color: 'var(--text-muted)', cursor: 'pointer', textDecoration: 'underline', paddingBottom: 2 }}>
+                Limpiar filtros
+              </button>
+            )}
+            <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>
+              {filtered.length} resultado{filtered.length !== 1 ? 's' : ''}
+            </span>
+          </div>
+
+          {/* Tabla */}
+          {filtered.length > 0 ? (
+            <div style={style.tableWrap}>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={style.table}>
+                  <thead>
+                    <tr>
+                      <th style={style.th}>Conversación</th>
+                      <th style={style.th}>Fecha</th>
+                      <th style={style.th}>Intención</th>
+                      <th style={{ ...style.th, textAlign: 'center' }}>ASR</th>
+                      <th style={{ ...style.th, textAlign: 'center' }}>NLU</th>
+                      <th style={{ ...style.th, textAlign: 'center' }}>UX</th>
+                      <th style={{ ...style.th, textAlign: 'center' }}>TTS</th>
+                      <th style={{ ...style.th, textAlign: 'center' }}>Res.</th>
+                      <th style={{ ...style.th, textAlign: 'center' }}>Global</th>
+                      <th style={style.th}>Diagnóstico</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginated.map(audit => (
+                      <tr
+                        key={audit.id}
+                        onClick={() => setSelectedAudit(audit)}
+                        style={{ cursor: 'pointer', transition: 'background 0.1s', background: selectedAudit?.id === audit.id ? 'var(--surface-2)' : 'transparent' }}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--surface-2)'}
+                        onMouseLeave={e => e.currentTarget.style.background = selectedAudit?.id === audit.id ? 'var(--surface-2)' : 'transparent'}
+                      >
+                        <td style={style.td}>
+                          <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'var(--text-muted)' }}>{audit.conversation_id}</span>
+                        </td>
+                        <td style={{ ...style.td, whiteSpace: 'nowrap', fontSize: 12 }}>{fmtDate(audit.evaluated_at)}</td>
+                        <td style={style.td}>
+                          {audit.intencion && (
+                            <span style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '2px 8px', fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)' }}>
+                              {audit.intencion}
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ ...style.td, textAlign: 'center' }}><ScorePill value={audit.score_asr} size="sm" /></td>
+                        <td style={{ ...style.td, textAlign: 'center' }}><ScorePill value={audit.score_nlu} size="sm" /></td>
+                        <td style={{ ...style.td, textAlign: 'center' }}><ScorePill value={audit.score_ux} size="sm" /></td>
+                        <td style={{ ...style.td, textAlign: 'center' }}><ScorePill value={audit.score_tts} size="sm" /></td>
+                        <td style={{ ...style.td, textAlign: 'center' }}><ScorePill value={audit.score_resolucion} size="sm" /></td>
+                        <td style={{ ...style.td, textAlign: 'center' }}><ScorePill value={audit.score_global} /></td>
+                        <td style={style.td}><DiagBadge value={audit.diagnostico} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Paginación */}
+              {totalPages > 1 && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderTop: '1px solid var(--border)', fontSize: 12, color: 'var(--text-muted)' }}>
+                  <span>Mostrando {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, filtered.length)} de {filtered.length}</span>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button disabled={page === 1} onClick={() => setPage(p => p - 1)} style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'none', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1 }}>‹</button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                      <button key={p} onClick={() => setPage(p)} style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', cursor: 'pointer', background: p === page ? 'var(--text-accent)' : 'none', color: p === page ? '#fff' : 'inherit', fontWeight: p === page ? 700 : 400 }}>{p}</button>
+                    ))}
+                    <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)} style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'none', cursor: page === totalPages ? 'default' : 'pointer', opacity: page === totalPages ? 0.4 : 1 }}>›</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : stats ? (
+            <div style={{ textAlign: 'center', padding: '32px 0', color: 'var(--text-muted)', fontSize: 13 }}>
+              No hay resultados con los filtros actuales.{hasFilters && <button onClick={clearFilters} style={{ marginLeft: 8, color: 'var(--text-accent)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, textDecoration: 'underline' }}>Limpiar</button>}
+            </div>
+          ) : null}
+
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 10 }}>
+            Haz clic en una fila para ver el análisis completo · Evaluación automática por LLM
+          </p>
+        </>
       )}
+
+      {selectedAudit && <AuditDetail audit={selectedAudit} onClose={() => setSelectedAudit(null)} />}
     </div>
   )
 }
