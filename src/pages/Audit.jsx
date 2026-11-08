@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabaseQuery } from '../lib/supabase'
+import { useAgent } from '../hooks/useAgent'
+import { useAuth } from '../hooks/useAuth'
 
 const APP_ID = 'af46c3bb-517f-4315-9f34-604491fe4b75'
-const AGENT_ID = 'agent_7201kv8av27qffpsgwhg2va43pmz'
 
 const DIAGNOSTICO_COLORS = {
   'Aprobada': 'bg-green-100 text-green-800',
@@ -196,7 +197,8 @@ function AuditDetail({ audit, onClose }) {
 }
 
 export default function Audit() {
-  const { user } = useAuth()
+  const { selectedAgent } = useAgent()
+  const agentId = selectedAgent?.id || null
   const [search, setSearch] = useState('')
   const [diagnosticoFilter, setDiagnosticoFilter] = useState('')
   const [dateFrom, setDateFrom] = useState('')
@@ -206,11 +208,12 @@ export default function Audit() {
   const pageSize = 20
 
   const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['audits', AGENT_ID, APP_ID],
+    queryKey: ['audits', agentId, APP_ID],
     queryFn: () => supabaseQuery('audits', {
-      filters: { app_id: APP_ID, agent_id: AGENT_ID },
+      filters: { app_id: APP_ID, agent_id: agentId },
       order: 'evaluated_at.desc',
     }),
+    enabled: !!agentId,
     staleTime: 60_000,
   })
 
