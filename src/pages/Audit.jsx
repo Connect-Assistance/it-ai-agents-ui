@@ -232,7 +232,7 @@ function AuditDetail({ audit, onClose }) {
           <div style={{ display: 'flex', gap: 20, marginTop: 16, fontSize: 12, color: 'var(--text-muted)' }}>
             {audit.intencion && <span>🎯 {audit.intencion}</span>}
             {audit.duracion_secs && <span>⏱ {Math.floor(audit.duracion_secs / 60)}m {audit.duracion_secs % 60}s</span>}
-            {audit.evaluated_at && <span>📅 {fmtDate(audit.evaluated_at)}</span>}
+            {(audit.conversation_at || audit.evaluated_at) && <span>📅 {fmtDate(audit.conversation_at || audit.evaluated_at)}</span>}
             {audit.evaluated_by && <span>🤖 {audit.evaluated_by}</span>}
           </div>
 
@@ -338,9 +338,9 @@ export default function Audit() {
       if (!agentId) return []
       let url = `${import.meta.env.VITE_RBAC_URL}/rest/v1/audits`
         + `?select=*&app_id=eq.${APP_ID}&agent_id=eq.${agentId}`
-        + `&order=evaluated_at.desc`
-      if (from) url += `&evaluated_at=gte.${from}T00:00:00Z`
-      if (to)   url += `&evaluated_at=lte.${to}T23:59:59Z`
+        + `&order=conversation_at.desc`
+      if (from) url += `&conversation_at=gte.${from}T00:00:00Z`
+      if (to)   url += `&conversation_at=lte.${to}T23:59:59Z`
 
       const res = await fetch(url, {
         headers: {
@@ -401,7 +401,7 @@ export default function Audit() {
   const dailySeries = useMemo(() => {
     const byDay = {}
     filtered.forEach(a => {
-      const d = a.evaluated_at?.slice(0, 10)
+      const d = (a.conversation_at || a.evaluated_at)?.slice(0, 10)
       if (!d) return
       if (!byDay[d]) byDay[d] = { date: d, scores: [], count: 0 }
       byDay[d].scores.push(parseFloat(a.score_global || 0))
@@ -664,7 +664,7 @@ export default function Audit() {
                         <td style={style.td}>
                           <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'var(--text-muted)' }}>{audit.conversation_id}</span>
                         </td>
-                        <td style={{ ...style.td, whiteSpace: 'nowrap', fontSize: 12 }}>{fmtDate(audit.evaluated_at)}</td>
+                        <td style={{ ...style.td, whiteSpace: 'nowrap', fontSize: 12 }}>{fmtDate(audit.conversation_at || audit.evaluated_at)}</td>
                         <td style={style.td}>
                           {audit.intencion && (
                             <span style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '2px 8px', fontSize: 11, fontWeight: 500, color: 'var(--text-secondary)' }}>
