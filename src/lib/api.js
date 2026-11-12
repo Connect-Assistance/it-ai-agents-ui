@@ -123,6 +123,18 @@ export function getInboundDashboard(params = {}) {
   return fetchAPI(`/metrics/inbound${qs ? '?' + qs : ''}`)
 }
 
+// Costos por agente, agrupados por semana, mes o año.
+// El dato no se estima: ElevenLabs manda el costo real de cada llamada en
+// raw_payload.metadata (cost_fiat, charging.llm_price, charging.platform_price)
+// y el backend lo agrega. bucket = 'week' | 'month' | 'year'.
+export function getCosts(params = {}) {
+  params = { bucket: 'month', tz: ANA_TZ, ...params }
+  const qs = new URLSearchParams(
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v != null && v !== ''))
+  ).toString()
+  return fetchAPI(`/metrics/costs${qs ? '?' + qs : ''}`)
+}
+
 // Monitor en tiempo real de llamadas entrantes (Ana): su propio agente y workspace de ElevenLabs.
 export function getInboundRTA(params = {}) {
   params = { min_duration: getSTC(), ...params }

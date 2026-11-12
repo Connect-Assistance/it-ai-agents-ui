@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } fro
 import AnaDashboard from './AnaDashboard'
 import { PageLoader } from '../components/Spinner'
 import SectionLoader from '../components/SectionLoader'
+import CostsSection from '../components/CostsSection'
 import { useSTC } from '../lib/stc.js'
 import STCSelector from '../components/STCSelector'
 import { todayIn } from '../lib/tz.js'
@@ -992,6 +993,9 @@ function LegacyDashboard() {
           )}
         </Card>
       </div>
+
+      {/* Costos del agente — semana / mes / año */}
+      <CostsSection agentId={AGENT_ID} agentName={agent?.name || selectedAgent?.name} />
 
       {/* Fila 4 — AI chat + heatmap */}
       <div className="dash-2col" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, marginBottom:9 }}>

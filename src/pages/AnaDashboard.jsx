@@ -15,6 +15,7 @@ import SyncButton from '../components/SyncButton'
 import STCSelector from '../components/STCSelector'
 import { PageLoader } from '../components/Spinner'
 import SectionLoader from '../components/SectionLoader'
+import CostsSection from '../components/CostsSection'
 import { todayIn, addDays } from '../lib/tz'
 import { toolLabel } from '../lib/toolLabels'
 
@@ -564,6 +565,9 @@ export default function AnaDashboard() {
               {insights.map((ins, i) => <Insight key={i} {...ins} last={i === insights.length - 1} />)}
             </Card>
           </div>
+
+          {/* Costos del agente — semana / mes / año */}
+          <CostsSection agentId={selectedAgent.id} agentName={selectedAgent.name} />
 
           {/* Fila 4 — tendencia | demanda por horario */}
           <div className="dash-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9, marginBottom: 9 }}>
