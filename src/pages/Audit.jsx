@@ -121,15 +121,30 @@ function Tooltip({ text, children }) {
 }
 
 // ── Stat card ─────────────────────────────────────────────────────────────────
-function StatCard({ label, value, sub, valueColor, chart, chartData, chartKey, tooltip }) {
+function StatCard({ label, value, sub, valueColor, chart, chartData, chartKey, tooltip, onClick, active }) {
+  const [hovered, setHovered] = useState(false)
+  const isClickable = !!onClick
+
   return (
-    <div style={{
-      background: 'var(--surface-2)',
-      borderRadius: 12,
-      padding: '14px 16px',
-      boxShadow: '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
-      display: 'flex', flexDirection: 'column', gap: 2,
-    }}>
+    <div
+      onClick={onClick}
+      onMouseEnter={() => isClickable && setHovered(true)}
+      onMouseLeave={() => isClickable && setHovered(false)}
+      style={{
+        background: active ? '#eff6ff' : 'var(--surface-2)',
+        borderRadius: 12,
+        padding: '14px 16px',
+        boxShadow: active
+          ? '0 0 0 2px #bfdbfe'
+          : hovered
+            ? '0 0 0 2px #dbeafe'
+            : '0 1px 4px rgba(0,0,0,0.07), 0 0 0 0.5px rgba(0,0,0,0.06)',
+        display: 'flex', flexDirection: 'column', gap: 2,
+        cursor: isClickable ? 'pointer' : 'default',
+        transition: 'box-shadow 0.15s, background 0.15s',
+        outline: 'none',
+      }}
+    >
       <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
         <p style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', margin: 0 }}>
           {label}
@@ -150,6 +165,11 @@ function StatCard({ label, value, sub, valueColor, chart, chartData, chartKey, t
         {value ?? '—'}
       </p>
       {sub && <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{sub}</p>}
+      {isClickable && (
+        <p style={{ fontSize: 10, color: active ? 'var(--text-accent)' : 'var(--text-muted)', marginTop: 3, opacity: hovered || active ? 1 : 0, transition: 'opacity 0.15s' }}>
+          {active ? '✕ Quitar filtro' : 'Clic para filtrar'}
+        </p>
+      )}
       {chart && chartData?.length > 1 && (
         <div style={{ marginTop: 8 }}>
           <MiniBarChart data={chartData} valueKey={chartKey} colorFn={SCORE_COLOR} />
@@ -420,6 +440,12 @@ export default function Audit() {
   const clearFilters = () => { setDiagFilter(''); setIntencionFilter(''); setSearch(''); setPage(1) }
   const hasFilters = diagFilter || intencionFilter || search
 
+  // Toggle rápido desde stat card: si ya está activo lo quita, si no lo activa
+  const toggleDiag = (diag) => {
+    setDiagFilter(prev => prev === diag ? '' : diag)
+    setPage(1)
+  }
+
   const style = {
     page: { padding: '20px 24px', maxWidth: 1200, margin: '0 auto' },
     h1: { fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: 0 },
@@ -536,6 +562,8 @@ export default function Audit() {
                   valueColor="#16a34a"
                   sub={`${stats.pctAprobada}% tasa de aprobación`}
                   tooltip={"Conversaciones con diagnóstico 'Aprobada' en el período seleccionado.\nUna conversación es aprobada cuando supera el umbral de calidad en todas las categorías."}
+                  onClick={() => toggleDiag('Aprobada')}
+                  active={diagFilter === 'Aprobada'}
                 />
                 <StatCard
                   label="Requiere revisión"
@@ -543,6 +571,8 @@ export default function Audit() {
                   valueColor={stats.revision > 0 ? '#d97706' : 'var(--text-primary)'}
                   sub={stats.criticas > 0 ? `+ ${stats.criticas} críticas` : 'Sin críticas'}
                   tooltip={"Conversaciones que necesitan atención humana ('Requiere Revisión') o escalamiento urgente ('Crítica').\nAmbas categorías indican áreas de mejora en el agente."}
+                  onClick={() => toggleDiag('Requiere Revisión')}
+                  active={diagFilter === 'Requiere Revisión'}
                 />
                 <StatCard
                   label="Duración promedio"
