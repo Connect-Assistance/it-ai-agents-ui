@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import {
   PhoneIncoming, FileCheck2, UserRoundCog, PhoneOff, TrendingUp, TrendingDown,
-  AlertTriangle, Info, Clock, Repeat2, ExternalLink,
+  AlertTriangle, Info, Clock, Repeat2, ExternalLink, Bug,
 } from 'lucide-react'
 import { useAgent, termsOf } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
@@ -534,6 +534,27 @@ export default function AnaDashboard() {
                    + 'reales cuyo motivo no se pudo identificar, así que está inflada y «Escaladas» subestimada. '
                    + 'Corrección pendiente en el API.'}
               delta={<Delta cur={t.incomplete_pct} prev={p.incomplete_pct} kind="pct" good="down" prevReceived={p.received} />} />
+            {/* Card de solicitudes de fumigación — visible cuando el backend envía el campo */}
+            {t.fumigation_requests != null && (() => {
+              const fumConvPct = t.fumigation_requests > 0
+                ? Math.round((t.po_created / t.fumigation_requests) * 1000) / 10
+                : null
+              const pFumConvPct = p.fumigation_requests > 0
+                ? Math.round((p.po_created / p.fumigation_requests) * 1000) / 10
+                : null
+              return (
+                <KPI icon={Bug} label="Solicitudes de fumigación" accent={C.blue} value={fmtInt(t.fumigation_requests)}
+                  sub={fumConvPct != null ? `${fmtPct(fumConvPct)} convirtieron en PO` : 'sin conversiones'}
+                  title={'Llamadas con outcome clasificado como solicitud de servicio de fumigación. '
+                       + 'Incluye: PO creada, complicación no prevista, servicio complejo, pidió hablar con persona, '
+                       + 'no conoce su Member ID, Helios no responde, patio sin grama, plaga no cubierta, '
+                       + 'dirección no coincide, pidió interior y exterior. '
+                       + 'NO incluye: sin clasificar, llamada incompleta, fallos de audio, frustración o lenguaje ofensivo, '
+                       + 'ya tiene servicio activo, busca otro servicio HOME. '
+                       + 'La tasa de conversión es POs creadas sobre el total de solicitudes de fumigación.'}
+                  delta={<Delta cur={fumConvPct} prev={pFumConvPct} kind="pct" good="up" prevReceived={p.fumigation_requests} />} />
+              )
+            })()}
           </div>
 
           {/* Fila 2 — calidad de la conversación */}
