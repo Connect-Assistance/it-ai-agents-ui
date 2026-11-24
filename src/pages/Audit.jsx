@@ -496,22 +496,20 @@ export default function Audit() {
     page: { padding: '20px 24px', maxWidth: 1200, margin: '0 auto' },
     h1: { fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: 0 },
     sub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3 },
-    periodBar: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '16px 0' },
+    periodBar: { display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
     periodBtn: (active) => ({
-      boxSizing: 'border-box',
-      height: 30, padding: '0 12px',
-      borderRadius: 6, fontSize: 12, fontWeight: 400, cursor: 'pointer',
-      border: active ? '1px solid transparent' : '1px solid var(--border, #E8EAED)',
-      transition: 'all 120ms',
-      background: active ? 'rgba(99,102,241,0.10)' : 'transparent',
-      color: active ? 'var(--text-accent, #6366f1)' : 'var(--text-muted, #6b7280)',
-      outline: 'none',
+      fontSize: 11, padding: '4px 10px', borderRadius: 6, cursor: 'pointer',
+      border: '0.5px solid var(--border)',
+      fontWeight: active ? 600 : 400,
+      background: active ? 'var(--text-primary)' : 'var(--surface-2)',
+      color: active ? 'var(--surface-2)' : 'var(--text-secondary)',
+      outline: 'none', transition: 'all 120ms',
     }),
     dateInput: {
       boxSizing: 'border-box',
-      height: 30, border: '1px solid var(--border, #E8EAED)', borderRadius: 6,
-      padding: '0 10px', fontSize: 12,
-      color: 'var(--text-primary)', background: 'transparent',
+      height: 28, border: '0.5px solid var(--border)', borderRadius: 6,
+      padding: '0 8px', fontSize: 11,
+      color: 'var(--text-primary)', background: 'var(--surface-2)',
       outline: 'none',
     },
     statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, margin: '0 0 16px' },
@@ -549,59 +547,51 @@ export default function Audit() {
 
   return (
     <div style={style.page}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 4 }}>
+      {/* Header — título + controles en una sola fila, igual que Dashboard */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h1 style={style.h1}>Auditoría — {selectedAgent?.name}</h1>
           <p style={style.sub}>
             {selectedAgent?.label} · Panel de calidad automático · Rúbrica QA v1.0
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexDirection: 'column', alignItems: 'flex-end' }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              onClick={triggerAudit}
-              disabled={triggering || running}
-              style={{
-                background: (triggering || running) ? 'var(--surface-2)' : 'var(--text-accent)',
-                border: 'none', borderRadius: 8, padding: '5px 14px', fontSize: 12,
-                fontWeight: 600, cursor: (triggering || running) ? 'not-allowed' : 'pointer',
-                color: (triggering || running) ? 'var(--text-muted)' : '#fff',
-                transition: 'all 0.15s',
-              }}
-            >
-              {running ? '⏳ En proceso…' : triggering ? 'Iniciando…' : '▶ Auditar ahora'}
-            </button>
-            <button
-              onClick={() => refetch()}
-              style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', fontSize: 12, cursor: 'pointer', color: 'var(--text-secondary)' }}
-            >
-              ↺ Actualizar
-            </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {/* Pills de período */}
+          <div style={style.periodBar}>
+            {[['today', 'Hoy'], ['7d', '7 días'], ['30d', '30 días'], ['custom', 'Personalizado']].map(([k, l]) => (
+              <button key={k} style={style.periodBtn(preset === k)} onClick={() => setPreset(k)}>{l}</button>
+            ))}
           </div>
-          {triggerMsg && (
-            <span style={{ fontSize: 11, color: triggerMsg.startsWith('✅') ? '#16a34a' : '#dc2626' }}>
-              {triggerMsg}
-            </span>
-          )}
+          {/* Date inputs — siempre visibles como en Dashboard */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <input type="date" value={dateFrom} max={dateTo || today()} onChange={e => { setDateFrom(e.target.value); setPreset('custom') }} style={style.dateInput} />
+            <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>→</span>
+            <input type="date" value={dateTo} min={dateFrom} max={today()} onChange={e => { setDateTo(e.target.value); setPreset('custom') }} style={style.dateInput} />
+          </div>
+          {/* Botones de acción */}
+          <button
+            onClick={triggerAudit}
+            disabled={triggering || running}
+            style={{
+              background: (triggering || running) ? 'var(--surface-2)' : 'var(--text-accent)',
+              border: 'none', borderRadius: 8, padding: '5px 14px', fontSize: 12,
+              fontWeight: 600, cursor: (triggering || running) ? 'not-allowed' : 'pointer',
+              color: (triggering || running) ? 'var(--text-muted)' : '#fff',
+              transition: 'all 0.15s',
+            }}
+          >
+            {running ? '⏳ En proceso…' : triggering ? 'Iniciando…' : '▶ Auditar ahora'}
+          </button>
+          <button
+            onClick={() => refetch()}
+            style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', fontSize: 12, cursor: 'pointer', color: 'var(--text-secondary)' }}
+          >
+            ↺ Actualizar
+          </button>
         </div>
-      </div>
-
-      {/* Selector de período */}
-      <div style={style.periodBar}>
-        {[['today', 'Hoy'], ['7d', '7 días'], ['30d', '30 días'], ['custom', 'Personalizado']].map(([k, l]) => (
-          <button key={k} style={style.periodBtn(preset === k)} onClick={() => setPreset(k)}>{l}</button>
-        ))}
-        {preset === 'custom' && (
-          <>
-            <input type="date" value={dateFrom} max={dateTo || today()} onChange={e => setDateFrom(e.target.value)} style={style.dateInput} />
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
-            <input type="date" value={dateTo} min={dateFrom} max={today()} onChange={e => setDateTo(e.target.value)} style={style.dateInput} />
-          </>
-        )}
-        {from && (
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>
-            {from === to ? from : `${from} → ${to}`}
+        {triggerMsg && (
+          <span style={{ width: '100%', fontSize: 11, color: triggerMsg.startsWith('✅') ? '#16a34a' : '#dc2626', textAlign: 'right' }}>
+            {triggerMsg}
           </span>
         )}
       </div>
