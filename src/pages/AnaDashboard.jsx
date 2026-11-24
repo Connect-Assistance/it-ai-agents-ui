@@ -534,27 +534,44 @@ export default function AnaDashboard() {
                    + 'reales cuyo motivo no se pudo identificar, así que está inflada y «Escaladas» subestimada. '
                    + 'Corrección pendiente en el API.'}
               delta={<Delta cur={t.incomplete_pct} prev={p.incomplete_pct} kind="pct" good="down" prevReceived={p.received} />} />
-            {/* Card de solicitudes de fumigación — visible cuando el backend envía el campo */}
-            {t.fumigation_requests != null && (() => {
-              const fumConvPct = t.fumigation_requests > 0
-                ? Math.round((t.po_created / t.fumigation_requests) * 1000) / 10
-                : null
-              const pFumConvPct = p.fumigation_requests > 0
-                ? Math.round((p.po_created / p.fumigation_requests) * 1000) / 10
-                : null
-              return (
-                <KPI icon={Bug} label="Solicitudes de fumigación" accent={C.blue} value={fmtInt(t.fumigation_requests)}
-                  sub={fumConvPct != null ? `${fmtPct(fumConvPct)} convirtieron en PO` : 'sin conversiones'}
-                  title={'Llamadas con outcome clasificado como solicitud de servicio de fumigación. '
-                       + 'Incluye: PO creada, complicación no prevista, servicio complejo, pidió hablar con persona, '
-                       + 'no conoce su Member ID, Helios no responde, patio sin grama, plaga no cubierta, '
-                       + 'dirección no coincide, pidió interior y exterior. '
-                       + 'NO incluye: sin clasificar, llamada incompleta, fallos de audio, frustración o lenguaje ofensivo, '
-                       + 'ya tiene servicio activo, busca otro servicio HOME. '
-                       + 'La tasa de conversión es POs creadas sobre el total de solicitudes de fumigación.'}
-                  delta={<Delta cur={fumConvPct} prev={pFumConvPct} kind="pct" good="up" prevReceived={p.fumigation_requests} />} />
-              )
-            })()}
+            {/* Card 1 — solicitudes de fumigación (visible cuando el backend envía el campo) */}
+            {t.fumigation_requests != null && (
+              <KPI icon={Bug} label="Solicitudes de fumigación" accent={C.blue} value={fmtInt(t.fumigation_requests)}
+                sub={`de ${fmtInt(t.received)} llamadas recibidas`}
+                title={
+                  'Llamadas en las que se infiere que el cliente llamó para solicitar el servicio de fumigación. '
+                  + 'Se clasifica como solicitud cuando se cumple al menos una de estas condiciones:\n\n'
+                  + 'A) El outcome del agente corresponde a una solicitud de fumigación: '
+                  + 'PO creada, pidió hablar con persona, complicación no prevista, '
+                  + 'servicio complejo o sin cobertura, Helios no responde, '
+                  + 'dirección no coincide, patio sin grama/áreas verdes, '
+                  + 'interior de 5+ cuartos, pidió interior y exterior, '
+                  + 'no conoce su Member ID, o plaga no cubierta.\n\n'
+                  + 'B) El agente no pudo clasificar la llamada (sin outcome), pero sí ejecutó la '
+                  + 'verificación de miembro (member_lookup), lo que indica que el cliente '
+                  + 'llegó al flujo de solicitud de servicio.\n\n'
+                  + 'NO incluye: llamadas sin clasificar que no llegaron a verificar el miembro, '
+                  + 'fallos de audio, frustración o lenguaje ofensivo, '
+                  + 'ya tiene servicio activo, busca otro servicio HOME.'
+                }
+                delta={<Delta cur={t.fumigation_requests} prev={p.fumigation_requests} prevReceived={p.received} good="neutral" />} />
+            )}
+            {/* Card 2 — tasa de éxito en solicitudes de fumigación */}
+            {t.fumigation_requests != null && (
+              <KPI icon={FileCheck2} label="Éxito en fumigación" accent={C.success} value={fmtPct(t.fumigation_conversion_pct)}
+                sub={`${fmtInt(t.po_created)} POs de ${fmtInt(t.fumigation_requests)} solicitudes`}
+                title={
+                  'Tasa de éxito = POs creadas ÷ solicitudes de fumigación.\n\n'
+                  + 'El numerador son las llamadas donde el agente completó la '
+                  + 'solicitud de servicio sin intervención humana (PO creada en Helios).\n\n'
+                  + 'El denominador son todas las llamadas clasificadas como solicitud '
+                  + 'de fumigación (condiciones A o B descritas en la tarjeta anterior).\n\n'
+                  + 'Una tasa baja indica llamadas que sí eran solicitudes pero '
+                  + 'no pudieron completarse: cliente sin cobertura, Helios caído, '
+                  + 'patio no elegible, plaga no cubierta, etc.'
+                }
+                delta={<Delta cur={t.fumigation_conversion_pct} prev={p.fumigation_conversion_pct} kind="pct" good="up" prevReceived={p.fumigation_requests} />} />
+            )}
           </div>
 
           {/* Fila 2 — calidad de la conversación */}
