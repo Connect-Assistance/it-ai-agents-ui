@@ -1,11 +1,16 @@
-import { useState, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { supabaseQuery } from '../lib/supabase'
+import { useState, useMemo, useCallback } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAgent } from '../hooks/useAgent'
 import { todayIn, addDays } from '../lib/tz'
 
-const APP_ID = 'af46c3bb-517f-4315-9f34-604491fe4b75'
 const PANEL_TZ = 'America/Puerto_Rico'
+// VITE_SUPABASE_URL es la URL del proyecto Supabase (pública). Si no está definida, usa el valor por defecto.
+const QA_BASE  = `${import.meta.env.VITE_SUPABASE_URL ?? 'https://ejttvjupvwtrrdnppdnd.supabase.co'}/functions/v1/qa-audit`
+const PANEL_KEY = import.meta.env.VITE_PANEL_API_KEY || ''
+
+function qaHeaders() {
+  return { 'Content-Type': 'application/json', ...(PANEL_KEY ? { 'x-panel-key': PANEL_KEY } : {}) }
+}
 const today = () => todayIn(PANEL_TZ)
 
 // ── Colores y helpers ─────────────────────────────────────────────────────────
@@ -351,35 +356,61 @@ export default function Audit() {
     return { from: dateFrom || '', to: dateTo || t }
   }, [preset, dateFrom, dateTo])
 
-  // Query a Supabase
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['audits', agentId, APP_ID, from, to],
-    queryFn: async () => {
-      if (!agentId) return []
-      let url = `${import.meta.env.VITE_RBAC_URL}/rest/v1/audits`
-        + `?select=*&app_id=eq.${APP_ID}&agent_id=eq.${agentId}`
-        + `&order=conversation_at.desc`
-      if (from) url += `&conversation_at=gte.${from}T00:00:00Z`
-      if (to)   url += `&conversation_at=lte.${to}T23:59:59Z`
+  // Estado para disparar auditoría manual
+  const queryClient = useQueryClient()
+  const [triggering, setTriggering] = useState(false)
+  const [triggerMsg, setTriggerMsg]  = useState('')
 
-      const res = await fetch(url, {
-        headers: {
-          apikey: import.meta.env.VITE_RBAC_ANON_KEY,
-          Authorization: `Bearer ${import.meta.env.VITE_RBAC_ANON_KEY}`,
-        },
+  const triggerAudit = useCallback(async () => {
+    if (!agentId || triggering) return
+    setTriggering(true)
+    setTriggerMsg('')
+    try {
+      const res = await fetch(`${QA_BASE}/${agentId}/run`, {
+        method: 'POST',
+        headers: qaHeaders(),
+        body: JSON.stringify({ hours: 24 }),
       })
-      if (!res.ok) throw new Error(`Supabase ${res.status}`)
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`)
+      setTriggerMsg('✅ Auditoría iniciada — los resultados aparecerán en unos minutos.')
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: ['qa-audits', agentId] }), 5000)
+    } catch (e) {
+      setTriggerMsg(`⚠️ ${e.message}`)
+    } finally {
+      setTriggering(false)
+    }
+  }, [agentId, triggering, queryClient])
+
+  // Query a Edge Function qa-audit
+  const { data: qaData, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['qa-audits', agentId, from, to, diagFilter, page],
+    queryFn: async () => {
+      if (!agentId) return { audits: [], total: 0, stats: null, running: false }
+      const params = new URLSearchParams({ limit: pageSize, page })
+      if (from)       params.set('from', from)
+      if (to)         params.set('to', to)
+      if (diagFilter) params.set('diagnostico', diagFilter)
+      const res = await fetch(`${QA_BASE}/${agentId}/qa-audits?${params}`, {
+        headers: qaHeaders(),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || `HTTP ${res.status}`)
+      }
       return res.json()
     },
     enabled: !!agentId,
     staleTime: 60_000,
   })
 
-  const audits = Array.isArray(data) ? data : []
+  const audits   = qaData?.audits  ?? []
+  const srvStats = qaData?.stats   ?? null
+  const running  = qaData?.running ?? false
+  const totalRows = qaData?.total  ?? 0
 
-  // Filtros locales
+  // Filtros locales (search + intencion solo se pueden filtrar client-side)
   const filtered = useMemo(() => audits.filter(a => {
-    if (diagFilter && a.diagnostico !== diagFilter) return false
     if (intencionFilter && a.intencion !== intencionFilter) return false
     if (search) {
       const q = search.toLowerCase()
@@ -388,18 +419,33 @@ export default function Audit() {
           !a.intencion?.toLowerCase().includes(q)) return false
     }
     return true
-  }), [audits, diagFilter, intencionFilter, search])
+  }), [audits, intencionFilter, search])
 
-  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize)
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const paginated  = filtered
+  const totalPages = Math.max(1, Math.ceil(totalRows / pageSize))
 
-  // Métricas agregadas
+  // Métricas: usar stats del servidor si disponibles, si no calcular local
   const stats = useMemo(() => {
+    if (srvStats) {
+      const avgDur = srvStats.avg_duration_secs ?? 0
+      const mins = Math.floor(avgDur / 60), secs = Math.round(avgDur % 60)
+      return {
+        total:        srvStats.count ?? 0,
+        avgGlobal:    srvStats.avg_score ?? 0,
+        aprobadas:    srvStats.aprobadas ?? 0,
+        revision:     srvStats.requiere_revision ?? 0,
+        criticas:     srvStats.criticas ?? 0,
+        avgDurLabel:  mins > 0 ? `${mins}m ${secs}s` : `${secs}s`,
+        pctAprobada:  srvStats.count ? Math.round(((srvStats.aprobadas ?? 0) / srvStats.count) * 100) : 0,
+        // dimension scores not in server stats — keep local fallback
+        avgAsr: 0, avgNlu: 0, avgUx: 0, avgTts: 0, avgRes: 0,
+      }
+    }
     const n = filtered.length
     if (!n) return null
     const avg = key => filtered.reduce((s, a) => s + parseFloat(a[key] || 0), 0) / n
     const count = diag => filtered.filter(a => a.diagnostico === diag).length
-    const avgDur = filtered.reduce((s, a) => s + (a.duracion_secs || 0), 0) / n
+    const avgDur = filtered.reduce((s, a) => s + (a.duration_secs || 0), 0) / n
     const mins = Math.floor(avgDur / 60), secs = Math.round(avgDur % 60)
     return {
       total: n,
@@ -413,9 +459,9 @@ export default function Audit() {
       revision: count('Requiere Revisión'),
       criticas: count('Crítica'),
       avgDurLabel: mins > 0 ? `${mins}m ${secs}s` : `${secs}s`,
-      pctAprobada: Math.round((count('Aprobada') / n) * 100),
+      pctAprobada: n ? Math.round((count('Aprobada') / n) * 100) : 0,
     }
-  }, [filtered])
+  }, [filtered, srvStats])
 
   // Serie diaria para mini-charts
   const dailySeries = useMemo(() => {
@@ -505,12 +551,34 @@ export default function Audit() {
             {selectedAgent?.label} · Panel de calidad automático · Rúbrica QA v1.0
           </p>
         </div>
-        <button
-          onClick={() => refetch()}
-          style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', fontSize: 12, cursor: 'pointer', color: 'var(--text-secondary)' }}
-        >
-          ↺ Actualizar
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexDirection: 'column', alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              onClick={triggerAudit}
+              disabled={triggering || running}
+              style={{
+                background: (triggering || running) ? 'var(--surface-2)' : 'var(--text-accent)',
+                border: 'none', borderRadius: 8, padding: '5px 14px', fontSize: 12,
+                fontWeight: 600, cursor: (triggering || running) ? 'not-allowed' : 'pointer',
+                color: (triggering || running) ? 'var(--text-muted)' : '#fff',
+                transition: 'all 0.15s',
+              }}
+            >
+              {running ? '⏳ En proceso…' : triggering ? 'Iniciando…' : '▶ Auditar ahora'}
+            </button>
+            <button
+              onClick={() => refetch()}
+              style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 12px', fontSize: 12, cursor: 'pointer', color: 'var(--text-secondary)' }}
+            >
+              ↺ Actualizar
+            </button>
+          </div>
+          {triggerMsg && (
+            <span style={{ fontSize: 11, color: triggerMsg.startsWith('✅') ? '#16a34a' : '#dc2626' }}>
+              {triggerMsg}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Selector de período */}
