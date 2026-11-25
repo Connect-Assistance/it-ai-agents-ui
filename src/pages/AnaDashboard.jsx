@@ -313,22 +313,59 @@ const BREAKDOWN_ITEMS = [
   { key: 'escalated_sin_cobertura', label: 'Sin cobertura',           color: '#b45309', desc: 'E-04: servicio complejo o sin cobertura' },
   { key: 'escalated_helios',        label: 'Helios no respondió',     color: '#dc2626', desc: 'E-05: fallo del sistema de agendamiento' },
   { key: 'escalated_no_elegible',   label: 'Propiedad no elegible',   color: '#7c3aed', desc: 'E-10/E-11: patio sin grama o interior de 5+ cuartos' },
-  { key: 'escalated_otros',         label: 'Otros escalamientos',     color: '#0891b2', desc: 'E-02, E-08, E-09, E-13, E-14 y otros' },
+  { key: 'escalated_otros',         label: 'Otros escalamientos',     color: '#0891b2', desc: 'E-02, E-08, E-09, E-13, E-14 y otros — clic para ver detalle' },
   { key: 'sin_outcome',             label: 'Sin clasificar (en flujo)', color: '#9ca3af', desc: 'Sin outcome pero ejecutaron verificación de miembro' },
 ]
+// Labels legibles para los outcomes que caen en "escalated_otros"
+const OTROS_KEY_LABELS = {
+  e02_complicacion:        'E-02 · Complicación no prevista',
+  e08_servicio_combinado:  'E-08 · Pidió interior y exterior',
+  e09_direccion_no_coincide: 'E-09 · Dirección no coincide',
+  e13_sin_member_id:       'E-13 · No conoce su Member ID',
+  e14_plaga_no_cubierta:   'E-14 · Plaga no cubierta',
+}
+function OtrosModal({ detail, onClose }) {
+  const entries = Object.entries(detail || {}).sort((a, b) => b[1] - a[1])
+  return (
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: 'var(--surface-2)', borderRadius: 12, padding: '20px 22px', minWidth: 280, maxWidth: 360, boxShadow: '0 8px 32px rgba(0,0,0,0.18)', position: 'relative' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Detalle · Otros escalamientos</p>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 18, lineHeight: 1, color: 'var(--text-muted)', padding: '0 2px' }}>×</button>
+        </div>
+        {entries.length === 0
+          ? <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Sin datos</p>
+          : entries.map(([key, count]) => (
+            <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 0', borderBottom: '0.5px solid var(--border)' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{OTROS_KEY_LABELS[key] || key}</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', marginLeft: 16 }}>{count}</span>
+            </div>
+          ))
+        }
+        <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 12 }}>Clic fuera para cerrar</p>
+      </div>
+    </div>
+  )
+}
 function FumigationBreakdown({ breakdown, total }) {
+  const [showOtros, setShowOtros] = useState(false)
   if (!breakdown || !total) return <p style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', padding: '1rem 0' }}>Sin datos de composición</p>
   const items = BREAKDOWN_ITEMS.map(it => ({ ...it, count: breakdown[it.key] || 0 })).filter(it => it.count > 0)
   return (
     <div>
+      {showOtros && <OtrosModal detail={breakdown.escalated_otros_detail} onClose={() => setShowOtros(false)} />}
       {items.map((it, i) => {
         const pct = total ? Math.round((it.count / total) * 100) : 0
+        const isOtros = it.key === 'escalated_otros' && breakdown.escalated_otros_detail && Object.keys(breakdown.escalated_otros_detail).length > 0
         return (
-          <div key={it.key} title={it.desc} style={{ cursor: 'help', padding: '5px 0', borderBottom: i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
+          <div key={it.key} title={isOtros ? undefined : it.desc}
+            onClick={isOtros ? () => setShowOtros(true) : undefined}
+            style={{ cursor: isOtros ? 'pointer' : 'help', padding: '5px 0', borderBottom: i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)', minWidth: 0, overflow: 'hidden' }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: it.color, flexShrink: 0 }} />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
+                {isOtros && <span style={{ fontSize: 9, color: '#0891b2', fontWeight: 600, letterSpacing: '0.03em' }}>VER ↗</span>}
               </span>
               <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', marginLeft: 8 }}>
                 {it.count} <span style={{ fontSize: 10, fontWeight: 400, color: 'var(--text-muted)' }}>· {pct}%</span>
