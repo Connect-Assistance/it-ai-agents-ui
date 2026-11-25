@@ -337,15 +337,15 @@ function FumigationBreakdown({ breakdown, total }) {
         const pct = total ? Math.round((it.count / total) * 100) : 0
         const isOtros = it.key === 'escalated_otros' && otrosDetail
         return (
-          <div key={it.key}>
+          <div key={it.key} style={{ position: 'relative' }}>
             <div title={isOtros ? undefined : it.desc}
               onClick={isOtros ? () => setShowOtros(v => !v) : undefined}
-              style={{ cursor: isOtros ? 'pointer' : 'help', padding: '5px 0', borderBottom: (!isOtros || !showOtros) && i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
+              style={{ cursor: isOtros ? 'pointer' : 'help', padding: '5px 0', borderBottom: i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)', minWidth: 0, overflow: 'hidden' }}>
                   <span style={{ width: 7, height: 7, borderRadius: '50%', background: it.color, flexShrink: 0 }} />
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
-                  {isOtros && <span style={{ fontSize: 9, color: '#0891b2', fontWeight: 600 }}>{showOtros ? '▲' : '▼'}</span>}
+                  {isOtros && <span style={{ fontSize: 9, color: '#0891b2', fontWeight: 600, letterSpacing: '0.03em' }}>VER ↗</span>}
                 </span>
                 <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', marginLeft: 8 }}>
                   {it.count} <span style={{ fontSize: 10, fontWeight: 400, color: 'var(--text-muted)' }}>· {pct}%</span>
@@ -356,13 +356,18 @@ function FumigationBreakdown({ breakdown, total }) {
               </div>
             </div>
             {isOtros && showOtros && (
-              <div style={{ background: 'var(--surface-1)', borderRadius: 7, padding: '6px 10px', margin: '4px 0 2px', borderBottom: i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
+              <div onClick={() => setShowOtros(false)}
+                style={{ position: 'absolute', bottom: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 10,
+                  background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 9,
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.13)', padding: '10px 12px' }}>
+                <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 8 }}>Detalle · Otros escalamientos</p>
                 {otrosDetail.map(([key, count]) => (
-                  <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0' }}>
-                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{OTROS_KEY_LABELS[key] || key}</span>
-                    <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-secondary)' }}>{count}</span>
+                  <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0', borderBottom: '0.5px solid var(--border)' }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{OTROS_KEY_LABELS[key] || key}</span>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-primary)' }}>{count}</span>
                   </div>
                 ))}
+                <p style={{ fontSize: 9, color: 'var(--text-muted)', marginTop: 8, textAlign: 'right' }}>clic para cerrar</p>
               </div>
             )}
           </div>
