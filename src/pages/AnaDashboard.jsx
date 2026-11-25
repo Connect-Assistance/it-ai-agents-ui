@@ -306,6 +306,44 @@ function Insight({ icon: Icon, text, type, last }) {
   )
 }
 
+// ── Composición solicitudes de fumigación ────────────────────────────────────
+const BREAKDOWN_ITEMS = [
+  { key: 'po_created',              label: 'PO creada',               color: '#16a34a', desc: 'El agente completó la solicitud sin intervención humana' },
+  { key: 'escalated_persona',       label: 'Pidió hablar con persona', color: '#d97706', desc: 'E-01: el cliente solicitó atención humana' },
+  { key: 'escalated_sin_cobertura', label: 'Sin cobertura',           color: '#b45309', desc: 'E-04: servicio complejo o sin cobertura' },
+  { key: 'escalated_helios',        label: 'Helios no respondió',     color: '#dc2626', desc: 'E-05: fallo del sistema de agendamiento' },
+  { key: 'escalated_no_elegible',   label: 'Propiedad no elegible',   color: '#7c3aed', desc: 'E-10/E-11: patio sin grama o interior de 5+ cuartos' },
+  { key: 'escalated_otros',         label: 'Otros escalamientos',     color: '#0891b2', desc: 'E-02, E-08, E-09, E-13, E-14 y otros' },
+  { key: 'sin_outcome',             label: 'Sin clasificar (en flujo)', color: '#9ca3af', desc: 'Sin outcome pero ejecutaron verificación de miembro' },
+]
+function FumigationBreakdown({ breakdown, total }) {
+  if (!breakdown || !total) return <p style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', padding: '1rem 0' }}>Sin datos de composición</p>
+  const items = BREAKDOWN_ITEMS.map(it => ({ ...it, count: breakdown[it.key] || 0 })).filter(it => it.count > 0)
+  return (
+    <div>
+      {items.map((it, i) => {
+        const pct = total ? Math.round((it.count / total) * 100) : 0
+        return (
+          <div key={it.key} title={it.desc} style={{ cursor: 'help', padding: '5px 0', borderBottom: i === items.length - 1 ? 'none' : '0.5px solid var(--border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--text-secondary)', minWidth: 0, overflow: 'hidden' }}>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: it.color, flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.label}</span>
+              </span>
+              <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', marginLeft: 8 }}>
+                {it.count} <span style={{ fontSize: 10, fontWeight: 400, color: 'var(--text-muted)' }}>· {pct}%</span>
+              </span>
+            </div>
+            <div style={{ height: 4, borderRadius: 3, background: 'var(--surface-1)', overflow: 'hidden' }}>
+              <div style={{ width: `${pct}%`, height: '100%', background: it.color, borderRadius: 3, opacity: 0.75 }} />
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 // ── Herramientas ─────────────────────────────────────────────────────────────
 function Tools({ items }) {
   if (!items.length) return <Empty>Sin ejecuciones de herramientas en el periodo</Empty>
@@ -574,8 +612,8 @@ export default function AnaDashboard() {
             )}
           </div>
 
-          {/* Fila 2 — calidad de la conversación */}
-          <div className="dash-row-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
+          {/* Fila 2 — calidad de la conversación + composición de solicitudes */}
+          <div style={{ display: 'grid', gridTemplateColumns: t.fumigation_breakdown ? '1fr 1fr 1fr 1fr 1.4fr' : 'repeat(4, 1fr)', gap: 9, marginBottom: 9 }}>
             <KPI label="Duración promedio" value={fmtDur(t.avg_duration_secs)} sub="por llamada"
                  title="Media de TODAS las llamadas del periodo, cuelgues cortos incluidos. Por eso es menor que el AHT." />
             <KPI label="Sentimiento" value={t.avg_sentiment == null ? '—' : t.avg_sentiment.toLocaleString('es', { minimumFractionDigits: 2 })} sub="promedio, escala −1 a 1"
@@ -584,6 +622,12 @@ export default function AnaDashboard() {
                  title="Evaluación del modelo sobre señales de molestia del cliente: 0 ninguna, 1 mucha. Es una estimación, no una encuesta." />
             <KPI label="Volvieron a llamar" value={fmtInt(t.repeat_callers)} sub={t.unique_callers ? `de ${t.unique_callers} números` : 'sin llamadas'}
                  title="Números que llamaron más de una vez dentro del periodo. Al cambiar el rango cambia el conteo: un rango corto esconde reincidencias." />
+            {t.fumigation_breakdown && (
+              <Card style={{ padding: '13px 14px' }}>
+                <CardTitle right={`${fmtInt(t.fumigation_requests)} solicitudes`}>¿Cómo se componen?</CardTitle>
+                <FumigationBreakdown breakdown={t.fumigation_breakdown} total={t.fumigation_requests} />
+              </Card>
+            )}
           </div>
           <CCMetrics t={t} terms={terms} />
 
