@@ -93,14 +93,14 @@ function Delta({ cur, prev, kind = 'count', good = 'up', prevReceived }) {
 
 function KPI({ icon: Icon, label, value, sub, delta, accent, title }) {
   return (
-    <div title={title} style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '13px 14px', boxShadow: cardShadow, position: 'relative', overflow: 'hidden', cursor: title ? 'help' : undefined }}>
+    <div title={title} style={{ background: 'var(--surface-2)', borderRadius: 10, padding: '13px 14px', boxShadow: cardShadow, position: 'relative', overflow: 'hidden', cursor: title ? 'help' : undefined, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', minHeight: 90 }}>
       {accent && <span style={{ position: 'absolute', left: 0, top: 12, bottom: 12, width: 3, borderRadius: '0 3px 3px 0', background: accent }} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
         {Icon && <Icon size={12} style={{ color: 'var(--text-muted)' }} />}
         <p style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>{label}</p>
       </div>
       <p style={{ fontSize: 24, fontWeight: 500, lineHeight: 1, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>{value}</p>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 6, minHeight: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 6, minHeight: 14 }}>
         {sub && <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>{sub}</p>}
         {delta}
       </div>
