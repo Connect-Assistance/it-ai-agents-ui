@@ -429,6 +429,11 @@ export default function Audit() {
     if (srvStats) {
       const avgDur = srvStats.avg_duration_secs ?? 0
       const mins = Math.floor(avgDur / 60), secs = Math.round(avgDur % 60)
+      // Calcular promedios de dimensión desde los audits cargados
+      const dimAvg = key => {
+        const vals = audits.map(a => parseFloat(a[key])).filter(v => !isNaN(v) && v > 0)
+        return vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length * 100) / 100 : 0
+      }
       return {
         total:        srvStats.count ?? 0,
         avgGlobal:    srvStats.avg_score ?? 0,
@@ -437,8 +442,11 @@ export default function Audit() {
         criticas:     srvStats.criticas ?? 0,
         avgDurLabel:  mins > 0 ? `${mins}m ${secs}s` : `${secs}s`,
         pctAprobada:  srvStats.count ? Math.round(((srvStats.aprobadas ?? 0) / srvStats.count) * 100) : 0,
-        // dimension scores not in server stats — keep local fallback
-        avgAsr: 0, avgNlu: 0, avgUx: 0, avgTts: 0, avgRes: 0,
+        avgAsr: dimAvg('score_asr'),
+        avgNlu: dimAvg('score_nlu'),
+        avgUx:  dimAvg('score_ux'),
+        avgTts: dimAvg('score_tts'),
+        avgRes: dimAvg('score_resolucion'),
       }
     }
     const n = filtered.length
