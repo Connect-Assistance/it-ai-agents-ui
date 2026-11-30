@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import {
   PhoneIncoming, FileCheck2, UserRoundCog, PhoneOff, TrendingUp, TrendingDown,
-  AlertTriangle, Info, Clock, Repeat2, ExternalLink, Bug,
+  AlertTriangle, Info, Clock, Repeat2, ExternalLink, Bug, Zap, Truck,
 } from 'lucide-react'
 import { useAgent, termsOf } from '../hooks/useAgent'
 import { getInboundDashboard } from '../lib/api'
@@ -538,6 +538,7 @@ export default function AnaDashboard() {
   )
 
   const t = data?.totals, p = data?.previous
+  const stb = data?.service_type_breakdown  // { jump, tow, other } — solo Karla
   const periodLabel = range.from === range.to ? (range.from === todayStr ? 'hoy' : fmtDay(range.from)) : `${fmtDay(range.from)} – ${fmtDay(range.to)}`
 
   return (
@@ -644,6 +645,20 @@ export default function AnaDashboard() {
                 delta={<Delta cur={t.fumigation_conversion_pct} prev={p.fumigation_conversion_pct} kind="pct" good="up" prevReceived={p.fumigation_requests} />} />
             )}
           </div>
+
+          {/* Fila 1b — casos por tipo de servicio (solo Karla) */}
+          {stb != null && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 9, marginBottom: 9 }}>
+              <KPI icon={Zap} label="JumpStart (JUMP)" accent="#f59e0b" value={fmtInt(stb.jump)}
+                sub={t.po_created ? `${fmtPct(stb.jump / t.po_created * 100)} de los casos` : 'casos creados'}
+                title={'Casos creados por Karla donde el tipo de servicio es JumpStart (paso de corriente). '
+                     + 'Se toma del parámetro "servicio" del tool call crear_caso_v2.'} />
+              <KPI icon={Truck} label="Grúa (TOW)" accent="#6366f1" value={fmtInt(stb.tow)}
+                sub={t.po_created ? `${fmtPct(stb.tow / t.po_created * 100)} de los casos` : 'casos creados'}
+                title={'Casos creados por Karla donde el tipo de servicio es Grúa (TOW). '
+                     + 'Se toma del parámetro "servicio" del tool call crear_caso_v2.'} />
+            </div>
+          )}
 
           {/* Fila 2 — calidad de la conversación + composición de solicitudes */}
           <div style={{ display: 'grid', gridTemplateColumns: t.fumigation_breakdown ? '1fr 1fr 1fr 1fr 1.4fr' : 'repeat(4, 1fr)', gap: 9, marginBottom: 9 }}>
